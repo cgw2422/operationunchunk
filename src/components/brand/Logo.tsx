@@ -8,14 +8,14 @@ import { cx } from "@/components/ui";
  * frame, so it reads on dark/green backgrounds); otherwise the primary logo is used. An uploaded logo in
  * Admin → Settings → Branding overrides both.
  */
-export async function Logo({ size = 64, dark = false, href = "/", className, priority = false, imgClassName }: { size?: number; dark?: boolean; href?: string | null; className?: string; priority?: boolean; imgClassName?: string }) {
+export async function Logo({ size = 64, dark = false, href = "/", className, priority = false, imgClassName, sizesAttr }: { size?: number; dark?: boolean; href?: string | null; className?: string; priority?: boolean; imgClassName?: string; sizesAttr?: string }) {
   const s = await getSettings();
   const alt = s.brand.logoAlt || "Operation Unchunk";
   const inner = s.brand.logoMediaId ? (
     // eslint-disable-next-line @next/next/no-img-element
     <img src={`/media/${s.brand.logoMediaId}`} alt={href ? "" : alt} className={imgClassName} style={imgClassName ? { width: "auto" } : { height: size, width: "auto" }} />
   ) : (
-    <BrandImage asset={dark ? "badge" : "primary"} height={size} alt={href ? "" : alt} priority={priority} imgClassName={imgClassName} />
+    <BrandImage asset={dark ? "badge" : "primary"} height={size} alt={href ? "" : alt} priority={priority} imgClassName={imgClassName} sizesAttr={sizesAttr} />
   );
   if (!href) return <span className={className}>{inner}</span>;
   return (

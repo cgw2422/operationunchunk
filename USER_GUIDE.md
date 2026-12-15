@@ -46,7 +46,11 @@ The bridge between your private log and the public site:
 ## 3. Website content (Admin → Content)
 
 * **Articles.** Add blocks, drag to reorder, and the editor autosaves. **Save version** keeps a restorable revision. **Preview** shows the real page. Publish now or schedule it. Once published, the link is permanent: changing the slug automatically redirects the old link.
-* **Pages.** Edit My Journey, My Why, the legal pages and others. Empty sections are hidden on the site.
+* **Pages.** Edit My Journey, My Why, the legal pages and others. Empty sections are hidden on the site, so leave a section blank until you're ready to write it in your own words.
+  * **My Journey** comes with sections for your introduction, background, weight-loss history, why this time is different, family, faith, starting point, goals, a live **progress timeline** and a **newsletter signup**. Rename, reorder, remove or add sections freely.
+  * **My Why**: every section can carry a KJV verse **and your commentary**, shown beneath the verse.
+  * **Photos in sections.** Open *Photo* on a section to choose an image, set its focal point, and place it full width or beside the text. Sections marked for your founder or family photo use the photos from **Settings → Photos** until you pick a different one.
+  * The **progress timeline** and **newsletter signup** sections fill themselves in. You only edit the heading and an optional intro line.
 * **Videos.** Paste TikTok, YouTube, Instagram or Facebook links. View counts are optional. Only enter numbers you checked yourself, and they show with an *as of* date.
 * **Media library.** Public images only, and alt text is required. Location and camera data is stripped automatically.
 * **Scripture library.** All verses are KJV.
@@ -111,7 +115,11 @@ Issue numbers (#001, #002…) are separate from operation day numbers.
 ## 6. Settings and integrations
 
 * **Site settings.** Hero text, navigation (it can link only to pages that exist), social links, progress display (show or hide weights and the goal) and SEO defaults.
-  * **Photos.** Upload a desktop hero photo and, optionally, a separate phone crop, plus the "Why Behind the Weight" photo. Until you do, the site shows branded landscape artwork.
+  * **Homepage.** Every piece of homepage text is editable: hero introduction, button labels, the line under the buttons, section titles and every empty-state message. The desktop hero photo, the optional phone hero photo and the "Why Behind the Weight" photo live here too, each with a focal point.
+  * **Photos.** Founder photo, family photo, default article image (used when an article has no image), newsletter artwork, and an optional header background for each public page. Until you upload photos, the site shows branded landscape artwork; it never uses stock or generated photos of people.
+  * **Focal points.** After choosing a photo, click the part that must stay in view (or use the arrow keys). The previews show how the photo is cropped on desktop and on a phone.
+  * **Menu.** Reorder the main menu, rename items and choose which pages go in each dropdown. Links can only point to pages that exist. The footer uses the same menu.
+  * **Progress photos.** Photos from a published day show on the Progress page only when *Public progress → show photos* is on.
   * **Logo.** The approved logo is built in. The logo upload is only an override.
   * **Share image.** The default share image is the Daily Unchunk thumbnail. A different one can be set under SEO, and each article can have its own.
 * **Integrations.** Beehiiv API key and publication ID, stored encrypted. Press **Test connection**: Beehiiv shows as connected only after a successful test.

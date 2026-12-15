@@ -1,4 +1,7 @@
 import Link from "next/link";
+import type { Metadata } from "next";
+import { jsonLd } from "@/lib/public/jsonld";
+import { siteUrl } from "@/lib/env";
 import { getSettings } from "@/lib/settings";
 import { latestArticles, latestVideos } from "@/lib/public/content";
 import { MissionGlance } from "@/components/site/MissionGlance";
@@ -15,6 +18,8 @@ const PILLAR_STYLE = [
   { card: "bg-signal text-charcoal", icon: "text-charcoal", swoosh: "swoosh-bone swoosh" },
 ];
 
+export const metadata: Metadata = { alternates: { canonical: "/" } };
+
 export default async function HomePage() {
   const s = await getSettings();
   const h = s.homepage;
@@ -29,8 +34,16 @@ export default async function HomePage() {
   const focus = { "--fd": h.heroImageFocus || "50% 50%", "--fm": h.heroImageMobileId ? h.heroImageMobileFocus || "50% 50%" : h.heroImageFocus || "50% 50%" } as React.CSSProperties;
   const hasPhoto = Boolean(h.heroImageId || h.heroImageMobileId);
 
+  const ld = {
+    "@context": "https://schema.org",
+    "@graph": [
+      { "@type": "Organization", "@id": siteUrl("/#org"), name: "Operation Unchunk", url: siteUrl("/"), logo: siteUrl("/brand/logo-primary-480.png"), sameAs: Object.values(s.social).filter(Boolean) },
+      { "@type": "WebSite", "@id": siteUrl("/#site"), name: "Operation Unchunk", url: siteUrl("/"), publisher: { "@id": siteUrl("/#org") } },
+    ],
+  };
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(ld)} />
       {/* HERO — full-bleed photo slot (separate desktop and phone images) with branded landscape art by default */}
       <section aria-labelledby="hero-title" className="relative isolate overflow-hidden bg-charcoal text-bone">
         <picture className="absolute inset-0 -z-20">

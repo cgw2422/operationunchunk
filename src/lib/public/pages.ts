@@ -11,5 +11,15 @@ export const getPage = cache(async (key: string) => {
 
 export async function pageMetadata(key: string, fallbackTitle: string): Promise<Metadata> {
   const p = await getPage(key);
-  return { title: p?.seoTitle || p?.title || fallbackTitle, description: p?.metaDescription || undefined, alternates: { canonical: `/${key}` } };
+  return { title: p?.seoTitle || p?.title || fallbackTitle, description: p?.metaDescription || describe(p) , alternates: { canonical: `/${key}` } };
+}
+
+/** Fallback meta description: the page's subtitle and first paragraph, as plain text, trimmed to ~160 chars. */
+function describe(p: Awaited<ReturnType<typeof getPage>>): string | undefined {
+  if (!p) return undefined;
+  const plain = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
+  const first = p.sections.map((s) => plain(String(s.body ?? ""))).find(Boolean) ?? "";
+  const text = [p.subtitle, first].filter(Boolean).join(". ").replace(/\.\./g, ".");
+  if (!text) return undefined;
+  return text.length <= 160 ? text : text.slice(0, 157).replace(/\s+\S*$/, "") + "…";
 }
