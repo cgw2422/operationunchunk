@@ -117,7 +117,7 @@ async function GlanceBar() {
         {stats.map((t) => (
           <div key={t.label} className="px-1.5 text-center sm:px-3">
             <dt className="font-nav text-[0.7rem] leading-tight text-charcoal/80 sm:text-[0.8rem]">{t.label}</dt>
-            <dd className="font-heading mt-1 text-[1.05rem] font-extrabold leading-none tracking-tight min-[400px]:text-xl sm:text-[1.7rem]">{t.value}</dd>
+            <dd className="font-heading mt-1 text-[1.05rem] font-extrabold leading-none tracking-tight min-[400px]:text-xl sm:text-[1.7rem]"><GlanceValue value={t.value} /></dd>
           </div>
         ))}
       </dl>
@@ -138,4 +138,11 @@ async function GlanceBar() {
       )}
     </div>,
   );
+}
+
+/** Number in the large face, unit smaller and kept on the same line ("280.0 lb"). */
+function GlanceValue({ value }: { value: string }) {
+  const m = /^(\S+)\s+(\S+)$/.exec(value);
+  if (!m) return <>{value}</>;
+  return <span className="whitespace-nowrap">{m[1]}<span className="ml-0.5 text-[0.6em] font-bold">{m[2]}</span></span>;
 }

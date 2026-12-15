@@ -52,8 +52,8 @@ export function NewsletterForm({ source, buttonLabel = "Join the Mission", conse
           type="email"
           required
           autoComplete="email"
-          placeholder="Your email address"
-          className="input flex-1"
+          placeholder="Email address"
+          className="input min-w-0 flex-1"
           aria-describedby={msg ? `${id}-msg` : undefined}
         />
         <button type="submit" className="btn btn-primary shrink-0" disabled={state === "sending"}>

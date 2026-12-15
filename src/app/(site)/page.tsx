@@ -139,7 +139,7 @@ export default async function HomePage() {
                 {log ? (
                   <article className="mt-5 grid items-center gap-5 sm:grid-cols-[1fr_auto] sm:gap-6">
                     <div className="sm:order-2">
-                      <Link href={`/articles/${log.slug}`} tabIndex={-1} aria-hidden className="relative mx-auto block w-[230px] rotate-[3deg] sm:w-[220px] lg:w-[230px]">
+                      <Link href={`/articles/${log.slug}`} tabIndex={-1} aria-hidden className="relative mx-auto block w-[170px] rotate-[3deg] sm:w-[220px] lg:w-[230px]">
                         <span className="tape -top-3 left-1/2 -translate-x-1/2 -rotate-3" />
                         <span className="polaroid block">
                           <span className="block aspect-[4/3.6] overflow-hidden bg-bone-200">
@@ -245,7 +245,7 @@ export default async function HomePage() {
       {/* THE DAILY UNCHUNK */}
       {h.sections.newsletter && (
         <section id="newsletter" aria-labelledby="nl-title" className="mx-auto max-w-[1240px] scroll-mt-24 px-3 pb-10 sm:px-6 sm:pb-14">
-          <div className="canvas-green grid items-center gap-5 rounded-xl px-5 py-6 text-bone shadow-[0_10px_30px_-14px_rgba(32,35,30,.7)] sm:px-8 sm:py-8 md:grid-cols-[auto_1fr] xl:grid-cols-[auto_minmax(0,1fr)_minmax(380px,1.3fr)] xl:gap-8">
+          <div className="canvas-green grid items-center gap-5 rounded-xl px-5 py-6 text-bone shadow-[0_10px_30px_-14px_rgba(32,35,30,.7)] sm:px-8 sm:py-8 md:grid-cols-[auto_1fr] xl:grid-cols-[auto_minmax(14rem,1fr)_minmax(0,1.3fr)] xl:gap-8">
             <div className="flex items-center gap-4">
               <svg viewBox="0 0 64 48" className="h-12 w-16 shrink-0 text-bone sm:h-14 sm:w-[4.6rem]" fill="none" stroke="currentColor" strokeWidth="4" strokeLinejoin="round" aria-hidden>
                 <rect x="3" y="3" width="58" height="42" rx="4" /><path d="m5 6 27 21L59 6" />

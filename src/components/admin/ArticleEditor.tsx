@@ -100,7 +100,7 @@ export function ArticleEditor({ initial, categories, siteOrigin, canPublish, reu
         {a.type === "RECIPE" && <RecipeFields r={a.recipe ?? { ingredients: [], instructions: [] }} onChange={(recipe) => update({ recipe })} />}
 
         <h2 className="pt-2 font-heading text-lg font-extrabold">Content blocks</h2>
-        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+        <DndContext id="article-blocks" sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
           <SortableContext items={a.body.map((b) => b.id)} strategy={verticalListSortingStrategy}>
             <ol className="space-y-3">
               {a.body.map((b, i) => (

@@ -230,7 +230,7 @@ export function NewsletterDesigner({ mode, id, issueNumber, status = "DRAFT", in
               <button type="button" className="btn btn-outline btn-sm xl:hidden" onClick={() => setPaletteOpen((o) => !o)} aria-expanded={paletteOpen}>{paletteOpen ? "Close palette" : "+ Add block"}</button>
             </div>
             {doc.blocks.length === 0 && <p className="panel p-6 text-center text-sm text-stone-700">Empty. Add blocks from the palette.</p>}
-            <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+            <DndContext id="newsletter-canvas" sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
               <SortableContext items={doc.blocks.map((b) => b.id)} strategy={verticalListSortingStrategy}>
                 <ol className="space-y-2" aria-label="Newsletter blocks">
                   {doc.blocks.map((b, i) => (
