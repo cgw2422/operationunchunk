@@ -31,6 +31,12 @@ if (m.status !== 0) {
   process.exit(m.status ?? 1);
 }
 
+// Baseline data (roles, categories, flags, KJV scripture, page shells, templates) + founder account
+// from FOUNDER_EMAIL / FOUNDER_PASSWORD on first start. Idempotent; never blocks the site from starting.
+console.log("→ Checking baseline data and owner account…");
+const f = spawnSync("npx", ["tsx", "scripts/setup-founder.ts", "--from-env"], { stdio: "inherit" });
+if (f.status !== 0) console.error("✖ Owner account setup failed (see above). The site will still start; fix the variables and redeploy.");
+
 console.log("→ Starting web server…");
 const port = v("PORT") || "3000";
 const child = spawn("npx", ["next", "start", "-p", port, "-H", "0.0.0.0"], { stdio: "inherit" });

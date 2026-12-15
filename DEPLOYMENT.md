@@ -50,7 +50,7 @@ The usual fix is to add the variables in the table above, then redeploy. For the
    ```bash
    npm run db:seed
    ```
-3. Create the founder account. Either:
+3. Create the founder account. The simplest way is to set `FOUNDER_EMAIL`, `FOUNDER_PASSWORD` (12+ characters) and optionally `FOUNDER_NAME` and `FOUNDER_TIMEZONE` on the service before deploying. The first start creates the account and seeds baseline data. **Then delete `FOUNDER_PASSWORD`.** Alternatively:
    * open `https://operationunchunk.com/setup` and enter `SETUP_TOKEN`, or
    * in a Railway shell, run:
      ```bash

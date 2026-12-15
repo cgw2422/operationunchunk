@@ -11,6 +11,22 @@ async function main() {
   await seedBaseline(db);
   if (await founderExists()) {
     console.log("A founder account already exists. Nothing to do.");
+    if (process.env.FOUNDER_PASSWORD) console.warn("⚠ FOUNDER_PASSWORD is still set. It is no longer used — delete it from your variables.");
+    return;
+  }
+  // Non-interactive (server startup): only act when the variables are provided.
+  if (!process.stdin.isTTY || process.argv.includes("--from-env")) {
+    if (!process.env.FOUNDER_EMAIL || !process.env.FOUNDER_PASSWORD) {
+      console.log("No founder account yet. Set FOUNDER_EMAIL and FOUNDER_PASSWORD (and optionally FOUNDER_NAME, FOUNDER_TIMEZONE) and redeploy, or use /setup.");
+      return;
+    }
+    await createFounder({
+      email: process.env.FOUNDER_EMAIL,
+      name: process.env.FOUNDER_NAME || "Cody Woods",
+      password: process.env.FOUNDER_PASSWORD,
+      timezone: process.env.FOUNDER_TIMEZONE || "America/Chicago",
+    });
+    console.log("✔ Founder account created from FOUNDER_EMAIL / FOUNDER_PASSWORD. Delete FOUNDER_PASSWORD from your variables now, then sign in and turn on two-factor authentication.");
     return;
   }
   const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
