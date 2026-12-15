@@ -9,7 +9,13 @@ import { BLOCK_MAP, utmUrl, type NewsletterBlock } from "@/shared/newsletter";
 import { addDays, fromDbDate, daysBetween, todayIn, type LocalDate } from "@/shared/dates";
 import { progressSummary } from "@/shared/calculations";
 
-export interface ResolveContext { issueNumber: number; issueDate: LocalDate; campaign: string }
+export interface ResolveContext {
+  issueNumber: number;
+  issueDate: LocalDate;
+  campaign: string;
+  /** True only for development sample issues, which may reference development sample articles. */
+  devSample?: boolean;
+}
 export interface Problem { blockId: string; level: "warning" | "blocker"; message: string }
 
 export interface ResolvedArticle { id: string; title: string; excerpt: string | null; url: string; imageUrl: string | null; kicker: string; published: boolean; status: string }
@@ -47,10 +53,11 @@ export async function resolveBlocks(blocks: NewsletterBlock[], ctx: ResolveConte
       case "articles": {
         const ids = ((p.articleIds as string[]) ?? []).slice(0, 8);
         if (!ids.length) { problems.push({ blockId: b.id, level: "warning", message: `${def.label}: no article selected (block will be skipped).` }); break; }
-        const rows = await db.article.findMany({ where: { id: { in: ids } }, select: { id: true, title: true, slug: true, excerpt: true, featuredImageId: true, status: true, publishedAt: true, type: true, dayNumber: true, canonicalUrl: true } });
+        const rows = await db.article.findMany({ where: { id: { in: ids } }, select: { id: true, title: true, slug: true, excerpt: true, featuredImageId: true, status: true, publishedAt: true, type: true, dayNumber: true, canonicalUrl: true, isDevSeed: true } });
         const publicIds = new Set((await db.article.findMany({ where: { id: { in: ids }, ...PUBLIC_ARTICLE_WHERE() }, select: { id: true } })).map((r) => r.id));
         const articles: ResolvedArticle[] = ids.map((id) => rows.find((r) => r.id === id)).filter((r): r is NonNullable<typeof r> => !!r).map((r, i) => {
           const published = publicIds.has(r.id);
+          if (r.isDevSeed && !ctx.devSample) problems.push({ blockId: b.id, level: "blocker", message: `“${r.title}” is development sample content and can't go in a real issue.` });
           if (!published) problems.push({ blockId: b.id, level: "blocker", message: `“${r.title}” isn't published yet (${r.status.toLowerCase()}). Its link would be broken — publish it or remove it.` });
           return {
             id: r.id,

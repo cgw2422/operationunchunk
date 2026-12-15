@@ -4,6 +4,8 @@ import { execSync } from "node:child_process";
 import pg from "pg";
 
 export const FOUNDER = { email: "e2e-founder@example.test", password: "e2e-password-123456", name: "Test Founder" };
+/** Site admin WITHOUT personal-tracking permissions, used to prove admins can't see private data. */
+export const ADMIN = { email: "e2e-admin@example.test", password: "e2e-admin-password-1234" };
 
 export default async function globalSetup() {
   const url = process.env.TEST_DATABASE_URL || "postgresql://unchunk:unchunk@localhost:5432/operationunchunk_test";
@@ -15,4 +17,5 @@ export default async function globalSetup() {
   if (rows.length) await c.query(`TRUNCATE ${rows.map((r) => `"${r.tablename}"`).join(", ")} RESTART IDENTITY CASCADE`);
   await c.end();
   execSync("npx tsx scripts/setup-founder.ts", { env: { ...process.env, DATABASE_URL: url, FOUNDER_EMAIL: FOUNDER.email, FOUNDER_PASSWORD: FOUNDER.password, FOUNDER_NAME: FOUNDER.name, FOUNDER_TIMEZONE: "America/Chicago" }, stdio: "inherit" });
+  execSync(`npx tsx tests/e2e/create-user.ts ${ADMIN.email} ${ADMIN.password} admin`, { env: { ...process.env, DATABASE_URL: url }, stdio: "inherit" });
 }

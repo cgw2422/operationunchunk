@@ -167,9 +167,9 @@ export async function restoreRevision(userId: string, issueId: string, revisionI
 }
 
 // ── Preview ──
-export async function previewIssue(issue: { issueNumber: number; issueDate: Date | LocalDate; subject: string; previewText: string | null; utmCampaign: string; blocks: unknown }) {
+export async function previewIssue(issue: { issueNumber: number; issueDate: Date | LocalDate; subject: string; previewText: string | null; utmCampaign: string; blocks: unknown; isDevSeed?: boolean }) {
   const issueDate = typeof issue.issueDate === "string" ? issue.issueDate : fromDbDate(issue.issueDate);
-  const { blocks, problems } = await resolveBlocks(cleanBlocks(issue.blocks), { issueNumber: issue.issueNumber, issueDate, campaign: issue.utmCampaign });
+  const { blocks, problems } = await resolveBlocks(cleanBlocks(issue.blocks), { issueNumber: issue.issueNumber, issueDate, campaign: issue.utmCampaign, devSample: issue.isDevSeed });
   const out = renderEmail(blocks, { issueNumber: issue.issueNumber, issueDate, subject: issue.subject, previewText: issue.previewText, mode: "preview" });
   return { ...out, problems };
 }
@@ -196,7 +196,7 @@ export async function approveIssue(userId: string, id: string, opts: { confirmRe
   if (!opts.confirmReviewed) throw new IssueError("Confirm you've reviewed the preview, links and every number before approving.");
   const issue = await getEditable(id);
   const issueDate = fromDbDate(issue.issueDate);
-  const { blocks, problems } = await resolveBlocks(cleanBlocks(issue.blocks), { issueNumber: issue.issueNumber, issueDate, campaign: issue.utmCampaign });
+  const { blocks, problems } = await resolveBlocks(cleanBlocks(issue.blocks), { issueNumber: issue.issueNumber, issueDate, campaign: issue.utmCampaign, devSample: issue.isDevSeed });
   const bl = blockers(problems);
   if (bl.length) throw new IssueError(`Fix before approving: ${bl.map((b) => b.message).join(" ")}`);
   await chartImages(userId, issue.issueNumber, blocks);
@@ -234,6 +234,7 @@ export async function confirmSent(userId: string, id: string, input: { confirmat
   if (input.confirmation.trim().toUpperCase() !== "SENT") throw new IssueError('Type SENT to confirm the issue was actually sent from your email platform.');
   const issue = await db.newsletterIssue.findUnique({ where: { id } });
   if (!issue || (issue.status !== "APPROVED" && issue.status !== "SCHEDULED")) throw new IssueError("Only an approved issue can be marked as sent.");
+  if (issue.isDevSeed && process.env.NODE_ENV === "production") throw new IssueError("This is a development sample issue; it can't be marked as sent in production.");
   const url = input.externalUrl?.trim() || null;
   if (url && !/^https:\/\//.test(url)) throw new IssueError("The web version link must start with https://");
   await db.newsletterIssue.update({ where: { id }, data: { status: "SENT", sentAt: input.sentAt ?? new Date(), sentConfirmedBy: userId, externalUrl: url ?? issue.externalUrl } });
@@ -276,6 +277,7 @@ export async function sendDraftToBeehiiv(userId: string, id: string) {
   if (!b || b.status !== "connected") throw new IssueError("Connect and test Beehiiv in Admin → Integrations first.");
   const issue = await db.newsletterIssue.findUnique({ where: { id } });
   if (!issue || !issue.html || (issue.status !== "APPROVED" && issue.status !== "SCHEDULED")) throw new IssueError("Approve the issue first.");
+  if (issue.isDevSeed) throw new IssueError("Development sample issues are never sent to Beehiiv.");
   try {
     const r = await beehiivCreateDraftPost({ title: issue.subject, subtitle: issue.previewText, html: issue.html });
     await db.newsletterIssue.update({ where: { id }, data: { externalId: r.id ?? issue.externalId, externalUrl: r.url ?? issue.externalUrl } });

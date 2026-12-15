@@ -79,3 +79,26 @@ describe("newsletter data resolution uses public data only", () => {
     expect(problems.some((p) => p.level === "blocker" && /future feature/.test(p.message))).toBe(true);
   });
 });
+
+describe("development sample content in newsletters", () => {
+  it("a real issue can't include a development sample article; a sample issue can, but is never sent", async () => {
+    const sample = await db.article.create({ data: { title: "[Sample] Seed article", slug: "seed-sample-article", authorId: founderId, status: "PUBLISHED", publishedAt: new Date(Date.now() - 1000), isDevSeed: true } });
+    const real = await issues.createIssue(founderId);
+    const blocks = [makeBlock("featuredArticle", { articleIds: [sample.id] })];
+    const r = await resolveBlocks(blocks, { issueNumber: real.issueNumber, issueDate: "2026-01-01", campaign: "x" });
+    expect(r.problems.some((p) => p.level === "blocker" && /development sample/.test(p.message))).toBe(true);
+
+    const devIssue = await db.newsletterIssue.update({ where: { id: real.id }, data: { isDevSeed: true, blocks: blocks as never } });
+    const ok = await resolveBlocks(blocks, { issueNumber: devIssue.issueNumber, issueDate: "2026-01-01", campaign: "x", devSample: true });
+    expect(ok.problems.filter((p) => /development sample/.test(p.message))).toHaveLength(0);
+    await issues.approveIssue(founderId, devIssue.id, { confirmReviewed: true });
+    await expect(issues.sendDraftToBeehiiv(founderId, devIssue.id)).rejects.toThrow();
+    const prev = process.env.NODE_ENV;
+    (process.env as Record<string, string>).NODE_ENV = "production";
+    try {
+      await expect(issues.confirmSent(founderId, devIssue.id, { confirmation: "SENT" })).rejects.toThrow(/development sample/);
+    } finally {
+      (process.env as Record<string, string>).NODE_ENV = prev!;
+    }
+  });
+});

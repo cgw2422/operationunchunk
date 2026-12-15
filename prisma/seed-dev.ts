@@ -6,6 +6,7 @@ import { PrismaClient } from "../src/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { seedBaseline } from "../src/lib/seed/baseline";
 import { newBlockId } from "../src/shared/blocks";
+import { makeBlock } from "../src/shared/newsletter";
 
 if (process.env.NODE_ENV === "production") throw new Error("seed-dev refuses to run with NODE_ENV=production.");
 const url = new URL(process.env.DATABASE_URL ?? "");
@@ -40,6 +41,29 @@ async function main() {
       },
     });
   }
-  console.log(`✔ Dev sample content ready (${samples.length} articles flagged isDevSeed). No tracking data was created.`);
+  // A complete sample newsletter issue so the designer → preview → checks → approve → export flow can
+  // be exercised locally. Flagged isDevSeed: never listed publicly, never sent to Beehiiv, and it can't be
+  // marked SENT in production. Real issues can't include the sample articles.
+  let sampleIssue = await db.newsletterIssue.findFirst({ where: { isDevSeed: true } });
+  if (!sampleIssue) {
+    const article = await db.article.findUnique({ where: { slug: "sample-article-layout" } });
+    const max = await db.newsletterIssue.aggregate({ _max: { issueNumber: true } });
+    const n = (max._max.issueNumber ?? 0) + 1;
+    const blocks = [
+      makeBlock("header"),
+      makeBlock("intro", { html: "<p><strong>[Sample issue]</strong> This development-only issue exists to test the newsletter workflow. It is not a real newsletter.</p>" }),
+      makeBlock("featuredArticle", { articleIds: article ? [article.id] : [], heading: "Sample featured article" }),
+      makeBlock("richText", { heading: "Sample section", html: "<p>Placeholder text for checking typography, spacing and the plain-text version.</p>" }),
+      makeBlock("scripture"),
+      makeBlock("footer"),
+    ];
+    sampleIssue = await db.newsletterIssue.create({
+      data: {
+        issueNumber: n, title: "[Sample] Development test issue", subject: "[Sample] The Daily Unchunk — development test", previewText: "Development-only sample issue.",
+        issueDate: new Date(new Date().toISOString().slice(0, 10) + "T00:00:00Z"), blocks: blocks as never, utmCampaign: `daily-unchunk-${String(n).padStart(3, "0")}`, isDevSeed: true,
+      },
+    });
+  }
+  console.log(`✔ Dev sample content ready (${samples.length} articles and sample newsletter #${sampleIssue.issueNumber}, all flagged isDevSeed). No tracking data was created.`);
 }
 main().finally(() => db.$disconnect());
