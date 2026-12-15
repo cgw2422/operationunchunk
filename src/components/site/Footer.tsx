@@ -5,11 +5,11 @@ import { SocialLinks } from "./SocialLinks";
 
 export async function Footer() {
   const s = await getSettings();
-  const items = s.navigation.items.filter((i) => i.visible);
+  // Every page in the menu, once: top-level pages plus their sub-pages.
+  const seen = new Set<string>();
+  const items = s.menu.items.flatMap((i) => [i, ...i.children]).filter((i) => (seen.has(i.href) ? false : (seen.add(i.href), true)));
   const extra = [
-    { href: "/articles", label: "Articles" },
-    { href: "/recipes", label: "Recipes" },
-    { href: "/milestones", label: "Milestones" },
+    { href: "/newsletter", label: s.newsletter.title },
     { href: "/contact", label: "Contact" },
   ].filter((e) => !items.some((i) => i.href === e.href));
   return (

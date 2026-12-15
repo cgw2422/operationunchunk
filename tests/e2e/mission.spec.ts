@@ -18,9 +18,9 @@ test("public site renders without private data before anything is published", as
   await expect(page.getByRole("heading", { name: /Mission at a Glance/i })).toBeVisible();
   // The database is only empty for the first project (desktop runs first and publishes).
   if (info.project.name === "desktop") {
-    await expect(page.getByText(/just getting started/i)).toBeVisible();
+    await expect(page.getByText(/Every mission has a starting point/i).first()).toBeVisible();
     await page.goto("/progress");
-    await expect(page.getByText(/No progress published yet/i)).toBeVisible();
+    await expect(page.getByText(/Every mission has a starting point/i).first()).toBeVisible();
   }
   const r = await page.request.get("/app");
   expect(r.url()).toContain("/login");
@@ -109,12 +109,38 @@ test("daily mission workflow publishes only approved data", async ({ page }, inf
 test("navigation works on this viewport", async ({ page, isMobile }) => {
   await page.goto("/");
   if (isMobile) {
-    await page.getByRole("button", { name: /menu/i }).click();
-    await page.getByRole("navigation").getByRole("link", { name: "Progress" }).first().click();
+    await page.getByRole("button", { name: /open menu/i }).click();
+    const nav = page.getByRole("navigation", { name: "Main" });
+    const group = nav.getByRole("button", { name: "Progress" });
+    await expect(group).toHaveAttribute("aria-expanded", "false");
+    await group.click();
+    await expect(group).toHaveAttribute("aria-expanded", "true");
+    await nav.getByRole("link", { name: "Progress Dashboard" }).click();
   } else {
-    await page.getByRole("banner").getByRole("link", { name: "Progress" }).click();
+    const banner = page.getByRole("banner");
+    const group = banner.getByRole("button", { name: "Progress" });
+    // Keyboard: open with Enter, close with Escape (focus returns to the button)
+    await group.focus();
+    await page.keyboard.press("Enter");
+    await expect(group).toHaveAttribute("aria-expanded", "true");
+    await page.keyboard.press("Escape");
+    await expect(group).toHaveAttribute("aria-expanded", "false");
+    await expect(group).toBeFocused();
+    await group.click();
+    await banner.getByRole("link", { name: "Progress Dashboard" }).click();
   }
   await expect(page).toHaveURL(/\/progress/);
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
   expect(overflow).toBe(false);
+});
+
+test("every menu link resolves to a real page", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop", "Same links on every viewport.");
+  await page.goto("/");
+  const hrefs = await page.locator("header a[href^='/'], footer a[href^='/']").evaluateAll((as) => [...new Set(as.map((a) => (a as HTMLAnchorElement).getAttribute("href")!.split("#")[0]))]);
+  expect(hrefs.length).toBeGreaterThan(10);
+  for (const h of hrefs) {
+    const r = await page.request.get(h);
+    expect(r.status(), h).toBe(200);
+  }
 });

@@ -9,7 +9,7 @@ import { audit } from "@/lib/audit";
 import { slugify } from "@/lib/slug";
 import { sanitizeRich } from "@/lib/sanitize";
 import { deleteMedia, mediaUsage } from "@/lib/media";
-import { saveSetting, getSettings, NAVIGABLE_ROUTES, DEFAULT_SETTINGS, type SiteSettings } from "@/lib/settings";
+import { saveSetting, getSettings, NAVIGABLE_ROUTES, PAGE_HEADER_ROUTES, DEFAULT_SETTINGS, type SiteSettings } from "@/lib/settings";
 import { saveBeehiivSettings, testBeehiiv } from "@/lib/integrations/beehiiv";
 import { retryPendingSignups } from "@/lib/newsletter/signup";
 import { createUserWithRoles } from "@/lib/founder";
@@ -54,10 +54,30 @@ export async function deleteTagAction(fd: FormData) {
 }
 
 // ── Pages ──
-const sectionSchema = z.object({ id: z.string().max(60), heading: z.string().max(200), body: z.string().max(50000).default(""), scriptureRef: z.string().max(100).optional(), scriptureText: z.string().max(3000).optional(), imageId: z.string().nullable().optional(), imageAlt: z.string().max(300).optional() });
+const sectionSchema = z.object({
+  id: z.string().max(60),
+  heading: z.string().max(200),
+  body: z.string().max(50000).default(""),
+  scriptureRef: z.string().max(100).optional(),
+  scriptureText: z.string().max(3000).optional(),
+  /** Personal commentary shown beneath the scripture. */
+  commentary: z.string().max(50000).optional(),
+  imageId: z.string().nullable().optional(),
+  imageAlt: z.string().max(300).optional(),
+  imageFocus: z.string().max(20).optional(),
+  imageLayout: z.enum(["wide", "left", "right"]).optional(),
+  /** Uses the founder or family photo from Settings → Photos when the section has no photo of its own. */
+  photoSlot: z.enum(["founder", "family"]).optional(),
+  kind: z.enum(["text", "timeline", "newsletter"]).optional(),
+});
 export async function savePageAction(key: string, data: { title: string; subtitle: string; seoTitle: string; metaDescription: string; sections: unknown; needsLegalReview: boolean }) {
   const u = await assertPermission("settings.manage");
-  const sections = z.array(sectionSchema).max(60).parse(data.sections).map((s) => ({ ...s, body: sanitizeRich(s.body) }));
+  const sections = z.array(sectionSchema).max(60).parse(data.sections).map((s) => ({
+    ...s,
+    body: sanitizeRich(s.body),
+    ...(s.commentary !== undefined ? { commentary: sanitizeRich(s.commentary) } : {}),
+    ...(s.imageFocus !== undefined ? { imageFocus: cleanFocus(s.imageFocus) } : {}),
+  }));
   const imgs = sections.map((s) => s.imageId).filter((x): x is string => !!x);
   if (imgs.length && (await db.mediaAsset.count({ where: { id: { in: imgs }, visibility: "PUBLIC" } })) !== new Set(imgs).size) return { ok: false, error: "Page images must be public library images." };
   await db.page.update({ where: { key }, data: { title: data.title.slice(0, 120) || key, subtitle: data.subtitle.slice(0, 300) || null, seoTitle: data.seoTitle.slice(0, 200) || null, metaDescription: data.metaDescription.slice(0, 320) || null, sections, needsLegalReview: data.needsLegalReview } });
@@ -151,13 +171,29 @@ export async function saveSettingsAction(group: string, value: unknown): Promise
     const bad = items.find((i) => !NAVIGABLE_ROUTES.includes(i.href));
     if (bad) return { ok: false, error: `“${bad.href}” isn't a page on this site.` };
     await saveSetting("navigation", { items });
+  } else if (key === "menu") {
+    const link = z.object({ href: z.string(), label: z.string().trim().min(1).max(40) });
+    const parsed = z.object({ items: z.array(link.extend({ children: z.array(link).max(10) })).min(1).max(8), joinLabel: z.string().trim().min(1).max(30) }).safeParse(value);
+    if (!parsed.success) return { ok: false, error: "Every menu item needs a label (40 characters at most)." };
+    const bad = parsed.data.items.flatMap((i) => [i, ...i.children]).find((i) => !NAVIGABLE_ROUTES.includes(i.href));
+    if (bad) return { ok: false, error: `“${bad.href}” isn't a page on this site.` };
+    await saveSetting("menu", parsed.data);
   } else {
     const current = (await getSettings())[key];
     // Only accept known keys with the same primitive types as the defaults.
-    const merged = pickKnown(DEFAULT_SETTINGS[key], value, current);
-    for (const f of ["logoMediaId", "heroImageId", "heroImageMobileId", "whyImageId", "ogImageId"]) {
-      const v = (merged as Record<string, unknown>)[f];
-      if (typeof v === "string" && v && !(await db.mediaAsset.findFirst({ where: { id: v, visibility: "PUBLIC" } }))) return { ok: false, error: "Images must be public library images." };
+    const merged = pickKnown(DEFAULT_SETTINGS[key], value, current) as Record<string, unknown>;
+    if (key === "photos") {
+      const raw = ((value as Record<string, unknown> | null)?.pageHeaders ?? {}) as Record<string, { imageId?: unknown; focus?: unknown }>;
+      const headers: Record<string, { imageId: string | null; focus: string }> = {};
+      for (const [path, v] of Object.entries(raw)) {
+        if (!PAGE_HEADER_ROUTES.some(([r]) => r === path) || !v || typeof v !== "object") continue;
+        headers[path] = { imageId: typeof v.imageId === "string" && v.imageId ? v.imageId : null, focus: cleanFocus(v.focus) };
+      }
+      merged.pageHeaders = headers;
+    }
+    for (const [k, v] of Object.entries(merged)) if (/Focus$/.test(k)) merged[k] = cleanFocus(v);
+    for (const id of imageIdsIn(merged)) {
+      if (!(await db.mediaAsset.findFirst({ where: { id, visibility: "PUBLIC" } }))) return { ok: false, error: "Images must be public library images." };
     }
     if (key === "social") for (const v of Object.values(merged as Record<string, string>)) if (v && !/^https:\/\//.test(v)) return { ok: false, error: "Social links must start with https://" };
     await saveSetting(key, merged as never);
@@ -165,6 +201,23 @@ export async function saveSettingsAction(group: string, value: unknown): Promise
   await audit(u.id, "settings.updated", "SiteSetting", key);
   revalidatePath("/", "layout");
   return { ok: true };
+}
+/** "x% y%" focal point, clamped to 0–100. Anything else falls back to the centre. */
+function cleanFocus(v: unknown): string {
+  const m = typeof v === "string" ? /^(\d{1,3}(?:\.\d+)?)% (\d{1,3}(?:\.\d+)?)%$/.exec(v.trim()) : null;
+  if (!m) return "50% 50%";
+  const c = (n: string) => Math.round(Math.min(100, Math.max(0, Number(n))));
+  return `${c(m[1])}% ${c(m[2])}%`;
+}
+/** Every media id referenced by an image setting (keys ending in ImageId, MediaId or ArtworkId, or `imageId`). */
+function imageIdsIn(o: unknown): string[] {
+  if (!o || typeof o !== "object") return [];
+  const out: string[] = [];
+  for (const [k, v] of Object.entries(o as Record<string, unknown>)) {
+    if (typeof v === "string" && v && /(ImageId|MediaId|ArtworkId|^imageId)$/.test(k)) out.push(v);
+    else if (v && typeof v === "object") out.push(...imageIdsIn(v));
+  }
+  return out;
 }
 function pickKnown(def: unknown, val: unknown, cur: unknown): unknown {
   if (def === null || typeof def !== "object") {

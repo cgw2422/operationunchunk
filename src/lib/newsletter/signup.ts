@@ -2,7 +2,7 @@ import { db } from "../db";
 import { beehiivSubscribe, getBeehiiv } from "../integrations/beehiiv";
 import { siteUrl } from "../env";
 
-export const SIGNUP_SOURCES = ["homepage", "article", "progress", "newsletter", "footer", "social", "my-journey", "my-why", "other"] as const;
+export const SIGNUP_SOURCES = ["homepage", "article", "progress", "newsletter", "footer", "social", "my-journey", "my-why", "daily-logs", "faith", "family", "what-i-eat", "recipes", "videos", "milestones", "articles", "header", "other"] as const;
 
 /** Records consent and forwards to Beehiiv (the source of truth for subscription status). */
 export async function handleSignup(input: { email: string; source: string; consentText: string; utmSource?: string | null; utmMedium?: string | null; utmCampaign?: string | null }) {

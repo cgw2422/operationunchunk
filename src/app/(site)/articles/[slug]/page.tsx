@@ -10,6 +10,7 @@ import { Blocks } from "@/components/site/Blocks";
 import { ShareBar } from "@/components/site/Share";
 import { ArticleCard, articleKicker, fmtDate, VideoCard } from "@/components/site/cards";
 import { NewsletterCta } from "@/components/site/PageParts";
+import { DEFAULT_OG_IMAGE } from "@/shared/brand";
 import { RecipeCard, type RecipeData } from "@/components/site/RecipeCard";
 import { jsonLd } from "@/lib/public/jsonld";
 
@@ -53,17 +54,26 @@ export default async function ArticlePage({ params }: Props) {
       return out.length ? out : latestArticles({ take: 3, excludeIds: [a.id] });
     })(),
   ]);
+  const isFaith = a.type === "DEVOTIONAL" || a.categories.some((c) => c.category.slug === "faith-for-the-journey");
+  const cta = a.type === "MISSION_LOG"
+    ? { title: "Get tomorrow's mission log in your inbox.", source: "daily-logs" }
+    : isFaith
+      ? { title: "Receive daily encouragement for the journey.", source: "faith" }
+      : { title: "Don't miss the next Field Note.", source: "article" };
+  // Structured-data image: the article's own image, else the default share image.
+  const ldImage = [siteUrl(a.featuredImageId ? `/media/${a.featuredImageId}` : DEFAULT_OG_IMAGE)];
+  const publisher = { "@type": "Organization", name: "Operation Unchunk", logo: { "@type": "ImageObject", url: siteUrl("/brand/logo-primary-480.png") } };
   const recipe = a.type === "RECIPE" && a.recipe ? (a.recipe as unknown as RecipeData) : null;
   const ld: Record<string, unknown> = recipe ? {
     "@context": "https://schema.org", "@type": "Recipe", name: a.title, description: a.excerpt ?? undefined, datePublished: a.publishedAt?.toISOString(),
-    author: { "@type": "Person", name: a.author.name }, image: a.featuredImageId ? [siteUrl(`/media/${a.featuredImageId}`)] : undefined,
+    author: { "@type": "Person", name: a.author.name }, image: ldImage,
     recipeYield: recipe.servings ? `${recipe.servings} servings` : undefined, prepTime: recipe.prepMinutes ? `PT${recipe.prepMinutes}M` : undefined, cookTime: recipe.cookMinutes ? `PT${recipe.cookMinutes}M` : undefined,
     recipeIngredient: recipe.ingredients ?? [], recipeInstructions: (recipe.instructions ?? []).map((t) => ({ "@type": "HowToStep", text: t })),
     nutrition: recipe.nutrition?.calories ? { "@type": "NutritionInformation", calories: `${recipe.nutrition.calories} calories` } : undefined,
   } : {
     "@context": "https://schema.org", "@type": a.type === "MISSION_LOG" ? "BlogPosting" : "Article", headline: a.title, description: a.excerpt ?? undefined,
     datePublished: a.publishedAt?.toISOString(), dateModified: a.updatedAt.toISOString(), author: { "@type": "Person", name: a.author.name },
-    publisher: { "@type": "Organization", name: "Operation Unchunk" }, mainEntityOfPage: url, image: a.featuredImageId ? [siteUrl(`/media/${a.featuredImageId}`)] : undefined,
+    publisher, mainEntityOfPage: url, image: ldImage,
   };
   return (
     <article>
@@ -102,7 +112,7 @@ export default async function ArticlePage({ params }: Props) {
             {adj.next && <Link href={`/articles/${adj.next.slug}`} className="border-2 border-charcoal p-4 text-right hover:bg-bone-200"><span className="eyebrow !text-[0.68rem] text-stone-700">Next →</span><span className="mt-1 block font-heading font-extrabold">{adj.next.title}</span></Link>}
           </nav>
         )}
-        <NewsletterCta />
+        <NewsletterCta source={cta.source} title={cta.title} />
       </div>
       {related.length > 0 && (
         <aside className="border-t-2 border-charcoal bg-bone-200" aria-labelledby="rel">

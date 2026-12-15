@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { searchArticles, publicCategories } from "@/lib/public/content";
-import { PageHero, Container, ArticleGrid, Pagination } from "@/components/site/PageParts";
+import { PageHero, Container, ArticleGrid, Pagination, NewsletterCta } from "@/components/site/PageParts";
 import { isLocalDate } from "@/shared/dates";
 
 export const metadata: Metadata = { title: "Articles", description: "Mission logs, faith, family, health and lessons learned from Operation Unchunk.", alternates: { canonical: "/articles" } };
@@ -16,7 +16,7 @@ export default async function ArticlesPage({ searchParams }: { searchParams: Pro
   const qs = (p: number) => { const u = new URLSearchParams(); if (q) u.set("q", q); if (category) u.set("category", category); if (from) u.set("from", from); if (to) u.set("to", to); if (p > 1) u.set("page", String(p)); const s = u.toString(); return s ? `/articles?${s}` : "/articles"; };
   return (
     <>
-      <PageHero eyebrow="The Field Notes" title="Articles" subtitle="Mission logs, faith for the journey, family life and everything learned along the way." />
+      <PageHero path="/articles" eyebrow="The Field Notes" title="Articles" subtitle="Mission logs, faith for the journey, family life and everything learned along the way." />
       <Container>
         <form role="search" className="mb-8 grid gap-3 sm:grid-cols-[1fr_auto_auto_auto_auto] sm:items-end">
           <div className="field"><label className="label" htmlFor="aq">Search</label><input id="aq" name="q" type="search" defaultValue={q} className="input" placeholder="Search articles" /></div>
@@ -26,8 +26,9 @@ export default async function ArticlesPage({ searchParams }: { searchParams: Pro
           <button className="btn btn-dark">Filter</button>
         </form>
         {(q || category || from || to) && <p className="mb-6 text-sm">{res.total} result{res.total === 1 ? "" : "s"} · <Link href="/articles" className="font-semibold underline">Clear filters</Link></p>}
-        <ArticleGrid items={res.items} empty={q || category ? { title: "No matches", description: "Try a different search or category." } : { title: "No articles yet", description: "The first posts are on the way. Join the newsletter to get them as soon as they're published." }} />
+        <ArticleGrid items={res.items} empty={q || category ? { title: "No matches", description: "Try a different search or category." } : { title: "The first Field Notes are on the way", description: "Stories, lessons, and honest updates from the road are being written now. Subscribe and you'll be the first to read them." }} />
         <Pagination page={res.page} pages={res.pages} href={qs} />
+        <NewsletterCta source="articles" title="Don't miss the next Field Note." />
       </Container>
     </>
   );

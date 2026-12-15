@@ -24,6 +24,9 @@ export default async function HomePage() {
   const op = await getPublicOperation();
   const logDay = log && op && log.missionDate ? await getPublishedDay(op.operationId, fromDbDate(log.missionDate)) : null;
   const heroAlt = h.heroImageAlt || "";
+  const intro = h.intro.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
+  // Focal points: the phone crop uses the phone photo's focus (or the desktop photo's when there's no phone photo).
+  const focus = { "--fd": h.heroImageFocus || "50% 50%", "--fm": h.heroImageMobileId ? h.heroImageMobileFocus || "50% 50%" : h.heroImageFocus || "50% 50%" } as React.CSSProperties;
   const hasPhoto = Boolean(h.heroImageId || h.heroImageMobileId);
 
   return (
@@ -37,7 +40,8 @@ export default async function HomePage() {
           <img
             src={h.heroImageId ? `/media/${h.heroImageId}` : h.heroImageMobileId ? `/media/${h.heroImageMobileId}` : "/brand/art/hero-landscape.svg"}
             alt={hasPhoto ? heroAlt : ""}
-            className="h-full w-full object-cover object-[70%_center] md:object-center"
+            style={hasPhoto ? focus : undefined}
+            className={hasPhoto ? "h-full w-full object-cover object-[var(--fm)] md:object-[var(--fd)]" : "h-full w-full object-cover object-[70%_center] md:object-center"}
             fetchPriority="high"
             decoding="async"
           />
@@ -53,17 +57,24 @@ export default async function HomePage() {
             </h1>
             <p className="mt-5 text-[1.05rem] font-medium text-bone/95 sm:text-xl">{h.secondary}</p>
             <p className="mt-1.5 font-heading text-xl font-extrabold italic sm:text-2xl">{s.brand.slogan}</p>
-            <p className="mt-4 hidden max-w-xl text-[1rem] leading-relaxed text-bone/85 md:block">{h.supporting}</p>
+            {intro.length > 0 && (
+              <div className="mt-5 max-w-xl space-y-3 text-[0.98rem] leading-relaxed text-bone/90 sm:text-[1.05rem]">
+                {intro.map((p, i) => (
+                  <p key={i} className={i === intro.length - 1 && intro.length > 1 ? "font-heading font-bold italic text-bone" : undefined}>{p}</p>
+                ))}
+              </div>
+            )}
             <div className="mt-7 flex flex-col gap-3 sm:flex-row">
-              <Link href="/my-journey" className="btn btn-primary w-full gap-2.5 rounded-md text-[0.95rem] sm:w-auto">
-                <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden><path d="M7 4v16l13-8z" /></svg>
-                {h.primaryCta}
+              <Link href="#join" className="btn btn-primary w-full gap-2.5 rounded-md text-[0.95rem] sm:w-auto">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden><rect x="3" y="5" width="18" height="14" rx="1.5" /><path d="m3.5 6 8.5 7 8.5-7" /></svg>
+                {h.joinCta}
               </Link>
-              <Link href="#newsletter" className="btn btn-outline w-full gap-2.5 rounded-md border-bone text-[0.95rem] text-bone hover:bg-bone/10 sm:w-auto">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><rect x="3" y="5" width="18" height="14" rx="1.5" /><path d="m3.5 6 8.5 7 8.5-7" /></svg>
-                {h.secondaryCta}
+              <Link href="/my-journey" className="btn btn-outline w-full gap-2.5 rounded-md border-bone text-[0.95rem] text-bone hover:bg-bone/10 sm:w-auto">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden><path d="M7 4v16l13-8z" /></svg>
+                {h.exploreCta}
               </Link>
             </div>
+            {h.ctaSupport && <p className="mt-3 text-sm font-semibold tracking-wide text-bone/85">{h.ctaSupport}</p>}
           </div>
         </div>
       </section>
@@ -98,6 +109,7 @@ export default async function HomePage() {
               <img
                 src={h.whyImageId ? `/media/${h.whyImageId}` : "/brand/art/cross-landscape.svg"}
                 alt={h.whyImageId ? h.whyImageAlt : ""}
+                style={h.whyImageId ? { objectPosition: h.whyImageFocus || "50% 50%" } : undefined}
                 loading="lazy"
                 decoding="async"
                 className="absolute inset-0 h-full w-full object-cover"
@@ -134,7 +146,7 @@ export default async function HomePage() {
             {h.sections.latestLog && (
               <div aria-labelledby="log-title" role="region" className="lg:pr-8">
                 <h2 id="log-title" className="font-display text-[1.9rem] sm:text-[2.3rem]">
-                  <span className="brush-plate">Latest <span className="text-signal">Mission Log</span></span>
+                  <span className="brush-plate"><BrushTitle text={h.logTitle} /></span>
                 </h2>
                 {log ? (
                   <article className="mt-5 grid items-center gap-5 sm:grid-cols-[1fr_auto] sm:gap-6">
@@ -176,9 +188,10 @@ export default async function HomePage() {
                     </div>
                   </article>
                 ) : (
-                  <p className="mt-5 rounded-lg border-2 border-dashed border-stone px-6 py-8 text-center text-stone-700">
-                    The first Mission Log is coming soon. <Link className="font-bold text-mission underline" href="#newsletter">Get it by email</Link> when it drops.
-                  </p>
+                  <div className="mt-5 rounded-lg border-2 border-dashed border-stone px-6 py-7 text-center">
+                    <p className="text-charcoal/85">{h.logEmpty}</p>
+                    <Link className="btn btn-primary btn-sm mt-4 rounded-md" href="#join">{h.joinCta}</Link>
+                  </div>
                 )}
               </div>
             )}
@@ -187,7 +200,7 @@ export default async function HomePage() {
               <div aria-labelledby="videos-title" role="region" className="lg:pl-8">
                 <div className="flex items-end justify-between gap-3">
                   <h2 id="videos-title" className="font-display text-[1.9rem] sm:text-[2.3rem]">
-                    <span className="swoosh inline-block pb-[0.2em] [background-size:100%_0.2em]">Latest Videos</span>
+                    <span className="swoosh inline-block pb-[0.2em] [background-size:100%_0.2em]">{h.videosTitle}</span>
                   </h2>
                   <Link href="/videos" className="font-nav mb-2 shrink-0 text-[0.95rem] hover:text-mission">See all videos <span aria-hidden>→</span></Link>
                 </div>
@@ -215,11 +228,10 @@ export default async function HomePage() {
                     ))}
                   </ul>
                 ) : (
-                  <p className="mt-5 rounded-lg border-2 border-dashed border-stone px-6 py-8 text-center text-stone-700">
-                    Videos are on the way.{" "}
-                    {s.social.tiktok ? <a className="font-bold text-mission underline" href={s.social.tiktok} target="_blank" rel="noopener noreferrer">Follow along on TikTok</a> : <Link className="font-bold text-mission underline" href="/videos">Visit the videos page</Link>}
-                    .
-                  </p>
+                  <div className="mt-5 rounded-lg border-2 border-dashed border-stone px-6 py-7 text-center">
+                    <p className="text-charcoal/85">{h.videosEmpty}</p>
+                    {s.social.tiktok ? <a className="btn btn-outline btn-sm mt-4 rounded-md" href={s.social.tiktok} target="_blank" rel="noopener noreferrer">Follow on TikTok <span className="sr-only">(opens in a new tab)</span></a> : <Link className="btn btn-outline btn-sm mt-4 rounded-md" href="/videos">Visit the videos page</Link>}
+                  </div>
                 )}
               </div>
             )}
@@ -227,34 +239,44 @@ export default async function HomePage() {
         </section>
       )}
 
-      {/* LATEST ARTICLES */}
-      {h.sections.articles && articles.length > 0 && (
+      {/* LATEST FIELD NOTES — published articles from the CMS */}
+      {h.sections.articles && (
         <section aria-labelledby="articles-title" className="mx-auto max-w-[1240px] px-4 pb-12 sm:px-6">
           <div className="flex items-end justify-between gap-3">
             <h2 id="articles-title" className="font-display text-[1.9rem] sm:text-[2.3rem]">
-              <span className="swoosh inline-block pb-[0.2em] [background-size:100%_0.2em]">From the Journey</span>
+              <span className="swoosh inline-block pb-[0.2em] [background-size:100%_0.2em]">{h.articlesTitle}</span>
             </h2>
-            <Link href="/articles" className="font-nav mb-2 shrink-0 text-[0.95rem] hover:text-mission">All articles <span aria-hidden>→</span></Link>
+            <Link href="/articles" className="font-nav mb-2 shrink-0 text-[0.95rem] hover:text-mission">View all articles <span aria-hidden>→</span></Link>
           </div>
-          <div className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {articles.map((a) => <ArticleCard key={a.id} a={a} />)}
-          </div>
+          {articles.length > 0 ? (
+            <div className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {articles.map((a) => <ArticleCard key={a.id} a={a} />)}
+            </div>
+          ) : (
+            <div className="mt-5 rounded-lg border-2 border-dashed border-stone px-6 py-7 text-center">
+              <p className="text-charcoal/85">{h.articlesEmpty}</p>
+              <Link className="btn btn-primary btn-sm mt-4 rounded-md" href="#join">{h.joinCta}</Link>
+            </div>
+          )}
         </section>
       )}
 
       {/* THE DAILY UNCHUNK */}
       {h.sections.newsletter && (
-        <section id="newsletter" aria-labelledby="nl-title" className="mx-auto max-w-[1240px] scroll-mt-24 px-3 pb-10 sm:px-6 sm:pb-14">
+        <section id="join" aria-labelledby="nl-title" className="mx-auto max-w-[1240px] scroll-mt-28 px-3 pb-10 sm:px-6 sm:pb-14">
           <div className="canvas-green grid items-center gap-5 rounded-xl px-5 py-6 text-bone shadow-[0_10px_30px_-14px_rgba(32,35,30,.7)] sm:px-8 sm:py-8 md:grid-cols-[auto_1fr] xl:grid-cols-[auto_minmax(14rem,1fr)_minmax(0,1.3fr)] xl:gap-8">
             <div className="flex items-center gap-4">
               <svg viewBox="0 0 64 48" className="h-12 w-16 shrink-0 text-bone sm:h-14 sm:w-[4.6rem]" fill="none" stroke="currentColor" strokeWidth="4" strokeLinejoin="round" aria-hidden>
                 <rect x="3" y="3" width="58" height="42" rx="4" /><path d="m5 6 27 21L59 6" />
               </svg>
               <h2 id="nl-title" className="font-display text-[2.2rem] leading-[0.88] sm:text-[2.7rem]">
-                <span className="swoosh inline-block pb-[0.2em] [background-size:100%_0.16em]">{s.newsletter.title}</span>
+                <span className="swoosh inline-block pb-[0.2em] [background-size:100%_0.16em]">{h.signupTitle}</span>
               </h2>
             </div>
-            <p className="text-[0.98rem] leading-relaxed text-bone/95 md:border-l md:border-bone/40 md:pl-6">{s.newsletter.copy}</p>
+            <div className="text-[0.98rem] leading-relaxed text-bone/95 md:border-l md:border-bone/40 md:pl-6">
+              <p className="font-display text-xl text-signal">{s.newsletter.title} · Free</p>
+              <p className="mt-1">{h.signupText}</p>
+            </div>
             <div className="md:col-span-2 xl:col-span-1">
               <NewsletterForm source="homepage" dark consentText={s.newsletter.consentText} buttonLabel={`${s.newsletter.buttonLabel} →`} />
             </div>
@@ -263,6 +285,12 @@ export default async function HomePage() {
       )}
     </>
   );
+}
+
+/** "Latest Mission Log" → "Latest" in bone, the rest in orange, as in the brand mockup. */
+function BrushTitle({ text }: { text: string }) {
+  const [first, ...rest] = text.split(" ");
+  return rest.length ? <>{first} <span className="text-signal">{rest.join(" ")}</span></> : <>{text}</>;
 }
 
 function MiniStat({ label, value }: { label: string; value: string }) {

@@ -19,15 +19,35 @@ export const DEFAULT_SETTINGS = {
     headline1: "Losing Weight.",
     headline2: "Gaining Life.",
     secondary: "Rooted in Faith. Driven by Family. Committed to Change.",
-    supporting:
-      "I'm a husband, dad, and follower of Jesus on a mission to become healthier, honor God with my life, and make more memories with my family. Follow along for the real journey — the victories, struggles, laughs, and everything in between.",
-    primaryCta: "Follow My Journey",
-    secondaryCta: "Get The Daily Unchunk",
+    /** Hero introduction. Blank lines separate paragraphs. */
+    intro:
+      "I'm Cody, a husband, dad, follower of Jesus Christ, and a guy with a whole lot of chunk.\n\nI'm on a mission to reclaim my health, honor God with the life He's given me, and make more memories with my family.\n\nI'm documenting everything from day one. The victories, the struggles, the laughs, and everything in between.\n\nYou're not watching a finished transformation. You're watching one happen.",
+    /** Primary call to action: jumps to the newsletter signup form on the homepage. */
+    joinCta: "Join the Mission — Free",
+    /** Secondary call to action: links to My Journey. */
+    exploreCta: "Explore My Journey",
+    ctaSupport: "Real progress. Real life. Delivered daily.",
+    glanceEmpty: "Every mission has a starting point. Mine starts here. Subscribe to follow my progress from day one.",
+    logTitle: "Latest Mission Log",
+    logEmpty: "Day one is coming. Subscribe and the first Mission Log will land in your inbox the morning it's posted.",
+    videosTitle: "Latest Videos",
+    videosEmpty: "The camera's rolling. Follow along on TikTok for the latest videos.",
+    articlesTitle: "Latest Field Notes",
+    articlesEmpty: "The first Field Notes are being written right now. Subscribe and you'll be the first to read them.",
+    signupTitle: "Join the Mission",
+    signupText: "Real progress. Real life. Delivered daily. Get The Daily Unchunk free in your inbox: the day's progress, what I ate, the wins, the struggles, and a little encouragement for your own journey.",
+    /** Legacy fields (pre-2026-12 hero). Kept so older saved settings still load. */
+    supporting: "",
+    primaryCta: "",
+    secondaryCta: "",
     /** Desktop / wide hero photo (landscape, ideally 2400×1200 or larger). */
     heroImageId: null as string | null,
     /** Optional separate phone hero photo (portrait, ideally 1200×1500). Falls back to heroImageId. */
     heroImageMobileId: null as string | null,
     heroImageAlt: "",
+    /** Focal points ("x% y%") keep the important part of a photo in frame when it is cropped. */
+    heroImageFocus: "50% 50%",
+    heroImageMobileFocus: "50% 50%",
     sections: { mission: true, pillars: true, why: true, latestLog: true, articles: true, videos: true, newsletter: true },
     pillars: [
       { key: "faith", title: "Faith", text: "Putting God first and honoring Him through how I live." },
@@ -37,6 +57,7 @@ export const DEFAULT_SETTINGS = {
     /** Optional photo for "The Why Behind the Weight" band (landscape). Branded artwork is used if empty. */
     whyImageId: null as string | null,
     whyImageAlt: "",
+    whyImageFocus: "50% 50%",
     whyTitle: "The Why Behind the Weight",
     whyText:
       "This isn't just about the number on the scale. It's about honoring God, being there for my family, and making the most of the life I've been given.",
@@ -60,6 +81,15 @@ export const DEFAULT_SETTINGS = {
     consentText: "I agree to receive The Daily Unchunk by email. It's free, and I can unsubscribe at any time.",
     description:
       "The Daily Unchunk is my free email newsletter: daily progress, what I ate, the wins, the struggles, faith for the journey, and plenty of father-son shenanigans.",
+    tagline: "Real progress. Real life. Delivered daily.",
+    introTitle: "A note from Cody",
+    /** Personal introduction on the newsletter page. Blank lines separate paragraphs. */
+    personalIntro:
+      "I started Operation Unchunk because I needed to change, and I didn't want to do it quietly.\n\nThe Daily Unchunk is where I share the whole thing with you: the numbers, the meals, the good days and the hard ones, and what God is teaching me along the way. If you're working on your own health, I hope it reminds you that you're not alone.",
+    /** One benefit per line. */
+    benefits:
+      "Today's progress and what's next\nWhat I ate, and what I learned from it\nThe wins, the struggles, and the family moments\nKJV scripture and encouragement for your own journey",
+    freeNote: "Always free. No spam. Unsubscribe anytime with one click.",
   },
   footer: { tagline: "Faith first. Family always. Progress every day." },
   seo: {
@@ -70,6 +100,45 @@ export const DEFAULT_SETTINGS = {
     ogImageId: null as string | null,
   },
   progress: { showWeights: true, showGoal: true, showPhotos: true },
+  /** Photo slots managed in Admin → Settings → Photos. Branded artwork is used for any empty slot. */
+  photos: {
+    founderImageId: null as string | null,
+    founderImageAlt: "",
+    founderImageFocus: "50% 30%",
+    familyImageId: null as string | null,
+    familyImageAlt: "",
+    familyImageFocus: "50% 40%",
+    /** Used on article cards and pages when an article has no featured image. */
+    defaultArticleImageId: null as string | null,
+    defaultArticleImageFocus: "50% 50%",
+    /** Newsletter artwork. The official Daily Unchunk thumbnail is used when empty. */
+    newsletterArtworkId: null as string | null,
+    newsletterArtworkAlt: "",
+    /** Header background photos for individual pages, keyed by path. Landscape artwork otherwise. */
+    pageHeaders: {} as Record<string, { imageId: string | null; focus?: string }>,
+  },
+  /** Main menu (header, mobile menu and footer). Links can only point at real pages (NAVIGABLE_ROUTES). */
+  menu: {
+    items: [
+      { label: "Home", href: "/", children: [] },
+      { label: "My Journey", href: "/my-journey", children: [{ label: "My Story", href: "/my-journey" }, { label: "My Why", href: "/my-why" }] },
+      { label: "Progress", href: "/progress", children: [{ label: "Progress Dashboard", href: "/progress" }, { label: "Milestones", href: "/milestones" }] },
+      {
+        label: "Articles",
+        href: "/articles",
+        children: [
+          { label: "All Articles", href: "/articles" },
+          { label: "Daily Mission Logs", href: "/daily-logs" },
+          { label: "Faith for the Journey", href: "/faith" },
+          { label: "Family and Life", href: "/family" },
+          { label: "What I Eat", href: "/what-i-eat" },
+          { label: "Recipes", href: "/recipes" },
+        ],
+      },
+      { label: "Videos", href: "/videos", children: [] },
+    ] as MenuItem[],
+    joinLabel: "Join Free",
+  },
   navigation: {
     items: [
       { href: "/", label: "Home", visible: true },
@@ -89,13 +158,23 @@ export const DEFAULT_SETTINGS = {
   },
 };
 
+export interface MenuLink { label: string; href: string }
+export interface MenuItem extends MenuLink { children: MenuLink[] }
+
 export type SiteSettings = typeof DEFAULT_SETTINGS;
 export type SettingKey = keyof SiteSettings;
 
 /** Routes that the navigation editor may link to (guarantees no broken nav links). */
 export const NAVIGABLE_ROUTES = [
   "/", "/my-journey", "/my-why", "/progress", "/daily-logs", "/faith", "/what-i-eat", "/recipes", "/videos",
-  "/newsletter", "/articles", "/milestones", "/contact",
+  "/newsletter", "/articles", "/milestones", "/contact", "/family",
+];
+
+/** Public pages whose header background can be replaced with a photo (Admin → Settings → Photos). */
+export const PAGE_HEADER_ROUTES: [string, string][] = [
+  ["/my-journey", "My Journey"], ["/my-why", "My Why"], ["/progress", "Progress"], ["/milestones", "Milestones"],
+  ["/articles", "Articles"], ["/daily-logs", "Daily Mission Logs"], ["/faith", "Faith for the Journey"], ["/family", "Family and Life"],
+  ["/what-i-eat", "What I Eat"], ["/recipes", "Recipes"], ["/videos", "Videos"], ["/newsletter", "The Daily Unchunk"], ["/contact", "Contact"],
 ];
 
 function merge<T>(base: T, over: unknown): T {

@@ -76,6 +76,8 @@ export interface MissionAtAGlance {
   startGrams: number | null;
   currentGrams: number | null;
   goalGrams: number | null;
+  /** Average of the published weigh-ins in the 7 days ending at the latest weigh-in. */
+  avg7Grams: number | null;
   lostGrams: number | null;
   goalProgress: number | null;
   daysIn: number;
@@ -94,6 +96,12 @@ export const getMissionAtAGlance = cache(async (): Promise<MissionAtAGlance | nu
   });
   const latestAny = await db.publishedDay.findFirst({ where: { operationId: op.operationId, revokedAt: null }, orderBy: { updatedAt: "desc" } });
   const start = fromDbDate(op.startDate);
+  let avg7Grams: number | null = null;
+  if (op.showWeights && latestWeighed?.weightGrams != null) {
+    const from = new Date(latestWeighed.localDate.getTime() - 6 * 86_400_000);
+    const week = await db.publishedDay.findMany({ where: { operationId: op.operationId, revokedAt: null, weightGrams: { not: null }, localDate: { gte: from, lte: latestWeighed.localDate } }, select: { weightGrams: true } });
+    if (week.length) avg7Grams = Math.round(week.reduce((a, d) => a + (d.weightGrams ?? 0), 0) / week.length);
+  }
   const s = progressSummary(op.startWeightGrams, latestWeighed?.weightGrams ?? null, op.goalWeightGrams);
   return {
     operationName: op.name,
@@ -101,6 +109,7 @@ export const getMissionAtAGlance = cache(async (): Promise<MissionAtAGlance | nu
     startGrams: op.showWeights ? op.startWeightGrams : null,
     currentGrams: op.showWeights ? latestWeighed?.weightGrams ?? null : null,
     goalGrams: op.showWeights ? op.goalWeightGrams : null,
+    avg7Grams,
     lostGrams: s.lostGrams,
     goalProgress: s.goalProgress,
     daysIn: Math.max(0, daysBetween(start, todayIn(op.timezone)) + 1),

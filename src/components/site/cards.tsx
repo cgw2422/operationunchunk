@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ArticleCard as ArticleCardT } from "@/lib/public/content";
 import { MountainArt } from "@/components/brand/Art";
 import { cx } from "@/components/ui";
+import { getSettings } from "@/lib/settings";
 
 export function fmtDate(d: Date | null | undefined) {
   if (!d) return "";
@@ -21,18 +22,20 @@ export function articleKicker(a: Pick<ArticleCardT, "type" | "categories" | "day
   return a.categories[0]?.category.name ?? TYPE_LABEL[a.type] ?? "Article";
 }
 
-export function ImageOrArt({ id, alt, className, seed }: { id?: string | null; alt?: string; className?: string; seed?: number }) {
+export function ImageOrArt({ id, alt, className, seed, style }: { id?: string | null; alt?: string; className?: string; seed?: number; style?: React.CSSProperties }) {
   if (id)
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src={`/media/${id}`} alt={alt ?? ""} loading="lazy" decoding="async" className={cx("h-full w-full object-cover", className)} />;
+    return <img src={`/media/${id}`} alt={alt ?? ""} loading="lazy" decoding="async" style={style} className={cx("h-full w-full object-cover", className)} />;
   return <MountainArt seed={seed} className={cx("h-full w-full bg-bone-200 [&>svg]:h-full [&>svg]:w-full", className)} />;
 }
 
-export function ArticleCard({ a, large = false }: { a: ArticleCardT; large?: boolean }) {
+export async function ArticleCard({ a, large = false }: { a: ArticleCardT; large?: boolean }) {
+  const ph = (await getSettings()).photos;
+  const imgId = a.featuredImageId ?? ph.defaultArticleImageId;
   return (
     <article className={cx("group flex flex-col overflow-hidden rounded-xl border border-stone-200 bg-[#fffdf8] shadow-[0_8px_22px_-14px_rgba(32,35,30,.55)]", large && "md:flex-row")}>
       <Link href={`/articles/${a.slug}`} className={cx("block aspect-[16/10] overflow-hidden", large && "md:aspect-auto md:w-1/2")} tabIndex={-1} aria-hidden>
-        <ImageOrArt id={a.featuredImageId} seed={a.title.length} className="transition duration-300 group-hover:scale-[1.03]" />
+        <ImageOrArt id={imgId} seed={a.title.length} style={a.featuredImageId ? undefined : { objectPosition: ph.defaultArticleImageFocus }} className="transition duration-300 group-hover:scale-[1.03]" />
       </Link>
       <div className={cx("flex flex-1 flex-col p-4 sm:p-5", large && "md:justify-center md:p-8")}>
         <p className="font-nav text-[0.85rem] text-mission">{articleKicker(a)}</p>

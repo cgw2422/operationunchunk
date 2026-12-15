@@ -1,5 +1,5 @@
 import { requirePermissionPage } from "@/lib/auth/session";
-import { getSettings, NAVIGABLE_ROUTES } from "@/lib/settings";
+import { getSettings, NAVIGABLE_ROUTES, PAGE_HEADER_ROUTES } from "@/lib/settings";
 import { AdminHeader } from "@/components/admin/ui";
 import { SettingsEditor } from "@/components/admin/SettingsEditor";
 
@@ -9,8 +9,8 @@ export default async function Settings() {
   const s = await getSettings();
   return (
     <div>
-      <AdminHeader title="Site settings" description="Homepage copy, branding, links and SEO. Everything here is public." />
-      <SettingsEditor settings={JSON.parse(JSON.stringify(s))} routes={NAVIGABLE_ROUTES} />
+      <AdminHeader title="Site settings" description="Homepage text, photos, menu, newsletter copy, links and SEO. Everything here is public." />
+      <SettingsEditor settings={JSON.parse(JSON.stringify(s))} routes={NAVIGABLE_ROUTES} pageHeaderRoutes={PAGE_HEADER_ROUTES} />
     </div>
   );
 }

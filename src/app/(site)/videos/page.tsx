@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { db } from "@/lib/db";
 import { getSettings } from "@/lib/settings";
-import { PageHero, Container, Pagination } from "@/components/site/PageParts";
+import { PageHero, Container, Pagination, NewsletterCta } from "@/components/site/PageParts";
 import { VideoCard, PLATFORM_NAME } from "@/components/site/cards";
 import { EmptyState, cx } from "@/components/ui";
 import Link from "next/link";
@@ -23,7 +23,7 @@ export default async function Videos({ searchParams }: { searchParams: Promise<{
   const tiktok = s.social.tiktok;
   return (
     <>
-      <PageHero eyebrow="Lights, camera, chunk" title="Videos" subtitle="Daily updates, family adventures and the occasional father-son shenanigans.">
+      <PageHero path="/videos" eyebrow="Lights, camera, chunk" title="Videos" subtitle="Daily updates, family adventures and the occasional father-son shenanigans.">
         {tiktok && <a href={tiktok} target="_blank" rel="noopener noreferrer" className="btn btn-primary mt-6">Follow on TikTok</a>}
       </PageHero>
       <Container>
@@ -34,8 +34,9 @@ export default async function Videos({ searchParams }: { searchParams: Promise<{
           </nav>
         )}
         {items.length ? <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{items.map((v) => <VideoCard key={v.id} v={v} />)}</div>
-          : <EmptyState title="Videos coming soon" action={tiktok ? <a href={tiktok} target="_blank" rel="noopener noreferrer" className="btn btn-outline">Find us on TikTok</a> : undefined}>New videos will be listed here as they&apos;re added.</EmptyState>}
+          : <EmptyState title="Videos coming soon" action={tiktok ? <a href={tiktok} target="_blank" rel="noopener noreferrer" className="btn btn-outline">Find us on TikTok</a> : undefined}>The camera&apos;s rolling. Follow along on TikTok for the latest, and new videos will show up here too.</EmptyState>}
         <Pagination page={page} pages={Math.max(1, Math.ceil(total / PER))} href={(p) => `/videos?${new URLSearchParams({ ...(platform ? { platform } : {}), ...(p > 1 ? { page: String(p) } : {}) })}`} />
+        <NewsletterCta source="videos" title="Get every update in your inbox." text="Videos are the highlight reel. The Daily Unchunk is the whole story: progress, meals, wins and struggles, every day." />
       </Container>
     </>
   );

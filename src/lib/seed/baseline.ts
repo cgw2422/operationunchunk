@@ -3,7 +3,7 @@
 import type { PrismaClient } from "@/generated/prisma/client";
 import { SYSTEM_ROLES } from "@/shared/permissions";
 import { FEATURE_FLAGS } from "../settings";
-import { DEFAULT_PAGES } from "./pages";
+import { DEFAULT_PAGES, syncPageSections, PAGE_TEMPLATE_VERSION } from "./pages";
 import { defaultDailyUnchunkTemplate, welcomeEmailBlocks, WELCOME_DEFAULTS } from "../newsletter/template";
 
 export const DEFAULT_CATEGORIES = [
@@ -72,9 +72,23 @@ export async function seedBaseline(db: PrismaClient) {
   for (const [reference, text, theme] of KJV_SCRIPTURES) {
     await db.scripture.upsert({ where: { reference_translation: { reference, translation: "KJV" } }, create: { reference, text, theme }, update: { text, theme } });
   }
+  // Template sync runs once per page per template version, so sections you delete stay deleted.
+  const marker = await db.siteSetting.findUnique({ where: { key: "pageTemplateVersions" } });
+  const versions = { ...((marker?.value as Record<string, number> | null) ?? {}) };
   for (const p of DEFAULT_PAGES) {
-    await db.page.upsert({ where: { key: p.key }, create: p as never, update: {} });
+    const existing = await db.page.findUnique({ where: { key: p.key } });
+    if (!existing) {
+      await db.page.create({ data: p as never });
+      versions[p.key] = PAGE_TEMPLATE_VERSION;
+      continue;
+    }
+    if ((versions[p.key] ?? 1) >= PAGE_TEMPLATE_VERSION) continue;
+    // Add new template sections and options to existing pages without touching written content.
+    const synced = syncPageSections(p.key, Array.isArray(existing.sections) ? (existing.sections as never) : []);
+    if (synced) await db.page.update({ where: { key: p.key }, data: { sections: synced as never } });
+    versions[p.key] = PAGE_TEMPLATE_VERSION;
   }
+  await db.siteSetting.upsert({ where: { key: "pageTemplateVersions" }, create: { key: "pageTemplateVersions", value: versions }, update: { value: versions } });
   const tpl = await db.newsletterTemplate.findFirst({ where: { isDefault: true, kind: "issue" } });
   if (!tpl) {
     await db.newsletterTemplate.create({ data: { name: "The Daily Unchunk — Default", description: "Branded default issue structure. Every section is optional and rearrangeable.", isDefault: true, blocks: defaultDailyUnchunkTemplate() as never } });

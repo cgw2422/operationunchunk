@@ -6,7 +6,7 @@ import { PUBLIC_ARTICLE_WHERE } from "@/lib/public/content";
 export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const statics = ["/", "/my-journey", "/my-why", "/progress", "/daily-logs", "/faith", "/what-i-eat", "/recipes", "/videos", "/newsletter", "/articles", "/milestones", "/contact", "/privacy", "/terms", "/health-disclaimer"];
+  const statics = ["/", "/my-journey", "/my-why", "/progress", "/daily-logs", "/faith", "/what-i-eat", "/family", "/recipes", "/videos", "/newsletter", "/articles", "/milestones", "/contact", "/privacy", "/terms", "/health-disclaimer"];
   const [articles, issues] = await Promise.all([
     db.article.findMany({ where: PUBLIC_ARTICLE_WHERE(), select: { slug: true, updatedAt: true, canonicalUrl: true } }),
     db.newsletterIssue.findMany({ where: { status: "SENT", isDevSeed: false }, select: { issueNumber: true, updatedAt: true } }),

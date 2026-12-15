@@ -4,19 +4,22 @@ import { formatWeight, round, fromGrams, weightLabel } from "@/shared/units";
 import { formatShortDate } from "@/shared/dates";
 import { ProgressBar } from "@/components/ui";
 import { BrandImage } from "@/components/brand/BrandImage";
+import { getSettings } from "@/lib/settings";
+
+const LG_COLS: Record<number, string> = { 1: "lg:grid-cols-1", 2: "lg:grid-cols-2", 3: "lg:grid-cols-3", 4: "lg:grid-cols-4", 5: "lg:grid-cols-5", 6: "lg:grid-cols-6" };
 
 export async function MissionGlance({ variant = "home" }: { variant?: "home" | "page" }) {
   if (variant === "home") return <GlanceBar />;
-  const m = await getMissionAtAGlance();
+  const [m, s] = await Promise.all([getMissionAtAGlance(), getSettings()]);
+  const empty = s.homepage.glanceEmpty;
+  const joinLabel = s.homepage.joinCta;
   if (!m) {
     return (
       <section aria-labelledby="glance-title" className="canvas-dark text-bone">
         <div className="mx-auto max-w-7xl px-5 py-10 sm:px-6">
           <h2 id="glance-title" className="font-display text-3xl text-signal sm:text-4xl">Mission at a Glance</h2>
-          <p className="mt-3 max-w-2xl text-bone/85">
-            The operation is just getting started. Verified numbers will appear here as soon as the first progress update is published — no guesses, no made-up stats.
-          </p>
-          <Link href="/newsletter" className="btn btn-primary mt-5">Get updates by email</Link>
+          <p className="mt-3 max-w-2xl text-lg text-bone/90">{empty}</p>
+          <Link href="/newsletter#join" className="btn btn-primary mt-5">{joinLabel}</Link>
         </div>
       </section>
     );
@@ -28,9 +31,10 @@ export async function MissionGlance({ variant = "home" }: { variant?: "home" | "
     tiles.push({ label: "Starting weight", value: formatWeight(m.startGrams, u) });
     tiles.push({ label: "Current weight", value: formatWeight(m.currentGrams, u) });
     tiles.push({ label: lost != null && lost < 0 ? "Total change" : "Total lost", value: lost == null ? "—" : `${Math.abs(lost).toFixed(1)} ${weightLabel(u)}`, accent: true });
-    tiles.push({ label: "Goal weight", value: formatWeight(m.goalGrams, u) });
+    if (m.avg7Grams != null) tiles.push({ label: "7-day average", value: formatWeight(m.avg7Grams, u) });
+    if (m.goalGrams != null) tiles.push({ label: "Goal weight", value: formatWeight(m.goalGrams, u) });
   }
-  tiles.push({ label: "Days into the operation", value: String(m.daysIn) });
+  tiles.push({ label: "Days into the mission", value: String(m.daysIn) });
   return (
     <section aria-labelledby="glance-title" className="canvas-dark text-bone">
       <div className="mx-auto max-w-7xl px-5 py-8 sm:px-6 sm:py-10">
@@ -38,7 +42,7 @@ export async function MissionGlance({ variant = "home" }: { variant?: "home" | "
           <h2 id="glance-title" className="font-display text-3xl text-signal sm:text-4xl">Mission at a Glance</h2>
           {m.lastUpdated && <p className="text-xs uppercase tracking-wider text-bone/70">Last updated {m.lastUpdated.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</p>}
         </div>
-        <dl className="mt-5 grid grid-cols-2 gap-px overflow-hidden border-2 border-bone/20 bg-bone/20 sm:grid-cols-3 lg:grid-cols-5">
+        <dl className={`mt-5 grid grid-cols-2 gap-px overflow-hidden border-2 border-bone/20 bg-bone/20 sm:grid-cols-3 ${LG_COLS[tiles.length] ?? "lg:grid-cols-6"}`}>
           {tiles.map((t) => (
             <div key={t.label} className={t.accent ? "bg-mission px-4 py-4" : "bg-charcoal px-4 py-4"}>
               <dt className="eyebrow !text-[0.66rem] text-bone/75">{t.label}</dt>
@@ -56,7 +60,7 @@ export async function MissionGlance({ variant = "home" }: { variant?: "home" | "
           </div>
         )}
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3 text-sm text-bone/80">
-          <p>Operation started {formatShortDate(m.startDate)}. Numbers come from published, approved updates only.</p>
+          <p>Mission started {formatShortDate(m.startDate)}.</p>
           {variant !== "page" && <Link href="/progress" className="font-bold uppercase tracking-wider text-signal hover:underline">See full progress →</Link>}
         </div>
       </div>
@@ -66,10 +70,11 @@ export async function MissionGlance({ variant = "home" }: { variant?: "home" | "
 
 /**
  * Homepage "Mission at a Glance" bar from the approved mockup: a cream plate overlapping the bottom of
- * the hero. Every number comes from published, approved updates; nothing is shown until there is one.
+ * the hero. Numbers come only from published updates (PublishedOperation/PublishedDay); until there is one,
+ * the editable empty-state message is shown.
  */
 async function GlanceBar() {
-  const m = await getMissionAtAGlance();
+  const [m, s] = await Promise.all([getMissionAtAGlance(), getSettings()]);
   const title = (
     <div className="flex items-center gap-3 lg:pr-6">
       <BrandImage asset="mountain" height={44} alt="" className="shrink-0" />
@@ -88,9 +93,9 @@ async function GlanceBar() {
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:gap-8">
         {title}
         <p className="flex-1 border-stone-200 text-[0.98rem] text-charcoal/85 lg:border-l lg:pl-8">
-          The operation is just getting started. Verified numbers will appear here after the first progress update is published — no guesses, no made-up stats.
+          {s.homepage.glanceEmpty}
         </p>
-        <Link href="/newsletter" className="btn btn-outline btn-sm shrink-0 self-start rounded-md lg:self-center">Get updates by email</Link>
+        <Link href="#join" className="btn btn-primary btn-sm shrink-0 self-start rounded-md lg:self-center">{s.homepage.joinCta}</Link>
       </div>,
     );
   }
@@ -132,7 +137,7 @@ async function GlanceBar() {
           </div>
           <ProgressBar value={m.goalProgress} tone="mission" label="Overall mission progress toward goal weight" />
           <p className="mt-1.5 text-[0.7rem] text-stone-700">
-            Day {m.daysIn} · from approved updates{m.lastUpdated ? ` · updated ${m.lastUpdated.toLocaleDateString("en-US", { month: "short", day: "numeric" })}` : ""}
+            Day {m.daysIn}{m.lastUpdated ? ` · updated ${m.lastUpdated.toLocaleDateString("en-US", { month: "short", day: "numeric" })}` : ""}
           </p>
         </div>
       )}

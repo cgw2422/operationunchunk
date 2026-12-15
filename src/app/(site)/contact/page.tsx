@@ -11,7 +11,7 @@ export default async function Contact() {
   const s = await getSettings();
   return (
     <>
-      <PageHero title={p?.title ?? "Contact"} subtitle={p?.subtitle} />
+      <PageHero path="/contact" title={p?.title ?? "Contact"} subtitle={p?.subtitle} />
       <Container narrow>
         {p?.sections?.length ? <div className="mb-8"><PageSections sections={p.sections} /></div> : null}
         <ContactForm />

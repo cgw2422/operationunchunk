@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { latestArticles } from "@/lib/public/content";
-import { PageHero, Container, ArticleGrid } from "@/components/site/PageParts";
+import { PageHero, Container, ArticleGrid, NewsletterCta } from "@/components/site/PageParts";
 import { EmptyState } from "@/components/ui";
 import { formatLongDate, fromDbDate } from "@/shared/dates";
 
@@ -14,9 +14,9 @@ export default async function Milestones() {
   const nsv = await latestArticles({ take: 3, category: "non-scale-victories" });
   return (
     <>
-      <PageHero eyebrow="Mile markers" title="Milestones" subtitle="Every one of these was earned. Some are on the scale. The best ones usually aren't." />
+      <PageHero path="/milestones" eyebrow="Mile markers" title="Milestones" subtitle="Every one of these was earned. Some are on the scale. The best ones usually aren't." />
       <Container narrow>
-        {ms.length === 0 ? <EmptyState title="The first milestone is out there">Milestones will be added here as they&apos;re reached and shared.</EmptyState> : (
+        {ms.length === 0 ? <EmptyState title="The first milestone is out there">I&apos;ll celebrate every one right here — on the scale and off it. Subscribe and celebrate the next one with me.</EmptyState> : (
           <ol className="relative space-y-6 border-l-4 border-mission pl-6">
             {ms.map((m) => { const slug = m.articleId ? slugs.get(m.articleId) : null; return (
               <li key={m.id} className="relative">
@@ -34,6 +34,7 @@ export default async function Milestones() {
         )}
       </Container>
       {nsv.length > 0 && <Container><h2 className="mb-5 font-display text-4xl">Non-Scale Victories</h2><ArticleGrid items={nsv} empty={{ title: "", description: "" }} /></Container>}
+      <Container className="!pt-0"><NewsletterCta source="milestones" title="Celebrate the next milestone with me." /></Container>
     </>
   );
 }
