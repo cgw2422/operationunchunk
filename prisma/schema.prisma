@@ -1,0 +1,1272 @@
+// Operation Unchunk — database schema
+// Conventions:
+//  * Weights are stored as integer grams (exact, unit-agnostic). Display converts to lb/kg.
+//  * Lengths are stored as Decimal centimetres; water as integer millilitres; distance as integer metres.
+//  * Every private tracking row carries userId (owner) + localDate (the calendar day in the
+//    owner's time zone when the entry happened) + occurredAt (UTC instant).
+//  * Public content NEVER references private tracking rows directly. Publishing copies an
+//    approved, public-safe snapshot into PublishedDay / Article / PublicMilestone etc.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ───────────────────────────── Users, roles, membership ─────────────────────────────
+
+enum UserStatus {
+  ACTIVE
+  INVITED
+  SUSPENDED
+  DELETED
+}
+
+model User {
+  id               String     @id @default(cuid())
+  email            String     @unique
+  passwordHash     String?
+  name             String
+  status           UserStatus @default(ACTIVE)
+  isFounder        Boolean    @default(false)
+  adultConfirmedAt DateTime?
+  mfaSecretEnc     String?
+  mfaEnabled       Boolean    @default(false)
+  lastLoginAt      DateTime?
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+
+  roles       UserRole[]
+  sessions    Session[]
+  preferences UserPreference?
+  membership  Membership?
+  operations  Operation[]
+
+  weightEntries      WeightEntry[]
+  measurementEntries MeasurementEntry[]
+  foods              Food[]
+  foodEntries        FoodEntry[]
+  mealTemplates      MealTemplate[]
+  recipes            Recipe[]
+  waterEntries       WaterEntry[]
+  activityEntries    ActivityEntry[]
+  workouts           Workout[]
+  workoutTemplates   WorkoutTemplate[]
+  sleepEntries       SleepEntry[]
+  healthEntries      HealthEntry[]
+  moodEntries        MoodEntry[]
+  habits             Habit[]
+  progressPhotos     ProgressPhoto[]
+  milestones         Milestone[]
+  moments            Moment[]
+  journalEntries     JournalEntry[]
+  prayerEntries      PrayerEntry[]
+  bibleReadings      BibleReading[]
+  gratitudeEntries   GratitudeEntry[]
+  scriptureBookmarks ScriptureBookmark[]
+  dailySummaries     DailySummary[]
+  publishedDays      PublishedDay[]
+  media              MediaAsset[]
+  articles           Article[]          @relation("ArticleAuthor")
+  auditLogs          AuditLog[]
+  reports            ProgressReport[]
+}
+
+model Role {
+  id          String     @id @default(cuid())
+  key         String     @unique
+  name        String
+  description String?
+  permissions String[]
+  isSystem    Boolean    @default(false)
+  users       UserRole[]
+}
+
+model UserRole {
+  userId String
+  roleId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role   Role   @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([userId, roleId])
+}
+
+model Session {
+  id          String   @id @default(cuid())
+  tokenHash   String   @unique
+  userId      String
+  mfaPending  Boolean  @default(false)
+  expiresAt   DateTime
+  lastSeenAt  DateTime @default(now())
+  userAgent   String?
+  createdAt   DateTime @default(now())
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+enum WeightUnit {
+  LB
+  KG
+}
+
+enum LengthUnit {
+  IN
+  CM
+}
+
+enum VolumeUnit {
+  OZ
+  ML
+}
+
+model UserPreference {
+  userId            String     @id
+  timezone          String     @default("America/Chicago")
+  weightUnit        WeightUnit @default(LB)
+  lengthUnit        LengthUnit @default(IN)
+  volumeUnit        VolumeUnit @default(OZ)
+  // Tracking categories the user has turned off (e.g. ["mood","faith"]).
+  disabledCategories String[]  @default([])
+  // Ordered dashboard widget keys; hidden widgets are omitted.
+  dashboardWidgets  String[]   @default([])
+  mealCategories    String[]   @default(["Breakfast", "Lunch", "Dinner", "Snacks", "Drinks"])
+  waterPresetsMl    Int[]      @default([237, 473, 591, 946])
+  showBmi           Boolean    @default(false)
+  heightCm          Decimal?   @db.Decimal(5, 1)
+  updatedAt         DateTime   @updatedAt
+  user              User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+enum MembershipPlan {
+  FREE
+  PREMIUM
+}
+
+model Membership {
+  id        String         @id @default(cuid())
+  userId    String         @unique
+  plan      MembershipPlan @default(FREE)
+  status    String         @default("active")
+  startedAt DateTime       @default(now())
+  endsAt    DateTime?
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// Which plan unlocks which feature key. Billing is NOT active; this only prepares entitlements.
+model Entitlement {
+  id         String         @id @default(cuid())
+  plan       MembershipPlan
+  featureKey String
+
+  @@unique([plan, featureKey])
+}
+
+model FeatureFlag {
+  key         String   @id
+  enabled     Boolean  @default(false)
+  description String
+  updatedAt   DateTime @updatedAt
+}
+
+// ───────────────────────────── Operations & tracking (PRIVATE) ─────────────────────────────
+
+enum OperationStatus {
+  ACTIVE
+  COMPLETED
+  ARCHIVED
+}
+
+model Operation {
+  id                 String          @id @default(cuid())
+  userId             String
+  name               String
+  startDate          DateTime        @db.Date
+  endDate            DateTime?       @db.Date
+  startWeightGrams   Int
+  goalWeightGrams    Int?
+  status             OperationStatus @default(ACTIVE)
+  goalCalories       Int?
+  goalProteinG       Int?
+  goalWaterMl        Int?
+  goalSteps          Int?
+  goalSleepMinutes   Int?
+  goalActiveMinutes  Int?
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+  user               User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  milestones         Milestone[]
+  dailySummaries     DailySummary[]
+  publishedDays      PublishedDay[]
+
+  @@index([userId, status])
+}
+
+model WeightEntry {
+  id          String   @id @default(cuid())
+  userId      String
+  localDate   DateTime @db.Date
+  occurredAt  DateTime
+  weightGrams Int
+  notes       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, localDate])
+}
+
+model MeasurementEntry {
+  id         String   @id @default(cuid())
+  userId     String
+  localDate  DateTime @db.Date
+  occurredAt DateTime
+  // waist, chest, neck, hips, upper_arm, forearm, thigh, calf, body_fat, or custom:<name>
+  type       String
+  // centimetres for lengths, percent for body_fat
+  value      Decimal  @db.Decimal(6, 2)
+  notes      String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, type, localDate])
+}
+
+enum NutritionSource {
+  MANUAL
+  ESTIMATE
+  EXTERNAL_DB
+  AI
+  LABEL_SCAN
+}
+
+// A user's saved food library (favorites, recents, quick-entry).
+model Food {
+  id          String          @id @default(cuid())
+  userId      String
+  name        String
+  brand       String?
+  servingSize Decimal         @db.Decimal(8, 2)
+  servingUnit String
+  calories    Int
+  proteinG    Decimal         @default(0) @db.Decimal(7, 1)
+  carbsG      Decimal         @default(0) @db.Decimal(7, 1)
+  fatG        Decimal         @default(0) @db.Decimal(7, 1)
+  fiberG      Decimal?        @db.Decimal(7, 1)
+  sugarG      Decimal?        @db.Decimal(7, 1)
+  sodiumMg    Int?
+  isFavorite  Boolean         @default(false)
+  source      NutritionSource @default(MANUAL)
+  barcode     String?
+  externalRef String?
+  lastUsedAt  DateTime?
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+  user        User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  entries     FoodEntry[]
+  templateItems MealTemplateItem[]
+  recipeIngredients RecipeIngredient[]
+
+  @@index([userId, isFavorite])
+  @@index([userId, lastUsedAt])
+}
+
+model FoodEntry {
+  id           String          @id @default(cuid())
+  userId       String
+  localDate    DateTime        @db.Date
+  occurredAt   DateTime
+  mealCategory String
+  name         String
+  foodId       String?
+  recipeId     String?
+  quantity     Decimal         @default(1) @db.Decimal(7, 2)
+  servingSize  Decimal?        @db.Decimal(8, 2)
+  servingUnit  String?
+  // Totals for this entry (already multiplied by quantity).
+  calories     Int
+  proteinG     Decimal         @default(0) @db.Decimal(7, 1)
+  carbsG       Decimal         @default(0) @db.Decimal(7, 1)
+  fatG         Decimal         @default(0) @db.Decimal(7, 1)
+  fiberG       Decimal?        @db.Decimal(7, 1)
+  sugarG       Decimal?        @db.Decimal(7, 1)
+  sodiumMg     Int?
+  source       NutritionSource @default(MANUAL)
+  photoId      String?
+  notes        String?
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+  user         User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  food         Food?           @relation(fields: [foodId], references: [id], onDelete: SetNull)
+  recipe       Recipe?         @relation(fields: [recipeId], references: [id], onDelete: SetNull)
+  photo        MediaAsset?     @relation(fields: [photoId], references: [id], onDelete: SetNull)
+
+  @@index([userId, localDate])
+}
+
+model MealTemplate {
+  id           String             @id @default(cuid())
+  userId       String
+  name         String
+  mealCategory String?
+  createdAt    DateTime           @default(now())
+  user         User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items        MealTemplateItem[]
+
+  @@index([userId])
+}
+
+model MealTemplateItem {
+  id         String       @id @default(cuid())
+  templateId String
+  foodId     String
+  quantity   Decimal      @default(1) @db.Decimal(7, 2)
+  template   MealTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  food       Food         @relation(fields: [foodId], references: [id], onDelete: Cascade)
+}
+
+// Personal recipe (private). Publishing a recipe copies it into a public RECIPE article.
+model Recipe {
+  id           String             @id @default(cuid())
+  userId       String
+  name         String
+  description  String?
+  servings     Decimal            @default(1) @db.Decimal(6, 2)
+  prepMinutes  Int?
+  cookMinutes  Int?
+  instructions String?
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+  user         User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  ingredients  RecipeIngredient[]
+  foodEntries  FoodEntry[]
+
+  @@index([userId])
+}
+
+model RecipeIngredient {
+  id       String  @id @default(cuid())
+  recipeId String
+  foodId   String?
+  text     String
+  quantity Decimal @default(1) @db.Decimal(7, 2)
+  calories Int     @default(0)
+  proteinG Decimal @default(0) @db.Decimal(7, 1)
+  carbsG   Decimal @default(0) @db.Decimal(7, 1)
+  fatG     Decimal @default(0) @db.Decimal(7, 1)
+  sortOrder Int    @default(0)
+  recipe   Recipe  @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  food     Food?   @relation(fields: [foodId], references: [id], onDelete: SetNull)
+}
+
+model WaterEntry {
+  id         String   @id @default(cuid())
+  userId     String
+  localDate  DateTime @db.Date
+  occurredAt DateTime
+  amountMl   Int
+  createdAt  DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, localDate])
+}
+
+model ActivityEntry {
+  id            String   @id @default(cuid())
+  userId        String
+  localDate     DateTime @db.Date
+  occurredAt    DateTime
+  // steps, walking, hiking, cycling, outdoor, family, custom
+  activityType  String
+  title         String?
+  steps         Int?
+  distanceM     Int?
+  durationMin   Int?
+  activeMinutes Int?
+  isFamily      Boolean  @default(false)
+  source        String   @default("manual")
+  notes         String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, localDate])
+}
+
+model Workout {
+  id          String            @id @default(cuid())
+  userId      String
+  localDate   DateTime          @db.Date
+  occurredAt  DateTime
+  name        String
+  workoutType String
+  durationMin Int?
+  notes       String?
+  templateId  String?
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+  user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  exercises   WorkoutExercise[]
+
+  @@index([userId, localDate])
+}
+
+model WorkoutExercise {
+  id        String       @id @default(cuid())
+  workoutId String
+  name      String
+  sortOrder Int          @default(0)
+  notes     String?
+  workout   Workout      @relation(fields: [workoutId], references: [id], onDelete: Cascade)
+  sets      WorkoutSet[]
+}
+
+model WorkoutSet {
+  id          String          @id @default(cuid())
+  exerciseId  String
+  setNumber   Int
+  reps        Int?
+  weightGrams Int?
+  distanceM   Int?
+  durationSec Int?
+  restSec     Int?
+  exercise    WorkoutExercise @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
+}
+
+model WorkoutTemplate {
+  id          String   @id @default(cuid())
+  userId      String
+  name        String
+  workoutType String
+  // [{ name, sets: [{reps, weightGrams, distanceM, durationSec, restSec}] }]
+  structure   Json
+  createdAt   DateTime @default(now())
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model SleepEntry {
+  id           String    @id @default(cuid())
+  userId       String
+  // the date the user woke up
+  localDate    DateTime  @db.Date
+  bedtime      DateTime?
+  wakeTime     DateTime?
+  durationMin  Int
+  quality      Int?
+  cpapUsed     Boolean?
+  cpapHours    Decimal?  @db.Decimal(4, 1)
+  notes        String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, localDate])
+}
+
+enum HealthKind {
+  BLOOD_PRESSURE
+  RESTING_HEART_RATE
+  BLOOD_GLUCOSE
+  MEDICATION_NOTE
+  APPOINTMENT_NOTE
+  GENERAL_NOTE
+}
+
+model HealthEntry {
+  id         String     @id @default(cuid())
+  userId     String
+  localDate  DateTime   @db.Date
+  occurredAt DateTime
+  kind       HealthKind
+  systolic   Int?
+  diastolic  Int?
+  pulse      Int?
+  value      Decimal?   @db.Decimal(7, 2)
+  unit       String?
+  text       String?
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, kind, localDate])
+}
+
+model MoodEntry {
+  id          String   @id @default(cuid())
+  userId      String
+  localDate   DateTime @db.Date
+  occurredAt  DateTime
+  mood        Int?
+  energy      Int?
+  hunger      Int?
+  stress      Int?
+  motivation  Int?
+  wellbeing   Int?
+  notes       String?
+  createdAt   DateTime @default(now())
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, localDate])
+}
+
+enum HabitFrequency {
+  DAILY
+  WEEKLY
+  CUSTOM
+}
+
+model Habit {
+  id            String            @id @default(cuid())
+  userId        String
+  name          String
+  category      String            @default("general")
+  frequency     HabitFrequency    @default(DAILY)
+  // 0 = Sunday … 6 = Saturday, used for CUSTOM
+  daysOfWeek    Int[]             @default([])
+  timesPerWeek  Int?
+  reminderTime  String?
+  sortOrder     Int               @default(0)
+  archivedAt    DateTime?
+  createdAt     DateTime          @default(now())
+  user          User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  completions   HabitCompletion[]
+
+  @@index([userId])
+}
+
+model HabitCompletion {
+  id        String   @id @default(cuid())
+  habitId   String
+  localDate DateTime @db.Date
+  createdAt DateTime @default(now())
+  habit     Habit    @relation(fields: [habitId], references: [id], onDelete: Cascade)
+
+  @@unique([habitId, localDate])
+}
+
+enum PhotoPose {
+  FRONT
+  SIDE
+  BACK
+  CUSTOM
+}
+
+model ProgressPhoto {
+  id          String     @id @default(cuid())
+  userId      String
+  mediaId     String     @unique
+  localDate   DateTime   @db.Date
+  pose        PhotoPose  @default(FRONT)
+  label       String?
+  weightGrams Int?
+  notes       String?
+  createdAt   DateTime   @default(now())
+  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  media       MediaAsset @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+
+  @@index([userId, localDate])
+}
+
+enum MilestoneKind {
+  WEIGHT
+  NON_SCALE
+  CUSTOM
+}
+
+model Milestone {
+  id                String        @id @default(cuid())
+  userId            String
+  operationId       String?
+  kind              MilestoneKind @default(WEIGHT)
+  title             String
+  description       String?
+  targetWeightGrams Int?
+  achievedOn        DateTime?     @db.Date
+  createdAt         DateTime      @default(now())
+  user              User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  operation         Operation?    @relation(fields: [operationId], references: [id], onDelete: SetNull)
+  moments           Moment[]
+
+  @@index([userId])
+}
+
+enum MomentKind {
+  NON_SCALE_VICTORY
+  FAMILY_ACTIVITY
+}
+
+// Non-scale victories and family moments. Children: no weight/measurement data is ever attached.
+model Moment {
+  id          String     @id @default(cuid())
+  userId      String
+  kind        MomentKind
+  localDate   DateTime   @db.Date
+  title       String
+  description String?
+  category    String?
+  videoUrl    String?
+  milestoneId String?
+  // MediaAsset ids (private) attached to this moment
+  mediaIds    String[]   @default([])
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  milestone   Milestone? @relation(fields: [milestoneId], references: [id], onDelete: SetNull)
+
+  @@index([userId, localDate])
+}
+
+enum JournalKind {
+  DAILY
+  SPIRITUAL_REFLECTION
+  TESTIMONY
+  LESSON
+}
+
+model JournalEntry {
+  id         String      @id @default(cuid())
+  userId     String
+  localDate  DateTime    @db.Date
+  kind       JournalKind @default(DAILY)
+  prompt     String?
+  title      String?
+  content    String
+  scriptureRef String?
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, localDate])
+}
+
+// ───────────────────────────── Faith (PRIVATE except Scripture library) ─────────────────────────────
+
+// Admin-managed KJV scripture library (global, not personal).
+model Scripture {
+  id         String              @id @default(cuid())
+  reference  String
+  text       String
+  translation String             @default("KJV")
+  theme      String?
+  reflection String?
+  active     Boolean             @default(true)
+  createdAt  DateTime            @default(now())
+  bookmarks  ScriptureBookmark[]
+
+  @@unique([reference, translation])
+}
+
+model ScriptureBookmark {
+  id          String     @id @default(cuid())
+  userId      String
+  scriptureId String?
+  reference   String
+  text        String?
+  note        String?
+  createdAt   DateTime   @default(now())
+  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  scripture   Scripture? @relation(fields: [scriptureId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+}
+
+model PrayerEntry {
+  id          String    @id @default(cuid())
+  userId      String
+  localDate   DateTime  @db.Date
+  content     String
+  category    String?
+  isRequest   Boolean   @default(false)
+  answeredAt  DateTime?
+  answerNote  String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, localDate])
+}
+
+model BibleReading {
+  id         String   @id @default(cuid())
+  userId     String
+  localDate  DateTime @db.Date
+  book       String
+  chapter    Int
+  verseStart Int?
+  verseEnd   Int?
+  planName   String?
+  notes      String?
+  createdAt  DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, localDate])
+}
+
+model GratitudeEntry {
+  id        String   @id @default(cuid())
+  userId    String
+  localDate DateTime @db.Date
+  content   String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, localDate])
+}
+
+// ───────────────────────────── Complete Today's Mission ─────────────────────────────
+
+enum DayStatus {
+  OPEN
+  COMPLETED
+}
+
+// Private daily roll-up. Completion is separate from publication.
+model DailySummary {
+  id            String    @id @default(cuid())
+  userId        String
+  operationId   String
+  localDate     DateTime  @db.Date
+  dayNumber     Int
+  status        DayStatus @default(OPEN)
+  // Calculated private statistics at completion time
+  stats         Json?
+  // Draft selections for publication { fields: {...}, photoIds: [], entryIds: {...} }
+  publishDraft  Json?
+  completedAt   DateTime?
+  reopenedAt    DateTime?
+  articleId     String?   @unique
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  operation     Operation @relation(fields: [operationId], references: [id], onDelete: Cascade)
+  article       Article?  @relation(fields: [articleId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, localDate])
+}
+
+enum ReportPeriod {
+  WEEKLY
+  MONTHLY
+  ANNUAL
+  CUSTOM
+}
+
+model ProgressReport {
+  id         String       @id @default(cuid())
+  userId     String
+  period     ReportPeriod
+  startDate  DateTime     @db.Date
+  endDate    DateTime     @db.Date
+  data       Json
+  articleId  String?
+  createdAt  DateTime     @default(now())
+  user       User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, period])
+}
+
+// ───────────────────────────── PUBLIC published layer ─────────────────────────────
+
+// Public-safe snapshot of one approved day. The only source for the public progress dashboard,
+// public food diary and newsletter tracking blocks.
+model PublishedDay {
+  id           String    @id @default(cuid())
+  userId       String
+  operationId  String
+  localDate    DateTime  @db.Date
+  dayNumber    Int
+  weightGrams  Int?
+  // { calories, proteinG, carbsG, fatG, waterMl, steps, activeMinutes, exerciseMinutes, exercise: [..], sleepMinutes }
+  stats        Json      @default("{}")
+  // [{ category, name, calories?, proteinG?, carbsG?, fatG?, imageId? }]
+  meals        Json      @default("[]")
+  // Public MediaAsset ids (copies) approved for this day
+  photoIds     String[]  @default([])
+  approvedAt   DateTime  @default(now())
+  approvedById String
+  revokedAt    DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  operation    Operation @relation(fields: [operationId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, localDate])
+  @@index([revokedAt, localDate])
+}
+
+// Public, approved snapshot of the operation's headline numbers (start, goal, start date).
+model PublishedOperation {
+  id               String   @id @default(cuid())
+  operationId      String   @unique
+  userId           String
+  name             String
+  startDate        DateTime @db.Date
+  startWeightGrams Int?
+  goalWeightGrams  Int?
+  showWeights      Boolean  @default(true)
+  updatedAt        DateTime @updatedAt
+}
+
+model PublicMilestone {
+  id          String    @id @default(cuid())
+  title       String
+  description String?
+  achievedOn  DateTime  @db.Date
+  imageId     String?
+  articleId   String?
+  sourceId    String?
+  createdAt   DateTime  @default(now())
+  revokedAt   DateTime?
+}
+
+enum ArticleType {
+  ARTICLE
+  MISSION_LOG
+  DEVOTIONAL
+  RECIPE
+  WEEKLY_DEBRIEF
+  MONTHLY_RECAP
+}
+
+enum ContentStatus {
+  DRAFT
+  SCHEDULED
+  PUBLISHED
+  UNPUBLISHED
+  ARCHIVED
+}
+
+model Article {
+  id              String          @id @default(cuid())
+  type            ArticleType     @default(ARTICLE)
+  title           String
+  subtitle        String?
+  slug            String          @unique
+  excerpt         String?
+  // Block document (see src/shared/blocks.ts)
+  body            Json            @default("[]")
+  featuredImageId String?
+  ogImageId       String?
+  authorId        String
+  status          ContentStatus   @default(DRAFT)
+  publishedAt     DateTime?
+  scheduledAt     DateTime?
+  featured        Boolean         @default(false)
+  showOnHomepage  Boolean         @default(true)
+  seoTitle        String?
+  metaDescription String?
+  canonicalUrl    String?
+  // Mission-log specific
+  dayNumber       Int?
+  missionDate     DateTime?       @db.Date
+  // Devotional specific
+  scriptureRef    String?
+  scriptureText   String?
+  // Recipe specific: { ingredients:[], instructions:[], prepMinutes, cookMinutes, servings, nutrition:{} }
+  recipe          Json?
+  isDevSeed       Boolean         @default(false)
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  author          User            @relation("ArticleAuthor", fields: [authorId], references: [id])
+  featuredImage   MediaAsset?     @relation("ArticleFeatured", fields: [featuredImageId], references: [id], onDelete: SetNull)
+  ogImage         MediaAsset?     @relation("ArticleOg", fields: [ogImageId], references: [id], onDelete: SetNull)
+  categories      ArticleCategory[]
+  tags            ArticleTag[]
+  revisions       ArticleRevision[]
+  relatedFrom     RelatedArticle[] @relation("RelatedFrom")
+  relatedTo       RelatedArticle[] @relation("RelatedTo")
+  dailySummary    DailySummary?
+  videos          VideoArticle[]
+
+  @@index([status, publishedAt])
+  @@index([type, status, publishedAt])
+}
+
+model Category {
+  id          String            @id @default(cuid())
+  slug        String            @unique
+  name        String
+  description String?
+  sortOrder   Int               @default(0)
+  articles    ArticleCategory[]
+}
+
+model ArticleCategory {
+  articleId  String
+  categoryId String
+  article    Article  @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  category   Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@id([articleId, categoryId])
+}
+
+model Tag {
+  id       String       @id @default(cuid())
+  slug     String       @unique
+  name     String
+  articles ArticleTag[]
+}
+
+model ArticleTag {
+  articleId String
+  tagId     String
+  article   Article @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  tag       Tag     @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([articleId, tagId])
+}
+
+model RelatedArticle {
+  fromId String
+  toId   String
+  from   Article @relation("RelatedFrom", fields: [fromId], references: [id], onDelete: Cascade)
+  to     Article @relation("RelatedTo", fields: [toId], references: [id], onDelete: Cascade)
+
+  @@id([fromId, toId])
+}
+
+model ArticleRevision {
+  id        String   @id @default(cuid())
+  articleId String
+  snapshot  Json
+  note      String?
+  createdById String?
+  createdAt DateTime @default(now())
+  article   Article  @relation(fields: [articleId], references: [id], onDelete: Cascade)
+
+  @@index([articleId, createdAt])
+}
+
+model Redirect {
+  id         String   @id @default(cuid())
+  fromPath   String   @unique
+  toPath     String
+  statusCode Int      @default(308)
+  createdAt  DateTime @default(now())
+}
+
+enum VideoPlatform {
+  TIKTOK
+  YOUTUBE
+  INSTAGRAM
+  FACEBOOK
+}
+
+model Video {
+  id             String         @id @default(cuid())
+  title          String
+  description    String?
+  platform       VideoPlatform
+  url            String
+  thumbnailId    String?
+  publishedAt    DateTime?
+  category       String?
+  tags           String[]       @default([])
+  featured       Boolean        @default(false)
+  showOnHomepage Boolean        @default(true)
+  dayNumber      Int?
+  // Only set when manually verified from the platform; never estimated.
+  viewCount      Int?
+  viewCountAsOf  DateTime?
+  isPublished    Boolean        @default(true)
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  thumbnail      MediaAsset?    @relation(fields: [thumbnailId], references: [id], onDelete: SetNull)
+  articles       VideoArticle[]
+
+  @@index([isPublished, publishedAt])
+}
+
+model VideoArticle {
+  videoId   String
+  articleId String
+  video     Video   @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  article   Article @relation(fields: [articleId], references: [id], onDelete: Cascade)
+
+  @@id([videoId, articleId])
+}
+
+// Editable site pages (My Journey, My Why, Contact, legal pages)
+model Page {
+  key             String   @id
+  title           String
+  subtitle        String?
+  // [{ id, heading, body (sanitized html), image?, scripture? }]
+  sections        Json     @default("[]")
+  seoTitle        String?
+  metaDescription String?
+  needsLegalReview Boolean @default(false)
+  updatedAt       DateTime @updatedAt
+}
+
+model ReusableBlock {
+  id        String   @id @default(cuid())
+  name      String
+  // "article" or "newsletter"
+  scope     String
+  block     Json
+  createdAt DateTime @default(now())
+}
+
+// ───────────────────────────── Media ─────────────────────────────
+
+enum MediaVisibility {
+  PRIVATE
+  PUBLIC
+}
+
+model MediaAsset {
+  id          String          @id @default(cuid())
+  ownerId     String
+  visibility  MediaVisibility @default(PRIVATE)
+  // upload | progress_photo | food_photo | moment | cover | social | brand | article
+  kind        String          @default("upload")
+  storageKey  String          @unique
+  mimeType    String
+  width       Int?
+  height      Int?
+  sizeBytes   Int
+  alt         String?
+  caption     String?
+  folder      String?
+  tags        String[]        @default([])
+  // For PUBLIC copies made from a private source asset (revocable).
+  sourceId    String?
+  createdAt   DateTime        @default(now())
+  owner       User            @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  progressPhoto ProgressPhoto?
+  foodEntries FoodEntry[]
+  featuredIn  Article[]       @relation("ArticleFeatured")
+  ogIn        Article[]       @relation("ArticleOg")
+  videos      Video[]
+
+  @@index([ownerId, visibility, kind])
+  @@index([sourceId])
+}
+
+// ───────────────────────────── Newsletter ─────────────────────────────
+
+enum IssueStatus {
+  DRAFT
+  APPROVED
+  SCHEDULED
+  SENT
+  ARCHIVED
+}
+
+model NewsletterIssue {
+  id              String      @id @default(cuid())
+  issueNumber     Int         @unique
+  title           String
+  subject         String
+  previewText     String?
+  coverImageId    String?
+  issueDate       DateTime    @db.Date
+  scheduledFor    DateTime?
+  templateId      String?
+  blocks          Json        @default("[]")
+  // Finalized, fully-resolved content (set at approval; immutable afterwards)
+  snapshot        Json?
+  html            String?
+  text            String?
+  status          IssueStatus @default(DRAFT)
+  approvedAt      DateTime?
+  approvedById    String?
+  sentAt          DateTime?
+  sentConfirmedBy String?
+  externalId      String?
+  externalUrl     String?
+  utmCampaign     String
+  missionLogId    String?
+  isDevSeed       Boolean     @default(false)
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  template        NewsletterTemplate? @relation(fields: [templateId], references: [id], onDelete: SetNull)
+  revisions       NewsletterRevision[]
+  deliveries      NewsletterDelivery[]
+  stats           NewsletterStat[]
+
+  @@index([status, issueDate])
+}
+
+model NewsletterTemplate {
+  id          String            @id @default(cuid())
+  name        String
+  description String?
+  blocks      Json
+  isDefault   Boolean           @default(false)
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+  issues      NewsletterIssue[]
+}
+
+model NewsletterRevision {
+  id        String          @id @default(cuid())
+  issueId   String
+  blocks    Json
+  note      String?
+  createdAt DateTime        @default(now())
+  issue     NewsletterIssue @relation(fields: [issueId], references: [id], onDelete: Cascade)
+
+  @@index([issueId, createdAt])
+}
+
+model NewsletterDelivery {
+  id        String          @id @default(cuid())
+  issueId   String
+  provider  String
+  action    String
+  status    String
+  detail    Json?
+  createdAt DateTime        @default(now())
+  issue     NewsletterIssue @relation(fields: [issueId], references: [id], onDelete: Cascade)
+}
+
+model NewsletterStat {
+  id         String          @id @default(cuid())
+  issueId    String
+  recipients Int?
+  opens      Int?
+  openRate   Decimal?        @db.Decimal(6, 3)
+  clicks     Int?
+  clickRate  Decimal?        @db.Decimal(6, 3)
+  unsubscribes Int?
+  raw        Json?
+  fetchedAt  DateTime        @default(now())
+  issue      NewsletterIssue @relation(fields: [issueId], references: [id], onDelete: Cascade)
+}
+
+enum SignupStatus {
+  PENDING
+  SYNCED
+  FAILED
+}
+
+// Local signup log/queue. Beehiiv is the source of truth for subscription status.
+model NewsletterSignup {
+  id                     String       @id @default(cuid())
+  email                  String
+  source                 String
+  utmSource              String?
+  utmMedium              String?
+  utmCampaign            String?
+  consentText            String
+  consentAt              DateTime     @default(now())
+  status                 SignupStatus @default(PENDING)
+  providerSubscriptionId String?
+  lastError              String?
+  attempts               Int          @default(0)
+  createdAt              DateTime     @default(now())
+  updatedAt              DateTime     @updatedAt
+
+  @@index([email])
+  @@index([status])
+  @@index([source, createdAt])
+}
+
+// ───────────────────────────── Platform ─────────────────────────────
+
+model PublishingApproval {
+  id           String   @id @default(cuid())
+  entityType   String
+  entityId     String
+  action       String
+  approvedById String
+  // Which fields/photos were approved (never the private values themselves)
+  summary      Json?
+  createdAt    DateTime @default(now())
+
+  @@index([entityType, entityId])
+}
+
+enum JobStatus {
+  PENDING
+  RUNNING
+  DONE
+  FAILED
+  CANCELLED
+}
+
+model PublishingJob {
+  id             String    @id @default(cuid())
+  entityType     String
+  entityId       String
+  action         String
+  runAt          DateTime
+  status         JobStatus @default(PENDING)
+  attempts       Int       @default(0)
+  lastError      String?
+  lockedAt       DateTime?
+  completedAt    DateTime?
+  createdAt      DateTime  @default(now())
+
+  @@index([status, runAt])
+  @@index([entityType, entityId])
+}
+
+model IntegrationSetting {
+  provider      String    @id
+  config        Json      @default("{}")
+  secretEnc     String?
+  status        String    @default("not_configured")
+  lastCheckedAt DateTime?
+  lastError     String?
+  updatedAt     DateTime  @updatedAt
+}
+
+model SiteSetting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  action     String
+  entityType String?
+  entityId   String?
+  metadata   Json?
+  createdAt  DateTime @default(now())
+  actor      User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([entityType, entityId])
+}
+
+// Privacy-conscious first-party analytics: no IP, no cookies; visitorHash rotates daily.
+model AnalyticsEvent {
+  id          String   @id @default(cuid())
+  type        String
+  path        String
+  referrerHost String?
+  utmSource   String?
+  utmMedium   String?
+  utmCampaign String?
+  visitorHash String?
+  articleId   String?
+  createdAt   DateTime @default(now())
+
+  @@index([type, createdAt])
+  @@index([path, createdAt])
+}
+
+model ContactMessage {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  subject   String?
+  message   String
+  handledAt DateTime?
+  createdAt DateTime @default(now())
+}
+
+model RateLimitBucket {
+  key       String   @id
+  count     Int
+  resetAt   DateTime
+}
