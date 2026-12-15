@@ -25,7 +25,7 @@ export function proxy(req: NextRequest) {
   res ??= NextResponse.next();
 
   const privateArea =
-    (appHost && host === appHost) || (adminHost && host === adminHost) || /^\/(app|admin|login|setup|api|preview)(\/|$)/.test(url.pathname);
+    (appHost && host === appHost) || (adminHost && host === adminHost) || /^\/(app|admin|login|setup|api|preview|forgot-password|reset-password)(\/|$)/.test(url.pathname);
   if (privateArea) {
     res.headers.set("X-Robots-Tag", "noindex, nofollow");
     res.headers.set("Cache-Control", "private, no-store");
