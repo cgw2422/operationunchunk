@@ -43,7 +43,9 @@ The automated suites cover:
 
 ## Needs your action
 
-1. **Photos.** Upload your hero photos (desktop and phone) and the "Why" photo in **Admin → Settings**. Until then the site shows branded landscape artwork. The mockups' placeholder people are not used.
+> The live-site review of 2026-12-15 (`LIVE_REVIEW.md`) adds: turn off Cloudflare Web Analytics auto-injection, redirect `www` to the root domain, and test Beehiiv with your own address. Those items are listed there with steps.
+
+1. **Photos.** Upload your hero photos (desktop and phone) and the "Why" photo in **Admin → Settings → Homepage**, and your founder, family and page-header photos in **Settings → Photos**. Until then the site shows branded landscape artwork. The mockups' placeholder people are not used.
 2. **App icon source.** `ou-app-icon.png` is 222 px, so the 512 px PWA icons are upscaled. Add a 1024 px export of the icon and run `npm run brand:build`.
 3. **Legal pages.** The Privacy Policy, Terms and Health Disclaimer are starting templates, flagged *needs legal review*. A qualified professional must review them before launch. The platform does **not** claim HIPAA compliance.
 4. **Transactional email.** Set `EMAIL_PROVIDER`, `EMAIL_FROM` and the provider key (see `DEPLOYMENT.md`), then send yourself a reset link. **Password-reset delivery has not been tested with a real provider.**

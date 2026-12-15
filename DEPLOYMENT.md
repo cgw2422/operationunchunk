@@ -46,6 +46,12 @@ One web service serves all three hostnames:
    * `COOKIE_DOMAIN=.operationunchunk.com` (one sign-in works on all three hosts)
    * `ACCOUNT_URL=https://app.operationunchunk.com` (optional: links in account emails then open on the app host)
 
+**`www`.** `www.operationunchunk.com` currently answers with Railway's 404 page because it isn't attached to the service. Recommended: create a Cloudflare **Redirect Rule**: hostname equals `www.operationunchunk.com` → 301 to `https://operationunchunk.com${path}` (keep query string). Keep a proxied (orange-cloud) DNS record for `www` so the rule can run. Adding `www` to Railway instead would serve a duplicate copy of the site; the canonical tags point at the root domain, but a redirect is cleaner.
+
+**Subdomains not live yet.** As of the 2026-12-15 live review, `app.` and `admin.` have no DNS records. The app and admin still work at `operationunchunk.com/app` and `/admin`. Add the records only when you want the separate hostnames.
+
+**Cloudflare.** The domain is proxied through Cloudflare, which had **Web Analytics automatic injection** turned on. The injected beacon script is blocked by the site's Content Security Policy (it shows as a console error on every page), and it would contradict the privacy policy's "no third-party analytics" statement. Turn it off: Cloudflare dashboard → **Analytics & Logs → Web Analytics** → the site → **Manage site** → disable **automatic setup** (or delete the site entry). Don't loosen the CSP to let it load. Also leave Rocket Loader and email obfuscation off; both rewrite pages and conflict with the CSP.
+
 **Founder-only first.** You can launch just the app: add only `app.operationunchunk.com` and set `APP_HOST`. Leave the root domain until the public site is ready.
 
 ### Transactional email (password reset)

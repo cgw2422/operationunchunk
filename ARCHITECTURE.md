@@ -91,6 +91,9 @@ The newsletter follows the same rule: `src/lib/newsletter/resolve.ts` resolves b
 * Blocks can carry a semantic `role` (`biggestWin`, `gratitude` and so on). This is how newsletters import mission-log sections.
 * Slugs are permanent once published. Changing one writes a `Redirect`, and redirect chains are flattened.
 * Revisions are de-duplicated. Scheduling uses `PublishingJob`.
+* Fixed pages (My Journey, My Why, legal pages and others) are `Page` rows with a JSON `sections` array. A section has text, an optional KJV verse with commentary, a photo with a focal point and layout, an optional `photoSlot` (founder/family photo from Settings → Photos), and a `kind`: `text`, `timeline` (built from published mission logs and milestones) or `newsletter` (inline signup). Sections with nothing in them are hidden.
+* Page templates live in `src/lib/seed/pages.ts`. When a template gains sections, `syncPageSections` adds them to existing pages once per `PAGE_TEMPLATE_VERSION` (tracked in the `pageTemplateVersions` setting): it only adds missing sections and fills unset structural options, and never changes written text, so a section you delete stays deleted.
+* Site text, photos and the main menu are settings groups (`src/lib/settings.ts`), merged over defaults. Every saved image id must be PUBLIC media, every menu link must be an existing public route, and focal points are validated as `"x% y%"`.
 
 ## Newsletter
 
