@@ -37,6 +37,12 @@ Add each domain under the service's **Networking → Custom domains** and point 
 
 Never put API keys for Beehiiv in env vars. They are entered in **Admin → Integrations** and stored encrypted.
 
+### If the deployment shows "Crashed"
+
+Open the deployment's **Deploy Logs**. On start, the app checks its configuration and lists every missing or invalid variable by name, for example `DATABASE_URL is not set`. It never prints values.
+
+The usual fix is to add the variables in the table above, then redeploy. For the database: **Variables → New Variable → Add Reference → Postgres → `DATABASE_URL`**.
+
 ## 3. First deploy
 
 1. Deploy. The health check passes once the database is reachable.
