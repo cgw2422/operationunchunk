@@ -1098,8 +1098,12 @@ model NewsletterIssue {
 
 model NewsletterTemplate {
   id          String            @id @default(cuid())
+  // "issue" (reusable issue layout) or "welcome" (the welcome email content)
+  kind        String            @default("issue")
   name        String
   description String?
+  subject     String?
+  previewText String?
   blocks      Json
   isDefault   Boolean           @default(false)
   createdAt   DateTime          @default(now())

@@ -40,3 +40,9 @@ export const STATUS_TONE: Record<string, "stone" | "green" | "orange" | "dark" |
   IN_REVIEW: "orange", APPROVED: "green", EXPORTED: "orange", SENT: "green", FAILED: "red", CANCELLED: "dark",
   PENDING: "orange", RUNNING: "orange", DONE: "green", SYNCED: "green",
 };
+
+export function Flash({ msg }: { msg?: string }) {
+  if (!msg) return null;
+  const err = msg.startsWith("⚠️");
+  return <div role={err ? "alert" : "status"} className={`mb-4 border-l-4 px-4 py-3 text-sm ${err ? "border-danger bg-[#fbe9e7]" : "border-mission bg-[#eef2e6]"}`}>{msg.replace(/^⚠️\s*/, "")}</div>;
+}

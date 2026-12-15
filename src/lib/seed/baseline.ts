@@ -4,7 +4,7 @@ import type { PrismaClient } from "@/generated/prisma/client";
 import { SYSTEM_ROLES } from "@/shared/permissions";
 import { FEATURE_FLAGS } from "../settings";
 import { DEFAULT_PAGES } from "./pages";
-import { defaultDailyUnchunkTemplate } from "../newsletter/template";
+import { defaultDailyUnchunkTemplate, welcomeEmailBlocks, WELCOME_DEFAULTS } from "../newsletter/template";
 
 export const DEFAULT_CATEGORIES = [
   ["daily-mission-logs", "Daily Mission Logs"],
@@ -75,9 +75,13 @@ export async function seedBaseline(db: PrismaClient) {
   for (const p of DEFAULT_PAGES) {
     await db.page.upsert({ where: { key: p.key }, create: p as never, update: {} });
   }
-  const tpl = await db.newsletterTemplate.findFirst({ where: { isDefault: true } });
+  const tpl = await db.newsletterTemplate.findFirst({ where: { isDefault: true, kind: "issue" } });
   if (!tpl) {
     await db.newsletterTemplate.create({ data: { name: "The Daily Unchunk — Default", description: "Branded default issue structure. Every section is optional and rearrangeable.", isDefault: true, blocks: defaultDailyUnchunkTemplate() as never } });
+  }
+  // Welcome email content (editable in Admin → Newsletter → Welcome email; Beehiiv sends it once configured there).
+  if (!(await db.newsletterTemplate.findFirst({ where: { kind: "welcome" } }))) {
+    await db.newsletterTemplate.create({ data: { kind: "welcome", name: "Welcome email", description: "Sent to new subscribers.", subject: WELCOME_DEFAULTS.subject, previewText: WELCOME_DEFAULTS.previewText, blocks: welcomeEmailBlocks() as never } });
   }
   // Entitlements for future premium features (billing is NOT active).
   for (const featureKey of ["advanced_analytics", "ai_food_logging", "barcode_scanning", "advanced_recipes", "extra_reports", "custom_dashboards", "wearables", "extra_storage", "accountability_groups"]) {

@@ -2,6 +2,7 @@
 // snapshots). Never import private tracking models here.
 import { cache } from "react";
 import { db } from "../db";
+import { getSettings } from "../settings";
 import { addDays, fromDbDate, todayIn, type LocalDate, daysBetween } from "@/shared/dates";
 import { progressSummary, rollingAverage, type WeightPoint } from "@/shared/calculations";
 
@@ -31,7 +32,8 @@ export const getPublicOperation = cache(async () => {
   if (!founder) return null;
   const op = await db.publishedOperation.findFirst({ where: { userId: founder.id }, orderBy: { updatedAt: "desc" } });
   if (!op) return null;
-  return { ...op, timezone: founder.preferences?.timezone ?? "America/Chicago", weightUnit: founder.preferences?.weightUnit ?? "LB", volumeUnit: founder.preferences?.volumeUnit ?? "OZ" };
+  const settings = await getSettings();
+  return { ...op, showWeights: op.showWeights && settings.progress.showWeights, goalWeightGrams: settings.progress.showGoal ? op.goalWeightGrams : null, timezone: founder.preferences?.timezone ?? "America/Chicago", weightUnit: founder.preferences?.weightUnit ?? "LB", volumeUnit: founder.preferences?.volumeUnit ?? "OZ" };
 });
 
 function toDay(d: { localDate: Date; dayNumber: number; weightGrams: number | null; stats: unknown; meals: unknown; photoIds: string[]; updatedAt: Date }): PublicDay {
