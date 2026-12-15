@@ -137,7 +137,7 @@ export async function resolveBlocks(blocks: NewsletterBlock[], ctx: ResolveConte
           if (!/^https:\/\//.test(href) && !href.startsWith("/")) problems.push({ blockId: b.id, level: "blocker", message: "Button: add a link (https://… or a site path)." });
           data = { href: href ? utmUrl(href.startsWith("/") ? abs(href) : href, ctx.campaign) : "" };
         }
-        if (def.renderer === "social" || def.renderer === "footer" || def.renderer === "header") data = { social: settings.social, site: abs("/"), logoUrl: mediaUrl(settings.brand.logoMediaId), newsletterUrl: utmUrl(abs("/newsletter"), ctx.campaign) };
+        if (def.renderer === "social" || def.renderer === "footer" || def.renderer === "header") data = { social: settings.social, site: abs("/"), logoUrl: mediaUrl(settings.brand.logoMediaId) ?? abs("/email/logo.png"), newsletterUrl: utmUrl(abs("/newsletter"), ctx.campaign) };
     }
     out.push({ ...b, data });
   }

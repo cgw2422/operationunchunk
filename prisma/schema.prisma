@@ -41,6 +41,7 @@ model User {
 
   roles       UserRole[]
   sessions    Session[]
+  passwordResetTokens PasswordResetToken[]
   preferences UserPreference?
   membership  Membership?
   operations  Operation[]
@@ -106,6 +107,20 @@ model Session {
   user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+}
+
+// Single-use, expiring password reset tokens. Only a SHA-256 hash of the token is stored.
+model PasswordResetToken {
+  id          String    @id @default(cuid())
+  userId      String
+  tokenHash   String    @unique
+  expiresAt   DateTime
+  usedAt      DateTime?
+  createdAt   DateTime  @default(now())
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
 }
 
 enum WeightUnit {
@@ -1276,4 +1291,16 @@ model RateLimitBucket {
   key       String   @id
   count     Int
   resetAt   DateTime
+}
+
+// Saved settings for the cover / social graphic generator, so a look can be reused for every issue.
+model GraphicPreset {
+  id          String   @id @default(cuid())
+  name        String
+  spec        Json
+  createdById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([name])
 }

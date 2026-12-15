@@ -202,10 +202,11 @@ async function main() {
   await sharp(path.join(SRC, "publication-thumbnail-1200x630.png")).webp({ quality: 85 }).toFile(path.join(OUT, "og-default.webp"));
   written.push("public/brand/og-default.{png,jpg,webp}");
 
-  // Email header logo: flattened onto bone so it renders in every email client (no alpha reliance).
-  await toSharp(primary)
-    .resize({ width: 480 })
-    .flatten({ background: "#F5F0E6" })
+  // Email header logo: the shield logo (it carries its own dark frame, so it reads on the charcoal,
+  // green or bone header colours). 2× the 220px display width for sharp rendering on retina screens.
+  // PNG alpha is supported by all mainstream email clients.
+  await toSharp(standalone)
+    .resize({ width: 440, kernel: "lanczos3" })
     .png({ compressionLevel: 9 })
     .toFile(path.join(process.cwd(), "public", "email", "logo.png"));
   written.push("public/email/logo.png");

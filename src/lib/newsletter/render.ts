@@ -90,7 +90,7 @@ function renderOne(b: NewsletterBlock, ctx: Ctx): string {
   switch (def.renderer) {
     case "header": {
       const art = B(p, "showArt") ? `<tr><td style="background:${s.bg || C.charcoal};padding:0;line-height:0;">${img(siteUrl("/email/mountains.png"), "", 600)}</td></tr>` : "";
-      const logo = typeof d.logoUrl === "string" && d.logoUrl ? `<img src="${esc(d.logoUrl)}" alt="Operation Unchunk" width="120" style="display:block;margin:0 auto 10px auto;width:120px;height:auto;border:0;" />` : "";
+      const logo = typeof d.logoUrl === "string" && d.logoUrl ? `<img src="${esc(d.logoUrl)}" alt="Operation Unchunk" width="220" style="display:block;margin:0 auto 12px auto;width:220px;max-width:70%;height:auto;border:0;outline:none;text-decoration:none;" />` : "";
       const meta = B(p, "showIssue") && ctx.issueNumber ? `<div style="font-family:${SUB};font-size:12px;letter-spacing:2px;text-transform:uppercase;color:${C.stone};margin-top:8px;">Issue #${String(ctx.issueNumber).padStart(3, "0")} &middot; ${esc(formatLongDate(ctx.issueDate))}</div>` : "";
       T.push(`${P(p, "title").toUpperCase()}${ctx.issueNumber && B(p, "showIssue") ? ` — Issue #${ctx.issueNumber}, ${formatLongDate(ctx.issueDate)}` : ""}\n${P(p, "tagline")}`);
       return `${wrap({ ...s, align: "center" }, `${logo}<div style="font-family:${HEAD};font-style:italic;font-weight:800;font-size:44px;line-height:1;text-transform:uppercase;letter-spacing:1px;color:${s.color || C.bone};">${esc(P(p, "title"))}</div><div style="font-family:${SUB};font-weight:700;font-size:14px;letter-spacing:3px;text-transform:uppercase;color:${C.orange};margin-top:6px;">${esc(P(p, "tagline"))}</div>${meta}`, { padY: 28 })}${art}`;

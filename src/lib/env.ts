@@ -22,6 +22,13 @@ const schema = z.object({
   CRON_SECRET: z.string().min(8).optional(),
   SETUP_TOKEN: z.string().min(8).optional(),
   BEEHIIV_API_BASE: z.string().url().default("https://api.beehiiv.com/v2"),
+  // Transactional email (password reset). Configure ONE provider. Without one, reset links can't be emailed.
+  EMAIL_PROVIDER: z.enum(["resend", "postmark"]).optional(),
+  EMAIL_FROM: z.string().optional(),
+  RESEND_API_KEY: z.string().optional(),
+  POSTMARK_SERVER_TOKEN: z.string().optional(),
+  /** Public base URL used in account emails (defaults to APP_URL), e.g. https://app.operationunchunk.com */
+  ACCOUNT_URL: z.string().url().optional(),
 });
 
 export type Env = z.infer<typeof schema>;

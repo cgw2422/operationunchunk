@@ -22,6 +22,11 @@ if (problems.length) {
   process.exit(1);
 }
 if (driver === "local") console.warn(`⚠ STORAGE_DRIVER=local: uploads are stored in ${v("LOCAL_STORAGE_DIR") || "./storage"}. Attach a Railway volume there (or use s3), otherwise uploads are lost on every redeploy.`);
+{
+  const p = v("EMAIL_PROVIDER");
+  const keyOk = (p === "resend" && v("RESEND_API_KEY")) || (p === "postmark" && v("POSTMARK_SERVER_TOKEN"));
+  if (!p || !keyOk || !v("EMAIL_FROM")) console.warn("⚠ Transactional email is not configured (EMAIL_PROVIDER, EMAIL_FROM and RESEND_API_KEY or POSTMARK_SERVER_TOKEN): \"Forgot password\" can't send reset links. Use npm run account:reset-password meanwhile.");
+}
 if (!v("CRON_SECRET")) console.warn("⚠ CRON_SECRET is not set: scheduled publishing via /api/cron/jobs is disabled (npm run jobs:run still works).");
 
 console.log("→ Applying database migrations…");

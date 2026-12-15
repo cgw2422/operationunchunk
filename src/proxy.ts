@@ -4,7 +4,7 @@ import { NextResponse, type NextRequest } from "next/server";
 //   app.operationunchunk.com/*   → /app/*
 //   admin.operationunchunk.com/* → /admin/*
 // The same pages are also reachable at /app and /admin on any host (useful in development).
-const PASSTHROUGH = /^\/(api|_next|media|login|logout|setup|preview|offline\.html|manifest\.webmanifest|sw\.js|icons|email|brand|favicon|robots\.txt|sitemap\.xml)/;
+const PASSTHROUGH = /^\/(api|_next|media|login|logout|setup|forgot-password|reset-password|preview|offline\.html|manifest\.webmanifest|sw\.js|icons|email|brand|favicon|robots\.txt|sitemap\.xml)/;
 
 export function proxy(req: NextRequest) {
   const host = (req.headers.get("x-forwarded-host") || req.headers.get("host") || "").split(":")[0].toLowerCase();

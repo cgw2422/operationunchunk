@@ -3,12 +3,12 @@ import { can } from "@/lib/auth/core";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { siteUrl } from "@/lib/env";
-import { GRAPHIC_SIZES, GRAPHIC_TEMPLATES, GRAPHIC_THEMES } from "@/lib/graphics";
+import { GRAPHIC_BACKDROPS, GRAPHIC_LOGOS, GRAPHIC_SIZES, GRAPHIC_TEMPLATES, GRAPHIC_THEMES } from "@/lib/graphics";
 import { readDraft, socialCaptions } from "@/lib/mission";
 import { getPublicOperation, getPublishedDay } from "@/lib/public/progress";
 import { AdminHeader } from "@/components/admin/ui";
 import { Alert } from "@/components/ui";
-import { SocialStudio, type Spec } from "@/components/admin/SocialStudio";
+import { SocialStudio, type Preset, type Spec } from "@/components/admin/SocialStudio";
 import { formatLongDate, fromDbDate } from "@/shared/dates";
 import { formatWeight, formatVolume } from "@/shared/units";
 
@@ -18,7 +18,7 @@ export default async function SocialPage({ searchParams }: { searchParams: Promi
   const u = await requireAdminPage("/admin/social");
   if (!can(u, "articles.manage") && !can(u, "newsletters.manage")) redirect("/admin/forbidden");
   const { article: articleId, issue: issueId } = await searchParams;
-  let spec: Spec = { template: "dayStats", size: "square", theme: "dark", kicker: "", title: "", subtitle: "", quote: "", reference: "", stats: [], imageId: null, showArt: true };
+  let spec: Spec = { template: "dayStats", size: "square", theme: "dark", kicker: "", title: "", subtitle: "", quote: "", reference: "", stats: [], imageId: null, showArt: true, logo: "badge", backdrop: "art", issueLabel: "", dateLabel: "", pillars: true };
   let captions: { label: string; text: string }[] = [];
   let note: string | null = null;
   let issueForCover: string | null = null;
@@ -27,7 +27,7 @@ export default async function SocialPage({ searchParams }: { searchParams: Promi
     const i = await db.newsletterIssue.findUnique({ where: { id: issueId }, select: { id: true, issueNumber: true, issueDate: true, subject: true, title: true, status: true } });
     if (i) {
       issueForCover = i.id;
-      spec = { ...spec, template: "cover", size: "landscape", kicker: `Issue #${String(i.issueNumber).padStart(3, "0")} · ${formatLongDate(fromDbDate(i.issueDate))}`, title: "The Daily Unchunk", subtitle: i.title !== "The Daily Unchunk" ? i.title : "" };
+      spec = { ...spec, template: "brandCover", size: "landscape", kicker: "The Daily Unchunk", issueLabel: `Issue #${String(i.issueNumber).padStart(3, "0")}`, dateLabel: formatLongDate(fromDbDate(i.issueDate)), title: i.subject.replace(/^The Daily Unchunk #\d+\s*[—–-]?\s*/i, "") || "The Daily Unchunk", subtitle: "" };
       if (i.status !== "DRAFT") note = "This issue is approved and locked; a new cover will be saved to the library but won't replace the issue's cover unless you reopen it.";
     }
   } else if (articleId) {
@@ -57,11 +57,12 @@ export default async function SocialPage({ searchParams }: { searchParams: Promi
       ];
     }
   }
+  const presets: Preset[] = (await db.graphicPreset.findMany({ orderBy: { name: "asc" }, take: 100 })).map((p) => ({ id: p.id, name: p.name, spec: p.spec as Partial<Spec> }));
   return (
     <div className="space-y-4">
       <AdminHeader title={issueForCover ? "Cover generator" : "Social graphics"} description="Branded images in every common size. Numbers are prefilled from published data only and are fully editable — check them before posting." />
       {note && <Alert tone="warning">{note}</Alert>}
-      <SocialStudio initial={spec} sizes={GRAPHIC_SIZES as never} templates={GRAPHIC_TEMPLATES} themes={GRAPHIC_THEMES} captions={captions} issueId={issueForCover} />
+      <SocialStudio initial={spec} sizes={GRAPHIC_SIZES as never} templates={GRAPHIC_TEMPLATES} themes={GRAPHIC_THEMES} logos={GRAPHIC_LOGOS} backdrops={GRAPHIC_BACKDROPS} presets={presets} captions={captions} issueId={issueForCover} />
     </div>
   );
 }

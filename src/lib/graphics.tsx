@@ -16,13 +16,20 @@ export const GRAPHIC_SIZES = {
   story: { w: 1080, h: 1920, label: "Story 1080×1920 (TikTok, Reels, Stories)" },
 } as const;
 export const GRAPHIC_TEMPLATES = {
-  cover: "Newsletter cover",
+  brandCover: "Daily Unchunk cover (publication thumbnail style)",
+  cover: "Newsletter cover (simple)",
   dayStats: "Daily numbers",
   quote: "Scripture / quote",
   milestone: "Milestone",
   article: "Article promo",
 } as const;
 export const GRAPHIC_THEMES = { dark: "Charcoal", green: "Mission Green", bone: "Bone White" } as const;
+export const GRAPHIC_LOGOS = { badge: "Shield logo", primary: "Primary logo", circle: "Circular badge", none: "No logo (text only)" } as const;
+export const GRAPHIC_BACKDROPS = {
+  art: "Branded landscape artwork",
+  thumbnail: "Publication thumbnail, unchanged (adds issue & date only)",
+  theme: "Solid brand color",
+} as const;
 
 export const graphicSpec = z.object({
   template: z.enum(Object.keys(GRAPHIC_TEMPLATES) as [keyof typeof GRAPHIC_TEMPLATES]),
@@ -36,6 +43,12 @@ export const graphicSpec = z.object({
   stats: z.array(z.object({ label: z.string().max(24), value: z.string().max(16) })).max(4).default([]),
   imageId: z.string().max(40).nullable().default(null),
   showArt: z.boolean().default(true),
+  logo: z.enum(Object.keys(GRAPHIC_LOGOS) as [keyof typeof GRAPHIC_LOGOS]).default("badge"),
+  backdrop: z.enum(Object.keys(GRAPHIC_BACKDROPS) as [keyof typeof GRAPHIC_BACKDROPS]).default("art"),
+  issueLabel: z.string().max(40).default(""),
+  dateLabel: z.string().max(40).default(""),
+  /** Show the "FAITH • FAMILY • HEALTH" bar from the publication thumbnail. */
+  pillars: z.boolean().default(true),
 });
 export type GraphicSpec = z.infer<typeof graphicSpec>;
 
@@ -53,6 +66,22 @@ async function fonts() {
   ];
   return fontCache;
 }
+
+const fileCache = new Map<string, string>();
+/** Reads one of the processed brand files from public/ as a data URI (cached). */
+async function brandFile(rel: string, mime: string): Promise<string> {
+  const hit = fileCache.get(rel);
+  if (hit) return hit;
+  const b = await readFile(path.join(process.cwd(), "public", rel));
+  const uri = `data:${mime};base64,${b.toString("base64")}`;
+  fileCache.set(rel, uri);
+  return uri;
+}
+const LOGO_FILES: Record<Exclude<keyof typeof GRAPHIC_LOGOS, "none">, { file: string; ratio: number }> = {
+  badge: { file: "brand/logo-badge-800.png", ratio: 1409 / 1001 },
+  primary: { file: "brand/logo-primary-480.png", ratio: 928 / 510 },
+  circle: { file: "brand/badge-circle-320.png", ratio: 538 / 527 },
+};
 
 async function publicImageDataUri(id: string | null): Promise<string | null> {
   if (!id) return null;
@@ -73,6 +102,11 @@ export async function renderGraphic(raw: unknown): Promise<Buffer> {
   const art = s.showArt ? svgDataUri(mountainScene(1200, 300, { near: s.theme === "bone" ? C.charcoal : "#14170F" }, { seed: 7 })) : null;
   const fs = (n: number) => Math.round(n * (tall ? scale * 1.45 : scale));
   const textColor = bg ? C.bone : theme.fg;
+  // Primary logo has dark tagline text, so it is only offered on the light theme without a photo.
+  const logoKey = s.logo === "primary" && (bg || s.theme !== "bone") ? "badge" : s.logo;
+  const logoImg = logoKey !== "none" ? { src: await brandFile(LOGO_FILES[logoKey].file, "image/png"), h: fs(88), w: Math.round(fs(88) * LOGO_FILES[logoKey].ratio) } : null;
+
+  if (s.template === "brandCover") return renderBrandCover(s, w, h, bg);
 
   const head = (text: string, size: number) => (
     <div style={{ display: "flex", fontFamily: "Barlow Condensed", fontWeight: 800, fontStyle: "italic", fontSize: fs(size), lineHeight: 0.95, textTransform: "uppercase", color: textColor, letterSpacing: 1 }}>{text}</div>
@@ -135,10 +169,82 @@ export async function renderGraphic(raw: unknown): Promise<Buffer> {
       <div style={{ position: "absolute", top: 0, left: 0, width: w, height: h, display: "flex", flexDirection: "column", justifyContent: center ? "center" : "flex-end", alignItems: center ? "center" : "flex-start", padding: `${fs(70)}px ${fs(76)}px ${art && !bg ? Math.round(w * 0.25) + fs(10) : fs(80)}px ${fs(76)}px` }}>
         {body}
       </div>
-      <div style={{ position: "absolute", top: fs(40), left: fs(76), right: fs(76), display: "flex", justifyContent: "space-between", fontFamily: "Montserrat", fontWeight: 800, fontSize: fs(22), letterSpacing: fs(5), textTransform: "uppercase", color: textColor, opacity: 0.9 }}>
-        <span>Operation Unchunk</span>
+      <div style={{ position: "absolute", top: fs(40), left: fs(76), right: fs(76), display: "flex", justifyContent: "space-between", alignItems: "flex-start", fontFamily: "Montserrat", fontWeight: 800, fontSize: fs(22), letterSpacing: fs(5), textTransform: "uppercase", color: textColor, opacity: 0.95 }}>
+        {logoImg ? <img src={logoImg.src} alt="" width={logoImg.w} height={logoImg.h} style={{ width: logoImg.w, height: logoImg.h }} /> : <span>Operation Unchunk</span>}
         <span style={{ color: theme.accent }}>Less Chunk. More Life.</span>
       </div>
+    </div>
+  );
+  const res = new ImageResponse(el, { width: w, height: h, fonts: await fonts() });
+  return Buffer.from(await res.arrayBuffer());
+}
+
+/**
+ * The Daily Unchunk cover, modelled on the supplied 1200×630 publication thumbnail: logo on the left,
+ * issue details and headline on the right, and the FAITH • FAMILY • HEALTH bar. With the "thumbnail"
+ * backdrop the supplied thumbnail is used unchanged and only an issue/date ribbon is added.
+ */
+async function renderBrandCover(s: GraphicSpec, w: number, h: number, photo: string | null): Promise<Buffer> {
+  const scale = Math.min(w / 1200, h / 630);
+  const tall = h / w > 1.1;
+  const fs = (n: number) => Math.round(n * (tall ? (w / 1200) * 1.5 : scale));
+  const issueLine = [s.issueLabel, s.dateLabel].filter(Boolean).join("  ·  ");
+  const ribbon = issueLine ? (
+    <div style={{ display: "flex", position: "absolute", top: fs(26), right: fs(26), background: C.orange, color: C.charcoal, fontFamily: "Montserrat", fontWeight: 800, fontSize: fs(24), letterSpacing: fs(3), textTransform: "uppercase", padding: `${fs(10)}px ${fs(22)}px`, borderRadius: fs(8), boxShadow: "0 6px 18px rgba(0,0,0,.35)" }}>{issueLine}</div>
+  ) : null;
+
+  if (s.backdrop === "thumbnail" && !photo) {
+    const thumb = await brandFile("brand/og-default.png", "image/png");
+    // The thumbnail is 1200×630; other sizes letterbox it on charcoal so it is never distorted.
+    const tw = w, th = Math.round(w * (630 / 1200));
+    const el = (
+      <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", position: "relative", background: C.charcoal }}>
+        <img src={thumb} alt="" width={tw} height={th} style={{ width: tw, height: th }} />
+        {ribbon}
+      </div>
+    );
+    const res = new ImageResponse(el, { width: w, height: h, fonts: await fonts() });
+    return Buffer.from(await res.arrayBuffer());
+  }
+
+  const theme = s.theme === "green" ? { bg: C.green, fg: C.bone } : s.theme === "bone" ? { bg: C.bone, fg: C.charcoal } : { bg: C.charcoal, fg: C.bone };
+  const onDark = Boolean(photo) || s.backdrop === "art" || s.theme !== "bone";
+  const fg = onDark ? C.bone : C.charcoal;
+  const art = !photo && s.backdrop === "art" ? await brandFile("brand/art/hero-landscape.svg", "image/svg+xml") : null;
+  const logoKey = s.logo === "primary" && onDark ? "badge" : s.logo;
+  const logo = logoKey !== "none" ? await brandFile(LOGO_FILES[logoKey].file, "image/png") : null;
+  // Fit the logo in at most ~48% of the width (landscape) without changing its aspect ratio.
+  let logoH = tall ? fs(330) : fs(390);
+  let logoW = logoKey !== "none" ? Math.round(logoH * LOGO_FILES[logoKey].ratio) : 0;
+  const maxW = Math.round(w * (tall ? 0.8 : 0.48));
+  if (logoW > maxW) { logoH = Math.round((logoH * maxW) / logoW); logoW = maxW; }
+  const title = s.title || "The Daily Unchunk";
+
+  const text = (
+    <div style={{ display: "flex", flexDirection: "column", alignItems: tall ? "center" : "flex-start", textAlign: tall ? "center" : "left", flex: 1, minWidth: 0 }}>
+      <div style={{ display: "flex", fontFamily: "Barlow Condensed", fontWeight: 800, fontStyle: "italic", fontSize: fs(36), color: C.orange, textTransform: "uppercase", letterSpacing: 1 }}>{s.kicker || "The Daily Unchunk"}</div>
+      {issueLine && <div style={{ display: "flex", fontFamily: "Montserrat", fontWeight: 800, fontSize: fs(20), letterSpacing: fs(3), textTransform: "uppercase", color: fg, opacity: 0.85, marginTop: fs(6) }}>{issueLine}</div>}
+      <div style={{ display: "flex", fontFamily: "Barlow Condensed", fontWeight: 800, fontStyle: "italic", fontSize: fs(title.length > 48 ? 58 : title.length > 26 ? 72 : 88), lineHeight: 0.95, textTransform: "uppercase", color: fg, marginTop: fs(14) }}>{title}</div>
+      <div style={{ display: "flex", width: fs(220), height: fs(9), background: C.orange, borderRadius: fs(9), marginTop: fs(12) }} />
+      {s.subtitle && <div style={{ display: "flex", fontFamily: "Montserrat", fontWeight: 700, fontSize: fs(25), lineHeight: 1.3, color: fg, opacity: 0.95, marginTop: fs(16) }}>{s.subtitle}</div>}
+      {s.reference && <div style={{ display: "flex", marginTop: fs(18), background: C.orange, color: C.charcoal, fontFamily: "Barlow Condensed", fontWeight: 800, fontStyle: "italic", fontSize: fs(26), textTransform: "uppercase", padding: `${fs(4)}px ${fs(16)}px`, borderRadius: fs(6) }}>{s.reference} KJV</div>}
+    </div>
+  );
+
+  const el = (
+    <div style={{ width: "100%", height: "100%", display: "flex", position: "relative", background: theme.bg }}>
+      {art && <img src={art} alt="" width={w} height={h} style={{ position: "absolute", top: 0, left: 0, width: w, height: h, objectFit: "cover" }} />}
+      {photo && <img src={photo} alt="" width={w} height={h} style={{ position: "absolute", top: 0, left: 0, width: w, height: h, objectFit: "cover" }} />}
+      {(art || photo) && <div style={{ position: "absolute", top: 0, left: 0, width: w, height: h, display: "flex", background: tall ? "linear-gradient(180deg, rgba(20,22,18,.35) 0%, rgba(20,22,18,.8) 100%)" : "linear-gradient(90deg, rgba(20,22,18,.25) 0%, rgba(20,22,18,.55) 45%, rgba(20,22,18,.82) 100%)" }} />}
+      <div style={{ position: "absolute", top: 0, left: 0, width: w, height: h, display: "flex", flexDirection: tall ? "column" : "row", alignItems: "center", justifyContent: "center", padding: tall ? `${fs(90)}px ${fs(60)}px ${fs(150)}px` : `${fs(40)}px ${fs(56)}px ${fs(86)}px`, gap: fs(tall ? 40 : 44) }}>
+        {logo && <img src={logo} alt="" width={logoW} height={logoH} style={{ width: logoW, height: logoH, flexShrink: 0 }} />}
+        {text}
+      </div>
+      {s.pillars && (
+        <div style={{ position: "absolute", left: 0, right: 0, bottom: fs(28), display: "flex", justifyContent: "center", alignItems: "center", fontFamily: "Barlow Condensed", fontWeight: 800, fontStyle: "italic", fontSize: fs(34), letterSpacing: fs(2), textTransform: "uppercase", color: fg }}>
+          <span>Faith</span><span style={{ display: "flex", width: fs(14), height: fs(14), borderRadius: fs(14), background: C.orange, margin: `0 ${fs(26)}px` }} /><span>Family</span><span style={{ display: "flex", width: fs(14), height: fs(14), borderRadius: fs(14), background: C.orange, margin: `0 ${fs(26)}px` }} /><span>Health</span>
+        </div>
+      )}
     </div>
   );
   const res = new ImageResponse(el, { width: w, height: h, fonts: await fonts() });
