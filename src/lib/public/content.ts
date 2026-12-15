@@ -13,6 +13,7 @@ export const articleCardSelect = {
   excerpt: true,
   featuredImageId: true,
   publishedAt: true,
+  status: true,
   dayNumber: true,
   missionDate: true,
   featured: true,

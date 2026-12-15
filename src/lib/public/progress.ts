@@ -27,11 +27,11 @@ export interface PublicMeal {
 
 /** The public operation is the founder's currently published operation. */
 export const getPublicOperation = cache(async () => {
-  const founder = await db.user.findFirst({ where: { isFounder: true }, select: { id: true, preferences: { select: { timezone: true, weightUnit: true } } } });
+  const founder = await db.user.findFirst({ where: { isFounder: true }, select: { id: true, preferences: { select: { timezone: true, weightUnit: true, volumeUnit: true } } } });
   if (!founder) return null;
   const op = await db.publishedOperation.findFirst({ where: { userId: founder.id }, orderBy: { updatedAt: "desc" } });
   if (!op) return null;
-  return { ...op, timezone: founder.preferences?.timezone ?? "America/Chicago", weightUnit: founder.preferences?.weightUnit ?? "LB" };
+  return { ...op, timezone: founder.preferences?.timezone ?? "America/Chicago", weightUnit: founder.preferences?.weightUnit ?? "LB", volumeUnit: founder.preferences?.volumeUnit ?? "OZ" };
 });
 
 function toDay(d: { localDate: Date; dayNumber: number; weightGrams: number | null; stats: unknown; meals: unknown; photoIds: string[]; updatedAt: Date }): PublicDay {
@@ -56,6 +56,11 @@ export async function getPublishedDays(operationId: string, from?: LocalDate, to
     orderBy: { localDate: "asc" },
   });
   return rows.map(toDay);
+}
+
+export async function latestPublishedDay(operationId: string) {
+  const r = await db.publishedDay.findFirst({ where: { operationId, revokedAt: null }, orderBy: { localDate: "desc" } });
+  return r ? toDay(r) : null;
 }
 
 export async function getPublishedDay(operationId: string, date: LocalDate) {

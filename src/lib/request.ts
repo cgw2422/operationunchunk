@@ -21,3 +21,11 @@ export function sameOrigin(req: Request): boolean {
     return false;
   }
 }
+
+/** Same as clientKey, for server actions/components (reads request headers). */
+export async function actionClientKey(): Promise<string> {
+  const { headers } = await import("next/headers");
+  const h = await headers();
+  const ip = (h.get("x-forwarded-for")?.split(",")[0] || h.get("x-real-ip") || "unknown").trim();
+  return sha256(`${process.env.SESSION_SECRET}:${ip}`).slice(0, 32);
+}

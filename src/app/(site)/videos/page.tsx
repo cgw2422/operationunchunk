@@ -1,0 +1,42 @@
+import type { Metadata } from "next";
+import { db } from "@/lib/db";
+import { getSettings } from "@/lib/settings";
+import { PageHero, Container, Pagination } from "@/components/site/PageParts";
+import { VideoCard, PLATFORM_NAME } from "@/components/site/cards";
+import { EmptyState, cx } from "@/components/ui";
+import Link from "next/link";
+
+export const metadata: Metadata = { title: "Videos", description: "Operation Unchunk videos from TikTok and beyond.", alternates: { canonical: "/videos" } };
+const PER = 12;
+
+export default async function Videos({ searchParams }: { searchParams: Promise<{ page?: string; platform?: string }> }) {
+  const sp = await searchParams;
+  const platform = Object.keys(PLATFORM_NAME).includes(sp.platform ?? "") ? sp.platform : undefined;
+  const page = Math.max(1, Number(sp.page) || 1);
+  const where = { isPublished: true, ...(platform ? { platform: platform as never } : {}) };
+  const [items, total, platforms, s] = await Promise.all([
+    db.video.findMany({ where, orderBy: [{ featured: "desc" }, { publishedAt: "desc" }], skip: (page - 1) * PER, take: PER }),
+    db.video.count({ where }),
+    db.video.groupBy({ by: ["platform"], where: { isPublished: true } }),
+    getSettings(),
+  ]);
+  const tiktok = s.social.tiktok;
+  return (
+    <>
+      <PageHero eyebrow="Lights, camera, chunk" title="Videos" subtitle="Daily updates, family adventures and the occasional father-son shenanigans.">
+        {tiktok && <a href={tiktok} target="_blank" rel="noopener noreferrer" className="btn btn-primary mt-6">Follow on TikTok</a>}
+      </PageHero>
+      <Container>
+        {platforms.length > 1 && (
+          <nav aria-label="Filter by platform" className="mb-8 flex flex-wrap gap-2">
+            <Link href="/videos" className={cx("btn btn-sm", !platform ? "btn-dark" : "btn-outline")}>All</Link>
+            {platforms.map((p) => <Link key={p.platform} href={`/videos?platform=${p.platform}`} className={cx("btn btn-sm", platform === p.platform ? "btn-dark" : "btn-outline")}>{PLATFORM_NAME[p.platform]}</Link>)}
+          </nav>
+        )}
+        {items.length ? <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{items.map((v) => <VideoCard key={v.id} v={v} />)}</div>
+          : <EmptyState title="Videos coming soon" action={tiktok ? <a href={tiktok} target="_blank" rel="noopener noreferrer" className="btn btn-outline">Find us on TikTok</a> : undefined}>New videos will be listed here as they&apos;re added.</EmptyState>}
+        <Pagination page={page} pages={Math.max(1, Math.ceil(total / PER))} href={(p) => `/videos?${new URLSearchParams({ ...(platform ? { platform } : {}), ...(p > 1 ? { page: String(p) } : {}) })}`} />
+      </Container>
+    </>
+  );
+}
