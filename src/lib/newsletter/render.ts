@@ -111,7 +111,7 @@ function renderOne(b: NewsletterBlock, ctx: Ctx): string {
       const imgUrl = typeof p.imageId === "string" ? ((d.urls as Record<string, string> | undefined)?.[p.imageId] ?? null) : null;
       if (!html.replace(/<[^>]+>/g, "").trim() && !imgUrl) return "";
       if (P(p, "heading")) T.push(P(p, "heading").toUpperCase());
-      T.push(htmlToText(html));
+      T.push(htmlToText(sanitizeRich(html)));
       return wrap(s, `${h2(P(p, "heading"), accent, s.color)}${imgUrl ? `<div style="margin:0 0 12px 0;">${img(imgUrl, P(p, "heading"))}</div>` : ""}${richHtml(html, color)}`);
     }
     case "html": {
@@ -300,9 +300,10 @@ function socialLinks(social: unknown): [string, string][] {
 export function htmlToText(html: string): string {
   return (html || "")
     .replace(/<br\s*\/?>/gi, "\n")
-    .replace(/<\/(p|h[1-6]|li|blockquote|tr)>/gi, "\n")
+    .replace(/<\/(p|h[1-6]|blockquote)>/gi, "\n\n")
+    .replace(/<\/(li|tr)>/gi, "\n")
     .replace(/<li[^>]*>/gi, "• ")
-    .replace(/<a [^>]*href="([^"]+)"[^>]*>(.*?)<\/a>/gi, (_m, href, label) => (label.replace(/<[^>]+>/g, "") === href ? href : `${label} (${href})`))
+    .replace(/<a [^>]*href=["']([^"']+)["'][^>]*>(.*?)<\/a>/gi, (_m, href, label) => (label.replace(/<[^>]+>/g, "") === href ? href : `${label} (${href})`))
     .replace(/<[^>]+>/g, "")
     .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&rsquo;/g, "’").replace(/&ldquo;|&rdquo;/g, '"').replace(/&mdash;/g, "—").replace(/&middot;/g, "·")
     .replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
