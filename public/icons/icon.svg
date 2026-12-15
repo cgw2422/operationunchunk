@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Operation Unchunk (temporary icon)">
+  <rect width="512" height="512" rx="96" fill="#20231E"/>
+  <circle cx="256" cy="300" r="120" fill="#F28C28"/>
+  <path d="M40 420 L170 250 L230 320 L300 210 L472 420 Z" fill="#556B2F"/>
+  <path d="M40 420 L120 340 L180 400 L260 330 L340 390 L400 350 L472 420 Z" fill="#3E4F22"/>
+  <rect x="40" y="418" width="432" height="54" fill="#20231E"/>
+  <text x="256" y="168" text-anchor="middle" font-family="Arial Black, Impact, sans-serif" font-style="italic" font-weight="900" font-size="132" fill="#F5F0E6">OU</text>
+</svg>

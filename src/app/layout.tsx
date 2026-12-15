@@ -13,8 +13,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteUrl("/")),
   title: { default: "Operation Unchunk — Less Chunk. More Life.", template: "%s | Operation Unchunk" },
   description: "One dad's faith-centered weight-loss journey. Rooted in Faith. Driven by Family. Committed to Change.",
-  manifest: "/manifest.webmanifest",
-  icons: { icon: "/icons/icon.svg", apple: "/icons/icon-192.png" },
+  icons: { icon: "/icons/icon.svg", apple: "/icons/apple-touch-icon.png" },
 };
 
 export const viewport: Viewport = {
