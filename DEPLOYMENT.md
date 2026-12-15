@@ -1,0 +1,129 @@
+# Deployment (Railway)
+
+The app ships as a Docker image (`Dockerfile`). Railway's settings are in `railway.json`: Dockerfile builder, health check on `/api/health`, and restart on failure. The container runs `prisma migrate deploy` before it starts, so database migrations are applied automatically.
+
+> Before going live, check `railway.json` against Railway's current config-as-code docs. Field names can change.
+
+## 1. Create the services
+
+1. **PostgreSQL:** add Railway's Postgres plugin. Its `DATABASE_URL` becomes available as a reference variable.
+2. **Web service:** deploy from this GitHub repository. Railway detects `railway.json` and builds the Dockerfile.
+3. **Media storage (pick one):**
+   * **S3-compatible bucket (recommended).** Cloudflare R2, AWS S3, or a Railway bucket. Set `STORAGE_DRIVER=s3` and the `S3_*` variables. The bucket must be **private**: the app serves every file itself, after its own permission checks.
+   * **Railway volume.** Mount it at `/app/storage` and set `STORAGE_DRIVER=local` and `LOCAL_STORAGE_DIR=/app/storage`.
+
+## 2. Environment variables (web service)
+
+See `.env.example` for the full list. Minimum:
+
+| Variable | Value |
+| --- | --- |
+| `DATABASE_URL` | `${{Postgres.DATABASE_URL}}` |
+| `APP_URL` | `https://operationunchunk.com` |
+| `SESSION_SECRET` | `openssl rand -base64 48` |
+| `MEDIA_SIGNING_SECRET` | `openssl rand -base64 48` |
+| `ENCRYPTION_KEY` | `openssl rand -base64 32` (exactly 32 bytes; **keep it safe**, it decrypts the stored Beehiiv key) |
+| `CRON_SECRET` | `openssl rand -base64 24` |
+| `SETUP_TOKEN` | `openssl rand -base64 24` (only needed until the founder account exists) |
+| `STORAGE_DRIVER` + storage vars | see above |
+
+Optional, for subdomains:
+
+* `APP_HOST=app.operationunchunk.com`
+* `ADMIN_HOST=admin.operationunchunk.com`
+* `COOKIE_DOMAIN=.operationunchunk.com`
+
+Add each domain under the service's **Networking → Custom domains** and point DNS at Railway.
+
+Never put API keys for Beehiiv in env vars. They are entered in **Admin → Integrations** and stored encrypted.
+
+## 3. First deploy
+
+1. Deploy. The health check passes once the database is reachable.
+2. Seed the baseline data: roles, categories, feature flags (all off), the KJV scripture library, page shells and the newsletter templates. Run it in a Railway shell:
+   ```bash
+   npm run db:seed
+   ```
+3. Create the founder account. Either:
+   * open `https://operationunchunk.com/setup` and enter `SETUP_TOKEN`, or
+   * in a Railway shell, run:
+     ```bash
+     npm run setup:founder
+     ```
+     It prompts for email, name, time zone and password.
+4. Sign in, open **Settings → Security**, and **turn on two-factor authentication**.
+5. Remove `SETUP_TOKEN`. `/setup` refuses to run once a founder exists, regardless.
+
+**Never** run `npm run db:seed:dev` in production. It refuses `NODE_ENV=production` and non-local databases, and its content is hidden publicly in production anyway.
+
+## 4. Scheduled jobs (required for scheduled publishing)
+
+Scheduled mission logs and articles publish when the job runner runs. Create a Railway **Cron** service (same repo and image), with:
+
+* Schedule: `*/5 * * * *`
+* Start command: `npm run jobs:run`
+* The same `DATABASE_URL` and secrets as the web service.
+
+An alternative is any external scheduler that calls the web service:
+
+```bash
+curl -X POST -H "Authorization: Bearer $CRON_SECRET" https://operationunchunk.com/api/cron/jobs
+```
+
+Admin → Scheduled jobs shows failed or retrying jobs.
+
+## 5. Beehiiv
+
+In **Admin → Integrations**, enter the Beehiiv API key and publication ID (`pub_…`), then press **Test connection**. Only a successful test marks the integration *connected*. Newsletter signups are always stored locally first and synced to Beehiiv. Failed syncs retry on every job run.
+
+Creating posts through the API (`beehiiv_post_creation` flag) depends on your Beehiiv plan. Turn the flag on only after you confirm your plan supports it. The manual export (copy HTML) always works.
+
+## 6. Backups and operations
+
+* Enable Railway Postgres backups, or schedule `pg_dump` to a private bucket.
+* Back up the media bucket or volume.
+* Rotating `ENCRYPTION_KEY` makes the stored Beehiiv key unreadable. Re-enter the key in Admin → Integrations afterwards.
+* Logs never contain health values, passwords, tokens or full email addresses. Keep it that way when adding logging.
+
+## Local development
+
+```bash
+cp .env.example .env
+```
+Fill in local values, then:
+
+```bash
+npm install
+```
+```bash
+npm run db:migrate
+```
+```bash
+npm run db:seed
+```
+```bash
+npm run setup:founder
+```
+```bash
+npm run db:seed:dev
+```
+`db:seed:dev` is optional: it adds clearly labelled sample articles for local use. Then start the server:
+
+```bash
+npm run dev
+```
+
+## Tests
+
+```bash
+npm run typecheck
+```
+```bash
+npm test
+```
+`npm test` runs unit and integration tests and needs `TEST_DATABASE_URL`; the database name must contain "test".
+
+```bash
+npm run test:e2e
+```
+The Playwright suite runs desktop and mobile projects against a fresh test database on port 3100.

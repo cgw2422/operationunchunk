@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "The Daily Unchunk Newsletter", descr
 
 export default async function NewsletterPage() {
   const s = await getSettings();
-  const issues = await db.newsletterIssue.findMany({ where: { status: "SENT", isDevSeed: false }, orderBy: { issueNumber: "desc" }, take: 30, select: { issueNumber: true, title: true, issueDate: true, previewText: true } });
+  const issues = await db.newsletterIssue.findMany({ where: { status: "SENT", isDevSeed: false }, orderBy: { issueNumber: "desc" }, take: 30, select: { issueNumber: true, subject: true, issueDate: true, previewText: true } });
   return (
     <>
       <PageHero eyebrow="Free · Daily · Unsubscribe anytime" title={s.newsletter.title} subtitle={s.newsletter.copy} />
@@ -31,7 +31,7 @@ export default async function NewsletterPage() {
         {issues.length === 0 ? <p className="mt-3 text-stone-700">Issue #1 hasn&apos;t gone out yet. Sign up above so you don&apos;t miss it.</p> : (
           <ul className="mt-5 divide-y divide-stone-200 border-y-2 border-charcoal">
             {issues.map((i) => (
-              <li key={i.issueNumber} className="py-3"><Link href={`/newsletter/issues/${i.issueNumber}`} className="group block"><span className="eyebrow !text-[0.7rem] text-mission">Issue #{String(i.issueNumber).padStart(3, "0")} · {formatLongDate(fromDbDate(i.issueDate))}</span><span className="block font-heading text-lg font-extrabold group-hover:text-mission">{i.title}</span>{i.previewText && <span className="block text-sm text-stone-700">{i.previewText}</span>}</Link></li>
+              <li key={i.issueNumber} className="py-3"><Link href={`/newsletter/issues/${i.issueNumber}`} className="group block"><span className="eyebrow !text-[0.7rem] text-mission">Issue #{String(i.issueNumber).padStart(3, "0")} · {formatLongDate(fromDbDate(i.issueDate))}</span><span className="block font-heading text-lg font-extrabold group-hover:text-mission">{i.subject}</span>{i.previewText && <span className="block text-sm text-stone-700">{i.previewText}</span>}</Link></li>
             ))}
           </ul>
         )}

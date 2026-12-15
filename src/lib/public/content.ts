@@ -2,7 +2,12 @@
 import { db } from "../db";
 import type { Prisma } from "@/generated/prisma/client";
 
-export const PUBLIC_ARTICLE_WHERE = (): Prisma.ArticleWhereInput => ({ status: "PUBLISHED", publishedAt: { lte: new Date() } });
+// Development sample content (isDevSeed) is never public in production.
+export const PUBLIC_ARTICLE_WHERE = (): Prisma.ArticleWhereInput => ({
+  status: "PUBLISHED",
+  publishedAt: { lte: new Date() },
+  ...(process.env.NODE_ENV === "production" ? { isDevSeed: false } : {}),
+});
 
 export const articleCardSelect = {
   id: true,

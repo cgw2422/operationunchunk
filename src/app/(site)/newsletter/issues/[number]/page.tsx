@@ -17,7 +17,7 @@ async function load(n: string) {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const i = await load((await params).number);
   if (!i) return { title: "Not found" };
-  return { title: `${i.title} — The Daily Unchunk #${String(i.issueNumber).padStart(3, "0")}`, description: i.previewText ?? undefined, alternates: { canonical: `/newsletter/issues/${i.issueNumber}` }, openGraph: i.coverImageId ? { images: [`/media/${i.coverImageId}`] } : undefined };
+  return { title: `${i.subject} — The Daily Unchunk #${String(i.issueNumber).padStart(3, "0")}`, description: i.previewText ?? undefined, alternates: { canonical: `/newsletter/issues/${i.issueNumber}` }, openGraph: i.coverImageId ? { images: [`/media/${i.coverImageId}`] } : undefined };
 }
 
 export default async function IssuePage({ params }: Props) {
@@ -28,7 +28,7 @@ export default async function IssuePage({ params }: Props) {
     <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
       <Link href="/newsletter" className="text-sm font-semibold text-mission underline">← All issues</Link>
       <p className="eyebrow mt-4 text-mission">The Daily Unchunk · Issue #{String(i.issueNumber).padStart(3, "0")} · {formatLongDate(fromDbDate(i.issueDate))}</p>
-      <h1 className="font-display text-5xl">{i.title}</h1>
+      <h1 className="font-display text-5xl">{i.subject}</h1>
       {/* The email HTML is rendered in a sandboxed frame (no scripts, isolated styles). */}
       <iframe title={`Newsletter issue ${i.issueNumber}`} srcDoc={i.html} sandbox="allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation" className="mt-6 h-[1400px] w-full border-2 border-charcoal bg-white" />
       <div className="canvas-green mt-10 p-6 text-bone"><p className="font-display text-3xl">Get the next one in your inbox</p><div className="mt-3"><NewsletterForm source="newsletter_archive" dark compact consentText={s.newsletter.consentText} buttonLabel={s.newsletter.buttonLabel} /></div></div>

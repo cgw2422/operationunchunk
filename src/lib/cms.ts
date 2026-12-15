@@ -159,6 +159,7 @@ export async function publishArticle(actorId: string, id: string) {
   await guardMissionLog(id);
   const a = await db.article.findUniqueOrThrow({ where: { id } });
   if (!a.title.trim()) throw new CmsError("Add a title before publishing.");
+  if (a.isDevSeed && process.env.NODE_ENV === "production") throw new CmsError("Development sample content can't be published in production.");
   await createRevision(id, actorId, "Published");
   await db.$transaction([
     db.article.update({ where: { id }, data: { status: "PUBLISHED", publishedAt: a.publishedAt ?? new Date(), scheduledAt: null } }),
