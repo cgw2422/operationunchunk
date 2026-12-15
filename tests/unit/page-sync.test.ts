@@ -45,4 +45,33 @@ describe("page template sync", () => {
   it("leaves pages outside the synced set alone", () => {
     expect(syncPageSections("terms", [])).toBeNull();
   });
+
+  it("moves sections onto the new photo slots only while they use the old slot and have no photo", () => {
+    const out = syncPageSections("my-why", [
+      { id: "mission", heading: "More than a number on the scale", body: "<p>x</p>", photoSlot: "founder" },
+      { id: "memories", heading: "Making memories with my children", body: "", photoSlot: "family" },
+    ])!;
+    expect(out.find((s) => s.id === "mission")!.photoSlot).toBe("family");
+    expect(out.find((s) => s.id === "memories")!.photoSlot).toBeUndefined();
+
+    const chosen = syncPageSections("my-why", [
+      { id: "mission", heading: "Mine", body: "", photoSlot: "founder", imageId: "img1" },
+      { id: "memories", heading: "Mine", body: "", photoSlot: "marriage" },
+    ])!;
+    expect(chosen.find((s) => s.id === "mission")!.photoSlot).toBe("founder");
+    expect(chosen.find((s) => s.id === "memories")!.photoSlot).toBe("marriage");
+  });
+
+  it("adds the gallery and growing-family sections and is stable on a second run", () => {
+    const journey = syncPageSections("my-journey", [{ id: "intro", heading: "Hi", body: "", photoSlot: "founder" }])!;
+    expect(journey.find((s) => s.id === "people")).toMatchObject({ kind: "gallery", gallerySlot: "family" });
+    expect(journey.find((s) => s.id === "adventures")).toMatchObject({ kind: "gallery", gallerySlot: "adventures" });
+    expect(journey.find((s) => s.id === "intro")!.photoSlot).toBe("journey");
+    expect(syncPageSections("my-journey", journey)).toBeNull();
+
+    const why = syncPageSections("my-why", [{ id: "husband-father", heading: "Being a more present husband and father", body: "" }])!;
+    expect(why.find((s) => s.id === "husband-father")).toMatchObject({ heading: "Marriage and Family", photoSlot: "marriage" });
+    expect(why.find((s) => s.id === "growing-family")).toMatchObject({ photoSlot: "growingFamily" });
+    expect(syncPageSections("my-why", why)).toBeNull();
+  });
 });

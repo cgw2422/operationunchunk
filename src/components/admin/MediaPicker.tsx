@@ -31,13 +31,13 @@ export function MediaPicker({ open, onClose, onPick }: { open: boolean; onClose:
         {err && <p role="alert" className="text-sm text-danger sm:col-span-3">{err}</p>}
         <p className="hint sm:col-span-3">Uploads are re-encoded and location/camera metadata is removed. Library images are public — don&apos;t upload private photos here.</p>
       </form>
-      <div className="mb-3 flex gap-2"><label htmlFor="mp-q" className="sr-only">Search images</label><input id="mp-q" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by alt text or tag" className="input" /><button type="button" className="btn btn-outline" onClick={() => load(q)}>Search</button></div>
+      <div className="mb-3 flex gap-2"><label htmlFor="mp-q" className="sr-only">Search images</label><input id="mp-q" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by description, folder (e.g. family) or tag" className="input" /><button type="button" className="btn btn-outline" onClick={() => load(q)}>Search</button></div>
       {items.length === 0 ? <p className="text-sm text-stone-700">No images yet.</p> : (
         <ul className="grid grid-cols-3 gap-2 sm:grid-cols-5">
           {items.map((m) => (
             <li key={m.id}><button type="button" onClick={() => onPick(m)} className="block w-full border-2 border-transparent hover:border-signal focus-visible:border-signal" aria-label={`Use image: ${m.alt || "no alt text"}`}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={`/media/${m.id}`} alt="" className="aspect-square w-full object-cover" loading="lazy" />
+              <img src={`/media/${m.id}?w=320`} alt="" className="aspect-square w-full object-cover" loading="lazy" />
             </button></li>
           ))}
         </ul>

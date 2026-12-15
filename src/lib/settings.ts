@@ -7,6 +7,14 @@ export const FOUNDATIONAL_SCRIPTURE = {
   translation: "KJV",
 };
 
+export interface GalleryPhoto { imageId: string; alt: string; caption?: string; focus?: string }
+
+/** Named photo slots that page sections can use (Settings → Photos). */
+export const PHOTO_SLOTS = ["founder", "family", "journey", "marriage", "growingFamily", "humor"] as const;
+export type PhotoSlot = (typeof PHOTO_SLOTS)[number];
+export const GALLERY_SLOTS = ["family", "adventures"] as const;
+export type GallerySlot = (typeof GALLERY_SLOTS)[number];
+
 export const DEFAULT_SETTINGS = {
   brand: {
     logoMediaId: null as string | null,
@@ -90,6 +98,9 @@ export const DEFAULT_SETTINGS = {
     benefits:
       "Today's progress and what's next\nWhat I ate, and what I learned from it\nThe wins, the struggles, and the family moments\nKJV scripture and encouragement for your own journey",
     freeNote: "Always free. No spam. Unsubscribe anytime with one click.",
+    lifestyleTitle: "Real life, every day",
+    lifestyleText:
+      "Not a highlight reel. The Daily Unchunk follows our ordinary days: the car rides, the meals, the busy weeknights, and the small choices that add up. Pull up a seat and come along for the ride.",
   },
   footer: { tagline: "Faith first. Family always. Progress every day." },
   seo: {
@@ -114,6 +125,34 @@ export const DEFAULT_SETTINGS = {
     /** Newsletter artwork. The official Daily Unchunk thumbnail is used when empty. */
     newsletterArtworkId: null as string | null,
     newsletterArtworkAlt: "",
+    /** Prominent photo on My Journey (portrait works best). */
+    journeyImageId: null as string | null,
+    journeyImageAlt: "",
+    journeyImageFocus: "50% 30%",
+    /** My Why → Marriage and Family. */
+    marriageImageId: null as string | null,
+    marriageImageAlt: "",
+    marriageImageFocus: "50% 30%",
+    /** Optional "Our Growing Family" section. */
+    growingFamilyImageId: null as string | null,
+    growingFamilyImageAlt: "",
+    growingFamilyImageFocus: "50% 40%",
+    /** Light-hearted "We Don't Take Ourselves Too Seriously" section. */
+    humorImageId: null as string | null,
+    humorImageAlt: "",
+    humorImageFocus: "50% 40%",
+    /** Supporting lifestyle photo on the newsletter page. */
+    newsletterLifestyleImageId: null as string | null,
+    newsletterLifestyleImageAlt: "",
+    newsletterLifestyleImageFocus: "50% 40%",
+    /** Optional supporting photo on the Daily Mission Logs page (never added to individual logs). */
+    dailyLogsImageId: null as string | null,
+    dailyLogsImageAlt: "",
+    dailyLogsImageFocus: "50% 40%",
+    /** "The People Behind My Why" gallery (My Journey). */
+    familyGallery: [] as GalleryPhoto[],
+    /** "Dad & Eli Adventures" gallery (My Journey). */
+    adventuresGallery: [] as GalleryPhoto[],
     /** Header background photos for individual pages, keyed by path. Landscape artwork otherwise. */
     pageHeaders: {} as Record<string, { imageId: string | null; focus?: string }>,
   },
@@ -210,3 +249,17 @@ export const FEATURE_FLAGS: { key: string; description: string }[] = [
   { key: "beehiiv_post_creation", description: "Send approved issues to Beehiiv as draft posts via API (requires a plan that supports the Create Post endpoint)." },
   { key: "shop", description: "Unchunk Supply Co. storefront (future). Not built — keep OFF." },
 ];
+
+/** Resolve a named photo slot to the photo chosen in Settings → Photos (null when empty). */
+export function slotPhoto(photos: SiteSettings["photos"], slot: PhotoSlot | undefined | null): { id: string; alt: string; focus: string } | null {
+  if (!slot) return null;
+  const p = photos as unknown as Record<string, string | null>;
+  const id = p[`${slot}ImageId`];
+  return id ? { id, alt: p[`${slot}ImageAlt`] ?? "", focus: p[`${slot}ImageFocus`] ?? "50% 50%" } : null;
+}
+
+export function galleryPhotos(photos: SiteSettings["photos"], slot: GallerySlot | undefined | null): GalleryPhoto[] {
+  if (slot === "family") return photos.familyGallery ?? [];
+  if (slot === "adventures") return photos.adventuresGallery ?? [];
+  return [];
+}

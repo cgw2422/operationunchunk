@@ -3,7 +3,7 @@ import { useRef } from "react";
 import { ImageField } from "./MediaPicker";
 
 export type Crop = { label: string; aspect: string };
-export const HERO_CROPS: Crop[] = [{ label: "Desktop", aspect: "16 / 7" }, { label: "Phone", aspect: "4 / 5" }];
+export const HERO_CROPS: Crop[] = [{ label: "Desktop (right side)", aspect: "5 / 4" }, { label: "Phone (above headline)", aspect: "4 / 3" }];
 export const CARD_CROPS: Crop[] = [{ label: "Wide", aspect: "16 / 10" }, { label: "Phone", aspect: "4 / 5" }];
 export const PORTRAIT_CROPS: Crop[] = [{ label: "Portrait", aspect: "4 / 5" }, { label: "Square", aspect: "1 / 1" }];
 

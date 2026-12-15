@@ -10,6 +10,7 @@ export const DEFAULT_CATEGORIES = [
   ["daily-mission-logs", "Daily Mission Logs"],
   ["faith-for-the-journey", "Faith for the Journey"],
   ["family-and-life", "Family and Life"],
+  ["dad-and-eli-adventures", "Dad & Eli Adventures"],
   ["health", "Health"],
   ["nutrition", "Nutrition"],
   ["recipes", "Recipes"],

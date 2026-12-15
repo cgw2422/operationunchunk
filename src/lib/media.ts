@@ -4,6 +4,7 @@ import { storage } from "./storage";
 import { hmac, randomToken, safeEqual } from "./crypto";
 import { siteUrl } from "./env";
 import type { MediaAsset } from "@/generated/prisma/client";
+import { MEDIA_WIDTHS, type MediaWidth } from "@/shared/media-url";
 
 export const MAX_UPLOAD_BYTES = 15 * 1024 * 1024;
 const ALLOWED = new Set(["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif", "image/gif", "image/avif"]);
@@ -104,7 +105,34 @@ export async function revokePublicCopies(privateId: string, ownerId: string): Pr
   return copies.length;
 }
 
+// ── Responsive variants ──
+/** Storage key of a resized WebP derived from a stored image. */
+export function variantKey(storageKey: string, w: MediaWidth): string {
+  return `variants/${storageKey.replace(/\.[a-z0-9]+$/i, "")}-w${w}.webp`;
+}
+
+/**
+ * A resized WebP copy of a stored image (never wider than the original), generated on first
+ * request and kept in storage. Re-encoding keeps metadata stripped.
+ */
+export async function mediaVariant(asset: Pick<MediaAsset, "storageKey">, w: MediaWidth): Promise<Buffer | null> {
+  const key = variantKey(asset.storageKey, w);
+  const cached = await storage().get(key);
+  if (cached) return cached;
+  const original = await storage().get(asset.storageKey);
+  if (!original) return null;
+  const buf = await sharp(original).resize({ width: w, withoutEnlargement: true }).webp({ quality: 72, effort: 4, smartSubsample: true }).toBuffer();
+  await storage().put(key, buf, "image/webp").catch(() => {});
+  return buf;
+}
+
+/** Generate every variant up front (used by imports so the first visitor doesn't wait). */
+export async function pregenerateVariants(asset: Pick<MediaAsset, "storageKey">) {
+  for (const w of MEDIA_WIDTHS) await mediaVariant(asset, w);
+}
+
 export async function deleteMedia(asset: MediaAsset) {
+  for (const w of MEDIA_WIDTHS) await storage().delete(variantKey(asset.storageKey, w)).catch(() => {});
   await storage().delete(asset.storageKey).catch(() => {});
   await db.mediaAsset.delete({ where: { id: asset.id } }).catch(() => {});
 }

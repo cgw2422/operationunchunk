@@ -2,6 +2,8 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { jsonLd } from "@/lib/public/jsonld";
 import { siteUrl } from "@/lib/env";
+import { MediaImg } from "@/components/site/MediaImg";
+import { mediaSrcSet } from "@/shared/media-url";
 import { getSettings } from "@/lib/settings";
 import { latestArticles, latestVideos } from "@/lib/public/content";
 import { MissionGlance } from "@/components/site/MissionGlance";
@@ -44,25 +46,41 @@ export default async function HomePage() {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(ld)} />
-      {/* HERO — full-bleed photo slot (separate desktop and phone images) with branded landscape art by default */}
+      {/* HERO — with a photo: stacked above the headline below 1280px, filling the right side on wider screens.
+          Without one: full-bleed branded landscape artwork. */}
       <section aria-labelledby="hero-title" className="relative isolate overflow-hidden bg-charcoal text-bone">
-        <picture className="absolute inset-0 -z-20">
-          {h.heroImageMobileId && <source media="(max-width: 767px)" srcSet={`/media/${h.heroImageMobileId}`} />}
-          {!hasPhoto && <source media="(max-width: 767px)" srcSet="/brand/art/hero-landscape-mobile.svg" />}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={h.heroImageId ? `/media/${h.heroImageId}` : h.heroImageMobileId ? `/media/${h.heroImageMobileId}` : "/brand/art/hero-landscape.svg"}
-            alt={hasPhoto ? heroAlt : ""}
-            style={hasPhoto ? focus : undefined}
-            className={hasPhoto ? "h-full w-full object-cover object-[var(--fm)] md:object-[var(--fd)]" : "h-full w-full object-cover object-[70%_center] md:object-center"}
-            fetchPriority="high"
-            decoding="async"
-          />
-        </picture>
-        {/* legibility scrim: strongest behind the text column */}
-        <div aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgba(20,22,18,.88)_0%,rgba(20,22,18,.7)_38%,rgba(20,22,18,.15)_70%,rgba(20,22,18,0)_100%)] max-md:bg-[linear-gradient(180deg,rgba(20,22,18,.55)_0%,rgba(20,22,18,.72)_55%,rgba(20,22,18,.85)_100%)]" />
-        <div className="mx-auto max-w-[1440px] px-5 pb-20 pt-12 sm:px-8 sm:pb-24 sm:pt-16 lg:px-12 lg:pb-28 lg:pt-20">
-          <div className="max-w-[640px]">
+        {hasPhoto ? (
+          <div className="relative xl:absolute xl:inset-y-0 xl:right-0 xl:-z-20 xl:w-[60%]">
+            <picture>
+              {h.heroImageMobileId && h.heroImageId && <source media="(max-width: 1279px)" srcSet={mediaSrcSet(h.heroImageMobileId, 1440)} sizes="100vw" />}
+              <MediaImg
+                id={(h.heroImageId || h.heroImageMobileId)!}
+                alt={heroAlt}
+                priority
+                max={1440}
+                sizes="(min-width: 1280px) 60vw, 100vw"
+                style={focus}
+                className="aspect-[4/3] max-h-[78vh] w-full object-cover object-[var(--fm)] xl:aspect-auto xl:h-full xl:max-h-none xl:object-[var(--fd)]"
+              />
+            </picture>
+            {/* phones, tablets and small laptops: fade the bottom of the photo into the headline area */}
+            <div aria-hidden className="absolute inset-x-0 bottom-0 h-1/3 bg-[linear-gradient(180deg,rgba(32,35,30,0)_0%,#20231E_100%)] xl:hidden" />
+            {/* desktop: dark only along the left edge, where the text runs */}
+            <div aria-hidden className="absolute inset-0 hidden bg-[linear-gradient(90deg,#20231E_0%,rgba(32,35,30,.8)_12%,rgba(32,35,30,.25)_34%,rgba(32,35,30,0)_55%),linear-gradient(0deg,rgba(32,35,30,.45)_0%,rgba(32,35,30,0)_30%)] xl:block" />
+          </div>
+        ) : (
+          <>
+            <picture className="absolute inset-0 -z-20">
+              <source media="(max-width: 767px)" srcSet="/brand/art/hero-landscape-mobile.svg" />
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/brand/art/hero-landscape.svg" alt="" className="h-full w-full object-cover object-[70%_center] md:object-center" fetchPriority="high" decoding="async" />
+            </picture>
+            {/* legibility scrim: strongest behind the text column */}
+            <div aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgba(20,22,18,.88)_0%,rgba(20,22,18,.7)_38%,rgba(20,22,18,.15)_70%,rgba(20,22,18,0)_100%)] max-md:bg-[linear-gradient(180deg,rgba(20,22,18,.55)_0%,rgba(20,22,18,.72)_55%,rgba(20,22,18,.85)_100%)]" />
+          </>
+        )}
+        <div className={hasPhoto ? "relative mx-auto max-w-[1440px] px-5 pb-20 pt-2 sm:px-8 sm:pb-24 lg:px-12 lg:pb-28 xl:pt-20" : "mx-auto max-w-[1440px] px-5 pb-20 pt-12 sm:px-8 sm:pb-24 sm:pt-16 lg:px-12 lg:pb-28 lg:pt-20"}>
+          <div className={hasPhoto ? "max-w-[660px]" : "max-w-[640px]"}>
             <p className="font-display text-xl text-signal sm:text-2xl lg:text-[1.75rem]">{h.eyebrow}</p>
             <h1 id="hero-title" className="font-display mt-2 text-[3rem] leading-[0.9] text-bone [text-shadow:0_2px_12px_rgba(0,0,0,.35)] min-[400px]:text-[3.4rem] sm:text-7xl lg:text-[5.4rem]">
               <span className="block">{h.headline1}</span>
@@ -77,7 +95,7 @@ export default async function HomePage() {
                 ))}
               </div>
             )}
-            <div className="mt-7 flex flex-col gap-3 sm:flex-row">
+            <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap [&>a]:whitespace-nowrap">
               <Link href="#join" className="btn btn-primary w-full gap-2.5 rounded-md text-[0.95rem] sm:w-auto">
                 <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden><rect x="3" y="5" width="18" height="14" rx="1.5" /><path d="m3.5 6 8.5 7 8.5-7" /></svg>
                 {h.joinCta}
@@ -117,18 +135,20 @@ export default async function HomePage() {
       {h.sections.why && (
         <section aria-labelledby="why-title" className="mt-6 sm:mt-8">
           <div className="canvas-green relative overflow-hidden text-bone md:grid md:grid-cols-[1fr_1.05fr]">
+            {h.whyImageId ? (
+              <div className="relative flex items-center justify-center px-8 pb-4 pt-10 sm:px-10 md:min-h-[460px] md:py-12 lg:py-14">
+                <figure className="polaroid relative w-[78%] max-w-[360px] rotate-[-2deg] !pb-5 md:w-full">
+                  <span aria-hidden className="tape -top-3 left-1/2 -translate-x-1/2 rotate-[2deg]" />
+                  <MediaImg id={h.whyImageId} alt={h.whyImageAlt} focus={h.whyImageFocus} sizes="(min-width: 768px) 360px, 78vw" max={1080} className="aspect-[3/4] w-full object-cover" />
+                </figure>
+              </div>
+            ) : (
             <div className="relative h-44 sm:h-60 md:h-auto md:min-h-[340px]">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={h.whyImageId ? `/media/${h.whyImageId}` : "/brand/art/cross-landscape.svg"}
-                alt={h.whyImageId ? h.whyImageAlt : ""}
-                style={h.whyImageId ? { objectPosition: h.whyImageFocus || "50% 50%" } : undefined}
-                loading="lazy"
-                decoding="async"
-                className="absolute inset-0 h-full w-full object-cover"
-              />
+              <img src="/brand/art/cross-landscape.svg" alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
               <div aria-hidden className="absolute inset-0 bg-[linear-gradient(180deg,rgba(85,107,47,0)_55%,rgba(85,107,47,1)_100%)] md:bg-[linear-gradient(90deg,rgba(85,107,47,0)_70%,rgba(85,107,47,1)_100%)]" />
             </div>
+            )}
             <div className="relative px-5 pb-10 pt-2 text-center sm:px-10 md:py-12 md:pr-12 md:text-left lg:pl-4">
               <h2 id="why-title" className="font-display text-[2.1rem] leading-none sm:text-5xl lg:text-[3.3rem]">
                 <span className="swoosh inline-block pb-[0.2em] [background-size:55%_0.2em]">{h.whyTitle}</span>
@@ -170,7 +190,7 @@ export default async function HomePage() {
                           <span className="block aspect-[4/3.6] overflow-hidden bg-bone-200">
                             {log.featuredImageId ? (
                               // eslint-disable-next-line @next/next/no-img-element
-                              <img src={`/media/${log.featuredImageId}`} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
+                              <MediaImg id={log.featuredImageId} alt="" sizes="(min-width: 768px) 260px, 50vw" max={828} className="h-full w-full object-cover" />
                             ) : (
                               // eslint-disable-next-line @next/next/no-img-element
                               <img src="/brand/art/hero-landscape-mobile.svg" alt="" loading="lazy" className="h-full w-full object-cover" />
@@ -225,7 +245,7 @@ export default async function HomePage() {
                           <span className="relative block aspect-[4/5] overflow-hidden rounded-lg bg-charcoal sm:aspect-[5/4] lg:aspect-[4/4.2]">
                             {v.thumbnailId ? (
                               // eslint-disable-next-line @next/next/no-img-element
-                              <img src={`/media/${v.thumbnailId}`} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover transition group-hover:scale-[1.03]" />
+                              <MediaImg id={v.thumbnailId} alt="" sizes="(min-width: 768px) 200px, 33vw" max={640} className="h-full w-full object-cover transition group-hover:scale-[1.03]" />
                             ) : (
                               // eslint-disable-next-line @next/next/no-img-element
                               <img src="/brand/art/hero-landscape-mobile.svg" alt="" loading="lazy" className="h-full w-full object-cover opacity-80" />

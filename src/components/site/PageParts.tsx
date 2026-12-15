@@ -4,7 +4,9 @@ import { sanitizeRich } from "@/lib/sanitize";
 import { ArticleCard } from "./cards";
 import type { ArticleCard as ArticleCardT } from "@/lib/public/content";
 import { cx, EmptyState } from "@/components/ui";
-import { getSettings } from "@/lib/settings";
+import { getSettings, slotPhoto as settingsSlotPhoto, galleryPhotos, type PhotoSlot, type GallerySlot } from "@/lib/settings";
+import { MediaImg } from "./MediaImg";
+import { PhotoGallery } from "./PhotoGallery";
 import { NewsletterForm } from "./NewsletterForm";
 import { db } from "@/lib/db";
 import { latestArticles } from "@/lib/public/content";
@@ -20,8 +22,7 @@ export async function PageHero({ eyebrow, title, subtitle, children, path }: { e
   return (
     <header className="relative isolate overflow-hidden bg-charcoal text-bone">
       {photo?.imageId ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={`/media/${photo.imageId}`} alt="" aria-hidden fetchPriority="high" decoding="async" style={{ objectPosition: photo.focus || "50% 50%" }} className="absolute inset-0 -z-20 h-full w-full object-cover" />
+        <MediaImg id={photo.imageId} alt="" priority sizes="100vw" focus={photo.focus} className="absolute inset-0 -z-20 h-full w-full object-cover" />
       ) : (
         // eslint-disable-next-line @next/next/no-img-element
         <img src="/brand/art/hero-landscape.svg" alt="" aria-hidden className="absolute inset-0 -z-20 h-full w-full object-cover object-bottom" />
@@ -49,9 +50,15 @@ export interface PageSection {
   imageAlt?: string;
   imageFocus?: string;
   imageLayout?: "wide" | "left" | "right";
-  /** Falls back to the founder or family photo from Settings → Photos. */
-  photoSlot?: "founder" | "family";
-  kind?: "text" | "timeline" | "newsletter";
+  /** Falls back to a named photo from Settings → Photos. */
+  photoSlot?: PhotoSlot;
+  /** Gallery sections show a gallery from Settings → Photos. */
+  gallerySlot?: GallerySlot;
+  kind?: "text" | "timeline" | "newsletter" | "gallery";
+  /** Kept in the editor but not shown on the site. */
+  hidden?: boolean;
+  /** Writing ideas shown only in the editor. */
+  prompt?: string;
 }
 
 const hasText = (html?: string) => !!html && !!html.replace(/<[^>]+>/g, "").trim();
@@ -62,13 +69,10 @@ const hasText = (html?: string) => !!html && !!html.replace(/<[^>]+>/g, "").trim
  */
 export async function PageSections({ sections, source = "other" }: { sections: PageSection[]; source?: string }) {
   const { photos } = await getSettings();
-  const slotPhoto = (s: PageSection) =>
-    s.imageId ? { id: s.imageId, alt: s.imageAlt ?? "", focus: s.imageFocus }
-    : s.photoSlot === "founder" && photos.founderImageId ? { id: photos.founderImageId, alt: photos.founderImageAlt, focus: photos.founderImageFocus }
-    : s.photoSlot === "family" && photos.familyImageId ? { id: photos.familyImageId, alt: photos.familyImageAlt, focus: photos.familyImageFocus }
-    : null;
-  const visible = sections.filter((s) => s.kind === "timeline" || s.kind === "newsletter" || hasText(s.body) || s.scriptureText || hasText(s.commentary) || slotPhoto(s));
-  const written = visible.filter((s) => !s.kind || s.kind === "text");
+  const slotPhoto = (s: PageSection) => (s.imageId ? { id: s.imageId, alt: s.imageAlt ?? "", focus: s.imageFocus ?? "50% 50%" } : settingsSlotPhoto(photos, s.photoSlot));
+  const gallery = (s: PageSection) => galleryPhotos(photos, s.gallerySlot);
+  const visible = sections.filter((s) => !s.hidden && (s.kind === "timeline" || s.kind === "newsletter" || (s.kind === "gallery" ? gallery(s).length > 0 : hasText(s.body) || s.scriptureText || hasText(s.commentary) || slotPhoto(s))));
+  const written = visible.filter((s) => !s.kind || s.kind === "text" || s.kind === "gallery");
   return (
     <div className="space-y-16">
       {!written.length && <EmptyState title="This story is still being written">Check back soon — or subscribe and you&apos;ll hear it first.</EmptyState>}
@@ -77,13 +81,21 @@ export async function PageSections({ sections, source = "other" }: { sections: P
         const heading = (
           <h2 id={`h-${s.id}`} className="font-display text-3xl sm:text-4xl"><span className="swoosh inline-block pb-[0.2em] [background-size:100%_0.18em]">{s.heading}</span></h2>
         );
+        if (s.kind === "gallery") return (
+          <section key={s.id} id={s.id} aria-labelledby={`h-${s.id}`} className="scroll-mt-28">
+            {heading}
+            {hasText(s.body) && <div className="prose-unchunk mt-3" dangerouslySetInnerHTML={{ __html: sanitizeRich(s.body!) }} />}
+            <PhotoGallery items={gallery(s)} label={s.heading || "Photos"} />
+            {s.gallerySlot === "adventures" && <AdventureStories />}
+          </section>
+        );
         if (s.kind === "timeline") return <section key={s.id} id={s.id} aria-labelledby={`h-${s.id}`} className="scroll-mt-28">{heading}{hasText(s.body) && <div className="prose-unchunk mt-3" dangerouslySetInnerHTML={{ __html: sanitizeRich(s.body!) }} />}<ProgressTimeline /></section>;
         const photo = slotPhoto(s);
         const layout = photo ? s.imageLayout ?? "wide" : "wide";
         const img = photo && (
-          <figure className={cx(layout === "wide" ? "mt-5" : "polaroid mx-auto w-full max-w-[320px] md:mx-0", layout === "left" && "md:rotate-[-1.5deg]", layout === "right" && "md:rotate-[1.5deg]")}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={`/media/${photo.id}`} alt={photo.alt} loading="lazy" decoding="async" style={{ objectPosition: photo.focus || "50% 50%" }} className={cx("w-full object-cover", layout === "wide" ? "aspect-[16/9] rounded-lg" : "aspect-[4/5]")} />
+          <figure className={cx("polaroid relative", layout === "wide" ? "mt-6 !pb-3" : "mx-auto w-full max-w-[340px] md:mx-0", layout === "left" && "md:rotate-[-1.5deg]", layout === "right" && "md:rotate-[1.5deg]")}>
+            {layout !== "wide" && <span aria-hidden className="tape -top-3 left-1/2 -translate-x-1/2 rotate-[-3deg]" />}
+            <MediaImg id={photo.id} alt={photo.alt} focus={photo.focus} sizes={layout === "wide" ? "(min-width: 896px) 860px, 92vw" : "(min-width: 768px) 340px, 92vw"} className={cx("w-full object-cover", layout === "wide" ? "aspect-[3/2]" : "aspect-[4/5]")} />
           </figure>
         );
         const text = (
@@ -110,6 +122,20 @@ export async function PageSections({ sections, source = "other" }: { sections: P
           </section>
         );
       })}
+    </div>
+  );
+}
+
+export const ADVENTURES_CATEGORY = "dad-and-eli-adventures";
+
+/** Published Dad & Eli Adventures stories, shown under the gallery once there are any. */
+async function AdventureStories() {
+  const stories = await latestArticles({ take: 3, category: ADVENTURES_CATEGORY });
+  if (!stories.length) return null;
+  return (
+    <div className="mt-10">
+      <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{stories.map((a) => <ArticleCard key={a.id} a={a} />)}</div>
+      <p className="mt-5"><Link href={`/articles?category=${ADVENTURES_CATEGORY}`} className="font-nav text-sm underline decoration-signal decoration-2 underline-offset-4">More Dad &amp; Eli Adventures →</Link></p>
     </div>
   );
 }

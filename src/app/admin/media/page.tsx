@@ -6,16 +6,18 @@ import { SubmitButton, ConfirmButton } from "@/components/ui/client";
 import { updateMediaAction, deleteMediaAction } from "../actions";
 import { MediaUploader } from "@/components/admin/MediaUploader";
 import Link from "next/link";
+import { MEDIA_FOLDERS } from "@/shared/media-url";
 import type { Prisma } from "@/generated/prisma/client";
 
 export const metadata = { title: "Media library" };
 
-export default async function MediaAdmin({ searchParams }: { searchParams: Promise<{ msg?: string; selected?: string; q?: string; filter?: string; page?: string }> }) {
+export default async function MediaAdmin({ searchParams }: { searchParams: Promise<{ msg?: string; selected?: string; q?: string; filter?: string; page?: string; folder?: string }> }) {
   await requirePermissionPage("media.manage");
   const sp = await searchParams;
   const page = Math.max(1, Number(sp.page) || 1);
   // The library lists PUBLIC assets only. Private tracking photos never appear here.
-  const where: Prisma.MediaAssetWhereInput = { visibility: "PUBLIC", ...(sp.filter === "noalt" ? { OR: [{ alt: null }, { alt: "" }] } : {}), ...(sp.q ? { OR: [{ alt: { contains: sp.q, mode: "insensitive" } }, { caption: { contains: sp.q, mode: "insensitive" } }, { folder: { contains: sp.q, mode: "insensitive" } }, { tags: { has: sp.q.toLowerCase() } }] } : {}) };
+  const folder = MEDIA_FOLDERS.find(([f]) => f === sp.folder)?.[0];
+  const where: Prisma.MediaAssetWhereInput = { visibility: "PUBLIC", ...(folder ? { folder } : {}), ...(sp.filter === "noalt" ? { OR: [{ alt: null }, { alt: "" }] } : {}), ...(sp.q ? { OR: [{ alt: { contains: sp.q, mode: "insensitive" } }, { caption: { contains: sp.q, mode: "insensitive" } }, { folder: { contains: sp.q, mode: "insensitive" } }, { tags: { has: sp.q.toLowerCase() } }] } : {}) };
   const [items, total] = await Promise.all([db.mediaAsset.findMany({ where, orderBy: { createdAt: "desc" }, skip: (page - 1) * 48, take: 48 }), db.mediaAsset.count({ where })]);
   const sel = sp.selected ? await db.mediaAsset.findFirst({ where: { id: sp.selected, visibility: "PUBLIC" } }) : null;
   const usage = sel ? await mediaUsage(sel.id) : null;
@@ -26,11 +28,15 @@ export default async function MediaAdmin({ searchParams }: { searchParams: Promi
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div>
           <form className="mb-4 flex flex-wrap gap-2"><label htmlFor="mq" className="sr-only">Search</label><input id="mq" name="q" defaultValue={sp.q} className="input max-w-xs" placeholder="Search alt, caption, folder, tag" /><button className="btn btn-dark">Search</button><Link href="/admin/media?filter=noalt" className="btn btn-ghost">Missing alt text</Link></form>
+          <nav aria-label="Folders" className="mb-4 flex flex-wrap gap-1.5 text-sm">
+            <Link href="/admin/media" aria-current={!folder ? "page" : undefined} className="rounded-full border border-stone-300 px-3 py-1 font-semibold aria-[current=page]:bg-charcoal aria-[current=page]:text-bone">All</Link>
+            {MEDIA_FOLDERS.map(([f, label]) => <Link key={f} href={`/admin/media?folder=${f}`} aria-current={folder === f ? "page" : undefined} className="rounded-full border border-stone-300 px-3 py-1 font-semibold aria-[current=page]:bg-charcoal aria-[current=page]:text-bone">{label}</Link>)}
+          </nav>
           <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4 xl:grid-cols-6">
             {items.map((m) => (
               <li key={m.id}><Link href={`/admin/media?selected=${m.id}`} className={`block border-2 ${sel?.id === m.id ? "border-signal" : "border-transparent"} hover:border-charcoal`} aria-label={`Edit image: ${m.alt || "missing alt text"}`}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={`/media/${m.id}`} alt="" loading="lazy" className="aspect-square w-full object-cover" />{!m.alt && <span className="block bg-signal px-1 text-[0.65rem] font-bold">NO ALT</span>}
+                <img src={`/media/${m.id}?w=320`} alt="" loading="lazy" className="aspect-square w-full object-cover" />{!m.alt && <span className="block bg-signal px-1 text-[0.65rem] font-bold">NO ALT</span>}
               </Link></li>
             ))}
           </ul>

@@ -6,8 +6,20 @@ import readline from "node:readline/promises";
 import { db } from "../src/lib/db";
 import { createFounder, founderExists } from "../src/lib/founder";
 import { seedBaseline } from "../src/lib/seed/baseline";
+import { importPersonalPhotos } from "../src/lib/seed/photos";
 
 async function main() {
+  await ensureFounder();
+  // Cody's own photos (Photos/) → media library, once. Never blocks startup.
+  try {
+    const r = await importPersonalPhotos(db, { log: (m) => console.log(m) });
+    if (r.imported) console.log(`✔ Personal photos are in the media library (${r.imported}).`);
+  } catch (e) {
+    console.error("✖ Photo import failed (the site still starts):", (e as Error).message);
+  }
+}
+
+async function ensureFounder() {
   await seedBaseline(db);
   if (await founderExists()) {
     console.log("A founder account already exists. Nothing to do.");

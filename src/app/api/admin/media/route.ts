@@ -20,7 +20,7 @@ export async function GET(req: Request) {
   const url = new URL(req.url);
   const q = url.searchParams.get("q")?.slice(0, 100);
   const items = await db.mediaAsset.findMany({
-    where: { visibility: "PUBLIC", ...(q ? { OR: [{ alt: { contains: q, mode: "insensitive" } }, { caption: { contains: q, mode: "insensitive" } }, { tags: { has: q.toLowerCase() } }] } : {}) },
+    where: { visibility: "PUBLIC", ...(q ? { OR: [{ alt: { contains: q, mode: "insensitive" } }, { caption: { contains: q, mode: "insensitive" } }, { folder: { equals: q.toLowerCase() } }, { tags: { has: q.toLowerCase() } }] } : {}) },
     orderBy: { createdAt: "desc" }, take: 60, select: { id: true, alt: true, width: true, height: true, kind: true, createdAt: true },
   });
   return NextResponse.json({ items }, { headers: { "cache-control": "no-store" } });

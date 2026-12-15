@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { MediaImg } from "@/components/site/MediaImg";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { getPublicArticle, adjacentArticles, latestArticles, articleCardSelect, PUBLIC_ARTICLE_WHERE } from "@/lib/public/content";
@@ -90,7 +91,7 @@ export default async function ArticlePage({ params }: Props) {
       {a.featuredImage && (
         <figure className="mx-auto -mt-2 max-w-4xl px-4 sm:px-6">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={`/media/${a.featuredImage.id}`} alt={a.featuredImage.alt ?? ""} width={a.featuredImage.width ?? undefined} height={a.featuredImage.height ?? undefined} className="w-full border-2 border-charcoal" />
+          <MediaImg id={a.featuredImage.id} alt={a.featuredImage.alt ?? ""} width={a.featuredImage.width} height={a.featuredImage.height} priority sizes="(min-width: 896px) 860px, 100vw" className="h-auto w-full border-2 border-charcoal" />
           {a.featuredImage.caption && <figcaption className="mt-2 text-sm text-stone-700">{a.featuredImage.caption}</figcaption>}
         </figure>
       )}

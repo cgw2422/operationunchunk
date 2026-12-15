@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { MediaImg } from "@/components/site/MediaImg";
 import type { Metadata } from "next";
 import { getPublicOperation, getPublishedDays, resolveRange, weightSeries, monthlySummary, type RangeKey } from "@/lib/public/progress";
 import { MissionGlance } from "@/components/site/MissionGlance";
@@ -93,7 +94,7 @@ export default async function ProgressPage({ searchParams }: { searchParams: Pro
                 <ul className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{photos.map((ph) => { const d = photoDay.get(ph.id); return (
                   <li key={ph.id}><figure className="polaroid">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={`/media/${ph.id}`} alt={ph.alt || (d ? `Progress photo, day ${d.dayNumber}` : "Progress photo")} loading="lazy" decoding="async" className="aspect-[3/4] w-full object-cover" />
+                    <MediaImg id={ph.id} alt={ph.alt || (d ? `Progress photo, day ${d.dayNumber}` : "Progress photo")} sizes="(min-width: 1024px) 240px, 45vw" max={1080} className="aspect-[3/4] w-full object-cover" />
                     {d && <figcaption className="font-nav mt-1.5 text-center text-sm">Day {d.dayNumber} · {formatShortDate(d.date)}</figcaption>}
                   </figure></li>); })}</ul>
               </section>

@@ -9,7 +9,7 @@ import { audit } from "@/lib/audit";
 import { slugify } from "@/lib/slug";
 import { sanitizeRich } from "@/lib/sanitize";
 import { deleteMedia, mediaUsage } from "@/lib/media";
-import { saveSetting, getSettings, NAVIGABLE_ROUTES, PAGE_HEADER_ROUTES, DEFAULT_SETTINGS, type SiteSettings } from "@/lib/settings";
+import { saveSetting, getSettings, NAVIGABLE_ROUTES, PAGE_HEADER_ROUTES, PHOTO_SLOTS, GALLERY_SLOTS, DEFAULT_SETTINGS, type SiteSettings } from "@/lib/settings";
 import { saveBeehiivSettings, testBeehiiv } from "@/lib/integrations/beehiiv";
 import { retryPendingSignups } from "@/lib/newsletter/signup";
 import { createUserWithRoles } from "@/lib/founder";
@@ -66,9 +66,15 @@ const sectionSchema = z.object({
   imageAlt: z.string().max(300).optional(),
   imageFocus: z.string().max(20).optional(),
   imageLayout: z.enum(["wide", "left", "right"]).optional(),
-  /** Uses the founder or family photo from Settings → Photos when the section has no photo of its own. */
-  photoSlot: z.enum(["founder", "family"]).optional(),
-  kind: z.enum(["text", "timeline", "newsletter"]).optional(),
+  /** Uses a named photo from Settings → Photos when the section has no photo of its own. */
+  photoSlot: z.enum(PHOTO_SLOTS).optional(),
+  /** Gallery sections show a gallery from Settings → Photos. */
+  gallerySlot: z.enum(GALLERY_SLOTS).optional(),
+  kind: z.enum(["text", "timeline", "newsletter", "gallery"]).optional(),
+  /** Hidden sections stay in the editor but aren't shown on the site. */
+  hidden: z.boolean().optional(),
+  /** Writing ideas shown only in the editor. */
+  prompt: z.string().max(1000).optional(),
 });
 export async function savePageAction(key: string, data: { title: string; subtitle: string; seoTitle: string; metaDescription: string; sections: unknown; needsLegalReview: boolean }) {
   const u = await assertPermission("settings.manage");
@@ -190,6 +196,13 @@ export async function saveSettingsAction(group: string, value: unknown): Promise
         headers[path] = { imageId: typeof v.imageId === "string" && v.imageId ? v.imageId : null, focus: cleanFocus(v.focus) };
       }
       merged.pageHeaders = headers;
+      const photo = z.object({ imageId: z.string().min(1).max(40), alt: z.string().trim().max(300).default(""), caption: z.string().trim().max(200).optional(), focus: z.string().optional() });
+      for (const g of ["familyGallery", "adventuresGallery"] as const) {
+        const r = z.array(photo).max(24).safeParse((value as Record<string, unknown> | null)?.[g] ?? []);
+        if (!r.success) return { ok: false, error: "A gallery photo is missing or invalid." };
+        if (r.data.some((p) => !p.alt)) return { ok: false, error: "Every gallery photo needs a description (alt text)." };
+        merged[g] = r.data.map((p) => ({ imageId: p.imageId, alt: p.alt, ...(p.caption ? { caption: p.caption } : {}), focus: cleanFocus(p.focus) }));
+      }
     }
     for (const [k, v] of Object.entries(merged)) if (/Focus$/.test(k)) merged[k] = cleanFocus(v);
     for (const id of imageIdsIn(merged)) {

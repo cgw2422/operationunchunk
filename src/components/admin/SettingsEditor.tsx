@@ -4,12 +4,13 @@ import { saveSettingsAction } from "@/app/admin/actions";
 import { ImageField } from "./MediaPicker";
 import { FocalImageField, HERO_CROPS, CARD_CROPS, PORTRAIT_CROPS, type Crop } from "./FocalImageField";
 import { Alert, cx } from "@/components/ui";
-import type { SiteSettings, MenuItem } from "@/lib/settings";
+import type { SiteSettings, MenuItem, GalleryPhoto } from "@/lib/settings";
 
 type F =
   | { k: string; label: string; type?: "text" | "textarea" | "bool" | "url" | "image"; hint?: string; rows?: number }
   | { k: string; label: string; type: "focalImage"; focusKey: string; crops?: Crop[]; hint?: string }
-  | { k: string; label: string; type: "heading" };
+  | { k: string; label: string; type: "heading" }
+  | { k: string; label: string; type: "gallery"; hint?: string };
 
 const GROUPS: { key: keyof SiteSettings; label: string; intro?: string; fields: F[] }[] = [
   { key: "homepage", label: "Homepage", intro: "Every piece of text on the homepage. Blank lines in the introduction start a new paragraph.", fields: [
@@ -19,8 +20,8 @@ const GROUPS: { key: keyof SiteSettings; label: string; intro?: string; fields: 
     { k: "intro", label: "Introduction", type: "textarea", rows: 9, hint: "The last paragraph is shown in bold italics." },
     { k: "joinCta", label: "Main button (jumps to the newsletter signup)" }, { k: "exploreCta", label: "Second button (goes to My Journey)" },
     { k: "ctaSupport", label: "Small line under the buttons" },
-    { k: "heroImageId", label: "Hero photo — desktop", type: "focalImage", focusKey: "heroImageFocus", crops: HERO_CROPS, hint: "Landscape, ideally 2400×1200 or larger. The landscape artwork is shown until you add one." },
-    { k: "heroImageMobileId", label: "Hero photo — phone (optional)", type: "focalImage", focusKey: "heroImageMobileFocus", crops: [{ label: "Phone", aspect: "4 / 5" }], hint: "Portrait, ideally 1200×1500. If empty, the desktop photo is cropped for phones." },
+    { k: "heroImageId", label: "Hero photo — desktop", type: "focalImage", focusKey: "heroImageFocus", crops: HERO_CROPS, hint: "Landscape. On desktop it fills the right side of the hero (people on the right, text on the left); on phones it sits above the headline, uncropped. The landscape artwork is shown until you add one." },
+    { k: "heroImageMobileId", label: "Hero photo — phone (optional)", type: "focalImage", focusKey: "heroImageMobileFocus", crops: [{ label: "Phone", aspect: "4 / 3" }], hint: "Only if phones need a different photo or crop. If empty, the desktop photo is shown above the headline on phones." },
     { k: "heroImageAlt", label: "Hero photo description (alt text: who and what is in the photo)" },
     { k: "_h2", label: "Mission at a Glance", type: "heading" },
     { k: "glanceEmpty", label: "Message before your first progress update", type: "textarea" },
@@ -28,7 +29,7 @@ const GROUPS: { key: keyof SiteSettings; label: string; intro?: string; fields: 
     { k: "pillars.0.title", label: "Pillar 1 title" }, { k: "pillars.0.text", label: "Pillar 1 text" }, { k: "pillars.1.title", label: "Pillar 2 title" }, { k: "pillars.1.text", label: "Pillar 2 text" }, { k: "pillars.2.title", label: "Pillar 3 title" }, { k: "pillars.2.text", label: "Pillar 3 text" },
     { k: "_h4", label: "The Why Behind the Weight", type: "heading" },
     { k: "whyTitle", label: "Title" }, { k: "whyText", label: "Text", type: "textarea" },
-    { k: "whyImageId", label: "Photo (optional)", type: "focalImage", focusKey: "whyImageFocus", crops: CARD_CROPS, hint: "Landscape. The cross-on-the-mountain artwork is shown until you add one." },
+    { k: "whyImageId", label: "Photo (optional)", type: "focalImage", focusKey: "whyImageFocus", crops: PORTRAIT_CROPS, hint: "Shown as a framed print beside the text (portrait or landscape both work). The cross-on-the-mountain artwork is shown until you add one." },
     { k: "whyImageAlt", label: "Photo description (alt text)" },
     { k: "_h5", label: "Latest sections", type: "heading" },
     { k: "logTitle", label: "Mission log title" }, { k: "logEmpty", label: "Mission log message before the first log", type: "textarea" },
@@ -40,14 +41,33 @@ const GROUPS: { key: keyof SiteSettings; label: string; intro?: string; fields: 
     { k: "sections.mission", label: "Mission at a Glance", type: "bool" }, { k: "sections.pillars", label: "Pillars", type: "bool" }, { k: "sections.why", label: "The Why", type: "bool" },
     { k: "sections.latestLog", label: "Latest mission log", type: "bool" }, { k: "sections.videos", label: "Videos", type: "bool" }, { k: "sections.articles", label: "Latest articles", type: "bool" }, { k: "sections.newsletter", label: "Newsletter signup", type: "bool" },
   ] },
-  { key: "photos", label: "Photos", intro: "Your own photos. Any empty slot uses the branded landscape artwork — never stock or generated photos of people.", fields: [
-    { k: "founderImageId", label: "Founder photo (you)", type: "focalImage", focusKey: "founderImageFocus", crops: PORTRAIT_CROPS, hint: "Shown on My Journey and the newsletter page. Portrait works best." },
-    { k: "founderImageAlt", label: "Founder photo description (alt text)" },
-    { k: "familyImageId", label: "Family photo", type: "focalImage", focusKey: "familyImageFocus", crops: CARD_CROPS, hint: "Shown in the family sections of My Journey and My Why." },
+  { key: "photos", label: "Photos", intro: "Your own photos, by where they appear. Empty slots simply don't show on the site (or the branded landscape artwork is used) — never stock or generated photos of people. The homepage hero and Why photos are in the Homepage tab.", fields: [
+    { k: "_p1", label: "You", type: "heading" },
+    { k: "founderImageId", label: "Founder portrait (you, on your own)", type: "focalImage", focusKey: "founderImageFocus", crops: PORTRAIT_CROPS, hint: "Used on the newsletter page's personal note and any section set to the founder portrait. Portrait works best." },
+    { k: "founderImageAlt", label: "Founder portrait description (alt text)" },
+    { k: "_p2", label: "My Journey", type: "heading" },
+    { k: "journeyImageId", label: "My Journey photo", type: "focalImage", focusKey: "journeyImageFocus", crops: PORTRAIT_CROPS, hint: "Shown beside the introduction on My Journey. Portrait photos keep their shape." },
+    { k: "journeyImageAlt", label: "My Journey photo description (alt text)" },
+    { k: "familyGallery", label: "Family gallery — “The People Behind My Why”", type: "gallery", hint: "A small album on My Journey. Visitors can click a photo to enlarge it." },
+    { k: "adventuresGallery", label: "Dad & Eli Adventures gallery", type: "gallery", hint: "Father-son photos on My Journey. Add more as you go." },
+    { k: "humorImageId", label: "Behind-the-scenes / humor photo", type: "focalImage", focusKey: "humorImageFocus", crops: CARD_CROPS, hint: "“We Don't Take Ourselves Too Seriously” on My Journey." },
+    { k: "humorImageAlt", label: "Humor photo description (alt text)" },
+    { k: "_p3", label: "My Why", type: "heading" },
+    { k: "familyImageId", label: "My Why family photo", type: "focalImage", focusKey: "familyImageFocus", crops: PORTRAIT_CROPS, hint: "The main family photo at the top of My Why." },
     { k: "familyImageAlt", label: "Family photo description (alt text)" },
-    { k: "defaultArticleImageId", label: "Default article image", type: "focalImage", focusKey: "defaultArticleImageFocus", crops: CARD_CROPS, hint: "Used on article cards when an article has no featured image." },
+    { k: "marriageImageId", label: "Marriage and Family photo", type: "focalImage", focusKey: "marriageImageFocus", crops: PORTRAIT_CROPS, hint: "Shown in the Marriage and Family section of My Why." },
+    { k: "marriageImageAlt", label: "Marriage and Family photo description (alt text)" },
+    { k: "growingFamilyImageId", label: "Growing Family photo", type: "focalImage", focusKey: "growingFamilyImageFocus", crops: PORTRAIT_CROPS, hint: "Shown in the optional “Our Growing Family” section. Swap it any time, or hide the section in Pages → My Why." },
+    { k: "growingFamilyImageAlt", label: "Growing Family photo description (alt text)" },
+    { k: "_p4", label: "Newsletter and Daily Logs", type: "heading" },
+    { k: "newsletterLifestyleImageId", label: "Newsletter page lifestyle photo", type: "focalImage", focusKey: "newsletterLifestyleImageFocus", crops: CARD_CROPS, hint: "Supporting photo beside “Real life, every day” on The Daily Unchunk page (text is in the Newsletter tab)." },
+    { k: "newsletterLifestyleImageAlt", label: "Lifestyle photo description (alt text)" },
+    { k: "dailyLogsImageId", label: "Daily Mission Logs page photo (optional)", type: "focalImage", focusKey: "dailyLogsImageFocus", crops: CARD_CROPS, hint: "A supporting photo at the top of the Daily Mission Logs page. It is never added to individual logs — each log keeps its own photos." },
+    { k: "dailyLogsImageAlt", label: "Daily Logs photo description (alt text)" },
     { k: "newsletterArtworkId", label: "Newsletter artwork (optional)", type: "image", hint: "The official Daily Unchunk artwork is used when empty. 1200×630 works best." },
     { k: "newsletterArtworkAlt", label: "Newsletter artwork description (alt text)" },
+    { k: "_p5", label: "Articles", type: "heading" },
+    { k: "defaultArticleImageId", label: "Default article image", type: "focalImage", focusKey: "defaultArticleImageFocus", crops: CARD_CROPS, hint: "Used on article cards when an article has no featured image. Each article can still have its own." },
   ] },
   { key: "brand", label: "Branding", fields: [{ k: "logoMediaId", label: "Logo override (optional — the approved Operation Unchunk logo is used by default)", type: "image" }, { k: "logoAlt", label: "Logo alt text" }, { k: "slogan", label: "Slogan" }, { k: "statement", label: "Brand statement" }] },
   { key: "scripture", label: "Foundational scripture", fields: [{ k: "reference", label: "Reference" }, { k: "text", label: "Text (KJV)", type: "textarea" }] },
@@ -97,6 +117,7 @@ export function SettingsEditor({ settings, routes, pageHeaderRoutes }: { setting
               const upd = (k: string) => (nv: unknown) => setS((x) => ({ ...x, [group.key]: set(x[group.key], k, nv) }));
               if (f.type === "heading") return <h3 key={f.k} className="border-b-2 border-charcoal pb-1 pt-4 font-heading text-lg font-extrabold">{f.label}</h3>;
               if (f.type === "bool") return <label key={f.k} className="flex items-center gap-2 text-sm"><input type="checkbox" checked={!!v} onChange={(e) => upd(f.k)(e.target.checked)} /> {f.label}</label>;
+              if (f.type === "gallery") return <GalleryEditor key={f.k} label={f.label} hint={f.hint} items={(v as GalleryPhoto[]) ?? []} onChange={upd(f.k)} />;
               if (f.type === "focalImage") return <FocalImageField key={f.k} label={f.label} hint={f.hint} value={(v as string) ?? null} onChange={upd(f.k)} focus={get(s[group.key], f.focusKey) as string} onFocus={upd(f.focusKey)} crops={f.crops} />;
               if (f.type === "image") return <div key={f.k}><ImageField label={f.label} value={(v as string) ?? null} onChange={upd(f.k)} />{f.hint && <p className="hint">{f.hint}</p>}</div>;
               return (
@@ -116,7 +137,7 @@ export function SettingsEditor({ settings, routes, pageHeaderRoutes }: { setting
                   const put = (patch: Partial<typeof cur>) => setS((x) => ({ ...x, photos: { ...x.photos, pageHeaders: { ...x.photos.pageHeaders, [path]: { ...cur, ...patch } } } }));
                   return <FocalImageField key={path} label={`${name} (${path})`} value={cur.imageId} onChange={(imageId) => put({ imageId })} focus={cur.focus} onFocus={(focus) => put({ focus })} crops={[{ label: "Desktop", aspect: "16 / 5" }, { label: "Phone", aspect: "4 / 3" }]} />;
                 })}
-                <p className="hint">Photos for My Journey and My Why sections are set on each section in <a className="underline" href="/admin/pages">Pages</a>. Progress photos are chosen when you complete a day in your tracking app.</p>
+                <p className="hint">A section in <a className="underline" href="/admin/pages">Pages</a> can also use its own photo instead of one of these. Progress photos are never chosen here: you pick them when you complete a day in your tracking app, and they appear only after you approve that day.</p>
               </>
             )}
             <button type="button" className="btn btn-primary" disabled={pending} onClick={() => save(group.key)}>{pending ? "Saving…" : `Save ${group.label.toLowerCase()}`}</button>
@@ -174,5 +195,42 @@ function MenuEditor({ menu, routes, onChange, onSave, pending }: { menu: SiteSet
         <button type="button" className="btn btn-primary" disabled={pending} onClick={onSave}>{pending ? "Saving…" : "Save menu"}</button>
       </div>
     </>
+  );
+}
+
+/** Add, remove, reorder and caption the photos of a gallery. Each photo needs alt text. */
+function GalleryEditor({ label, hint, items, onChange }: { label: string; hint?: string; items: GalleryPhoto[]; onChange: (v: GalleryPhoto[]) => void }) {
+  const [adding, setAdding] = useState(false);
+  const patch = (i: number, p: Partial<GalleryPhoto>) => onChange(items.map((it, j) => (j === i ? { ...it, ...p } : it)));
+  const move = (i: number, d: number) => { const c = [...items]; const [m] = c.splice(i, 1); c.splice(i + d, 0, m); onChange(c); };
+  return (
+    <fieldset className="rounded border border-stone-300 p-3">
+      <legend className="label px-1">{label}</legend>
+      {hint && <p className="hint mb-2">{hint}</p>}
+      {items.length === 0 && <p className="text-sm text-stone-700">No photos yet — the section stays hidden on the site until you add one.</p>}
+      <ol className="space-y-3">
+        {items.map((it, i) => (
+          <li key={it.imageId + i} className="grid gap-3 rounded bg-bone-200/60 p-2 sm:grid-cols-[minmax(0,260px)_1fr]">
+            <FocalImageField label={`Photo ${i + 1}`} value={it.imageId} onChange={(id) => (id ? patch(i, { imageId: id }) : onChange(items.filter((_, j) => j !== i)))} focus={it.focus} onFocus={(focus) => patch(i, { focus })} crops={[{ label: "Gallery", aspect: "4 / 5" }]} />
+            <div className="space-y-2">
+              <div className="field"><label className="label" htmlFor={`g-${label}-${i}-a`}>Description (alt text, required)</label><input id={`g-${label}-${i}-a`} value={it.alt} onChange={(e) => patch(i, { alt: e.target.value })} className="input" /></div>
+              <div className="field"><label className="label" htmlFor={`g-${label}-${i}-c`}>Caption (optional)</label><input id={`g-${label}-${i}-c`} value={it.caption ?? ""} maxLength={200} onChange={(e) => patch(i, { caption: e.target.value })} className="input" /></div>
+              <div className="flex gap-1">
+                <button type="button" className="btn btn-ghost btn-sm" disabled={i === 0} onClick={() => move(i, -1)} aria-label={`Move photo ${i + 1} earlier`}>↑</button>
+                <button type="button" className="btn btn-ghost btn-sm" disabled={i === items.length - 1} onClick={() => move(i, 1)} aria-label={`Move photo ${i + 1} later`}>↓</button>
+                <button type="button" className="btn btn-ghost btn-sm text-danger" onClick={() => onChange(items.filter((_, j) => j !== i))}>Remove from gallery</button>
+              </div>
+            </div>
+          </li>
+        ))}
+      </ol>
+      <div className="mt-3">
+        {adding ? (
+          <ImageField label="Add a photo" value={null} onChange={(id) => { if (id) onChange([...items, { imageId: id, alt: "", focus: "50% 35%" }]); setAdding(false); }} />
+        ) : (
+          <button type="button" className="btn btn-outline btn-sm" disabled={items.length >= 24} onClick={() => setAdding(true)}>+ Add photo</button>
+        )}
+      </div>
+    </fieldset>
   );
 }

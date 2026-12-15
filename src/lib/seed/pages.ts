@@ -2,6 +2,9 @@
 // Admin → Pages. Empty sections are hidden on the public site. Only copy supplied in the
 // project brief is pre-filled. Legal pages are drafts flagged for professional review.
 
+const MARRIAGE_PROMPT =
+  "Write in your own words — for example: being a healthier husband; being present for your wife and children; making memories together; leading your family by example; honoring God through how you live; becoming more intentional with your health.";
+
 const s = (id: string, heading: string, body = "", extra: Record<string, unknown> = {}) => ({ id, heading, body, ...extra });
 
 export const DEFAULT_PAGES = [
@@ -10,12 +13,15 @@ export const DEFAULT_PAGES = [
     title: "My Journey",
     subtitle: "One dad. One mission. A whole lot of chunk.",
     sections: [
-      s("intro", "Why I'm documenting this from day one", "<p>I'm not starting this journey because I have it all figured out. I'm starting because I know I need to change.</p><p>Through faith, discipline, grace, and a healthy dose of humor, I'm documenting the real journey — the victories, struggles, setbacks, and everything in between. My hope is that sharing my journey encourages others to start their own.</p>", { photoSlot: "founder", imageLayout: "right" }),
+      s("intro", "Why I'm documenting this from day one", "<p>I'm not starting this journey because I have it all figured out. I'm starting because I know I need to change.</p><p>Through faith, discipline, grace, and a healthy dose of humor, I'm documenting the real journey — the victories, struggles, setbacks, and everything in between. My hope is that sharing my journey encourages others to start their own.</p>", { photoSlot: "journey", imageLayout: "right" }),
       s("who", "Who I am"),
       s("background", "My background"),
       s("struggles", "My history with weight loss"),
       s("decision", "Why this time needs to be different"),
-      s("family", "My family", "", { photoSlot: "family", imageLayout: "wide" }),
+      s("family", "My family"),
+      s("people", "The People Behind My Why", "", { kind: "gallery", gallerySlot: "family" }),
+      s("adventures", "Dad & Eli Adventures", "<p>Operation Unchunk isn't only about losing weight. It's about living life, making memories with Eli, and getting more active together, one adventure at a time.</p>", { kind: "gallery", gallerySlot: "adventures" }),
+      s("humor", "We Don't Take Ourselves Too Seriously", "<p>Faith, family and health are serious business, but this journey comes with plenty of laughs too. Expect behind-the-scenes moments and the occasional father-son shenanigans along the way.</p>", { photoSlot: "humor", imageLayout: "left" }),
       s("faith", "My Christian faith"),
       s("starting-point", "My starting point"),
       s("goals", "My goals"),
@@ -31,11 +37,12 @@ export const DEFAULT_PAGES = [
     title: "My Why",
     subtitle: "The Why Behind the Weight",
     sections: [
-      s("mission", "More than a number on the scale", "<p>Operation Unchunk is about more than losing weight. It's about reclaiming life and becoming a better steward of what God has given me.</p><p>As a husband, father, and follower of Jesus Christ, I want to become healthier, more active, and more present for the people who matter most.</p>", { scriptureRef: "1 Corinthians 10:31", scriptureText: "Whether therefore ye eat, or drink, or whatsoever ye do, do all to the glory of God.", photoSlot: "founder", imageLayout: "right" }),
+      s("mission", "More than a number on the scale", "<p>Operation Unchunk is about more than losing weight. It's about reclaiming life and becoming a better steward of what God has given me.</p><p>As a husband, father, and follower of Jesus Christ, I want to become healthier, more active, and more present for the people who matter most.</p>", { scriptureRef: "1 Corinthians 10:31", scriptureText: "Whether therefore ye eat, or drink, or whatsoever ye do, do all to the glory of God.", photoSlot: "family", imageLayout: "right" }),
       s("jesus", "My relationship with Jesus Christ", "", { scriptureRef: "Proverbs 3:5-6", scriptureText: "Trust in the LORD with all thine heart; and lean not unto thine own understanding. In all thy ways acknowledge him, and he shall direct thy paths." }),
       s("stewardship", "Biblical stewardship", "", { scriptureRef: "1 Corinthians 6:19-20", scriptureText: "What? know ye not that your body is the temple of the Holy Ghost which is in you, which ye have of God, and ye are not your own? For ye are bought with a price: therefore glorify God in your body, and in your spirit, which are God's." }),
-      s("husband-father", "Being a more present husband and father", "", { scriptureRef: "Joshua 24:15", scriptureText: "…but as for me and my house, we will serve the LORD." }),
-      s("memories", "Making memories with my children", "", { scriptureRef: "Psalm 127:3", scriptureText: "Lo, children are an heritage of the LORD: and the fruit of the womb is his reward.", photoSlot: "family", imageLayout: "left" }),
+      s("husband-father", "Marriage and Family", "", { scriptureRef: "Joshua 24:15", scriptureText: "…but as for me and my house, we will serve the LORD.", photoSlot: "marriage", imageLayout: "left", prompt: MARRIAGE_PROMPT }),
+      s("growing-family", "Our Growing Family", "<p>Our family is growing, and that's one more reason I want to be healthy, strong and present for the years ahead.</p>", { photoSlot: "growingFamily", imageLayout: "right", prompt: "Update this section (and its photo in Settings → Photos) whenever your family's news changes, or tick “Hide this section” to take it off the site." }),
+      s("memories", "Making memories with my children", "", { scriptureRef: "Psalm 127:3", scriptureText: "Lo, children are an heritage of the LORD: and the fruit of the womb is his reward." }),
       s("health", "Improving my health and becoming more active", "", { scriptureRef: "3 John 1:2", scriptureText: "Beloved, I wish above all things that thou mayest prosper and be in health, even as thy soul prospereth." }),
       s("discipline", "Discipline", "", { scriptureRef: "Galatians 6:9", scriptureText: "And let us not be weary in well doing: for in due season we shall reap, if we faint not." }),
       s("gratitude", "Gratitude", "", { scriptureRef: "Psalm 118:24", scriptureText: "This is the day which the LORD hath made; we will rejoice and be glad in it." }),
@@ -89,18 +96,28 @@ export const DEFAULT_PAGES = [
 ].map((p) => ({ subtitle: null, needsLegalReview: false, metaDescription: null, ...p }));
 
 /** Bump when the my-journey / my-why templates gain sections, so existing pages are synced once. */
-export const PAGE_TEMPLATE_VERSION = 3;
+export const PAGE_TEMPLATE_VERSION = 4;
 
 /** Default headings from earlier versions, renamed when the section is still empty. */
 export const RENAMED_HEADINGS: Record<string, Record<string, [string, string]>> = {
   "my-journey": { struggles: ["My struggles with weight", "My history with weight loss"], decision: ["Why I decided to change", "Why this time needs to be different"] },
+  "my-why": { "husband-father": ["Being a more present husband and father", "Marriage and Family"] },
+};
+
+/**
+ * Photo-slot changes from earlier templates: applied only while a section still uses the old slot
+ * and has no photo of its own (so a choice made in the editor is never overridden).
+ */
+export const SLOT_CHANGES: Record<string, Record<string, [string, string | null]>> = {
+  "my-journey": { intro: ["founder", "journey"], family: ["family", null] },
+  "my-why": { mission: ["founder", "family"], memories: ["family", null] },
 };
 
 /** Pages whose new template sections are added to existing copies (nothing written is ever changed). */
 const SYNCED_PAGES = ["my-journey", "my-why", "privacy"];
 
 type Sec = { id: string; heading: string; body?: string; [k: string]: unknown };
-const STRUCTURAL = ["kind", "photoSlot", "imageLayout"] as const;
+const STRUCTURAL = ["kind", "photoSlot", "gallerySlot", "imageLayout", "prompt"] as const;
 
 /**
  * Brings an existing page's sections up to date with the template without touching anything written:
@@ -118,8 +135,13 @@ export function syncPageSections(key: string, existing: Sec[]): Sec[] | null {
     const t = (tpl.sections as Sec[]).find((x) => x.id === sec.id);
     if (!t) continue;
     for (const k of STRUCTURAL) if (t[k] !== undefined && sec[k] === undefined) { sec[k] = t[k]; changed = true; }
+    const sc = SLOT_CHANGES[key]?.[sec.id];
+    if (sc && sec.photoSlot === sc[0] && !sec.imageId) {
+      if (sc[1]) sec.photoSlot = sc[1]; else delete sec.photoSlot;
+      changed = true;
+    }
     const r = renames[sec.id];
-    const empty = !String(sec.body ?? "").replace(/<[^>]+>/g, "").trim();
+    const empty = !String(sec.body ?? "").replace(/<[^>]+>/g, "").trim() && !String(sec.commentary ?? "").replace(/<[^>]+>/g, "").trim();
     if (r && empty && sec.heading === r[0]) { sec.heading = r[1]; changed = true; }
   }
   (tpl.sections as Sec[]).forEach((t, i) => {

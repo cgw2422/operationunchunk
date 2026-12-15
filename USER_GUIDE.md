@@ -116,7 +116,19 @@ Issue numbers (#001, #002…) are separate from operation day numbers.
 
 * **Site settings.** Hero text, navigation (it can link only to pages that exist), social links, progress display (show or hide weights and the goal) and SEO defaults.
   * **Homepage.** Every piece of homepage text is editable: hero introduction, button labels, the line under the buttons, section titles and every empty-state message. The desktop hero photo, the optional phone hero photo and the "Why Behind the Weight" photo live here too, each with a focal point.
-  * **Photos.** Founder photo, family photo, default article image (used when an article has no image), newsletter artwork, and an optional header background for each public page. Until you upload photos, the site shows branded landscape artwork; it never uses stock or generated photos of people.
+  * **Photos.** Grouped by where each photo appears:
+    * *You:* the founder portrait (empty until you add a solo photo; nothing shows until then).
+    * *My Journey:* the church photo, "The People Behind My Why" gallery, the Dad & Eli Adventures gallery and the "We Don't Take Ourselves Too Seriously" photo.
+    * *My Why:* the family photo, Marriage and Family photo and Our Growing Family photo.
+    * *Newsletter and Daily Logs:* the "real life" photo on the newsletter page, the optional Daily Logs photo and the newsletter artwork.
+    * *Articles:* the default article image. Also an optional header background for each page.
+
+    Every photo has a description (alt text) for screen readers and search engines, and a focal point. **Change** swaps a photo everywhere it is used; **Remove** empties the slot, and an empty slot simply disappears from the site.
+  * **Galleries.** Add photos with **+ Add photo**, reorder with the arrows, give each one a description and an optional caption, or **Remove from gallery**. Visitors can click a photo to see it larger.
+  * **Our Growing Family.** This is an ordinary editable section on My Why. After your daughter is born, change the heading, text and photo in Content → Pages → My Why, or tick **Hide this section on the site**. Nothing about the pregnancy is built into the site itself.
+  * **Page sections.** In Content → Pages, each section can use a photo from Settings → Photos, show a gallery, or be hidden. The grey "Ideas for this section" box is only visible to you.
+  * **Media library.** Admin → Media has folders (Founder, Family, Father & son, Homepage, Faith, Lifestyle, Newsletter, Progress). Your original photos were imported from the `Photos` folder with location data removed. Uploading again never overwrites them.
+  * **Dad & Eli Adventures.** Articles in this category appear under the adventures gallery on My Journey.
   * **Focal points.** After choosing a photo, click the part that must stay in view (or use the arrow keys). The previews show how the photo is cropped on desktop and on a phone.
   * **Menu.** Reorder the main menu, rename items and choose which pages go in each dropdown. Links can only point to pages that exist. The footer uses the same menu.
   * **Progress photos.** Photos from a published day show on the Progress page only when *Public progress → show photos* is on.

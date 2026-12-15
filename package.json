@@ -17,6 +17,7 @@
     "db:seed": "tsx prisma/seed.ts",
     "db:seed:dev": "tsx prisma/seed-dev.ts",
     "setup:founder": "tsx scripts/setup-founder.ts",
+    "photos:import": "tsx scripts/import-photos.ts",
     "jobs:run": "tsx scripts/run-jobs.ts",
     "account:reset-password": "tsx scripts/reset-password.ts",
     "brand:build": "tsx scripts/build-brand-assets.ts",

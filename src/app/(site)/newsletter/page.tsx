@@ -5,7 +5,7 @@ import { getSettings } from "@/lib/settings";
 import { Container } from "@/components/site/PageParts";
 import { NewsletterForm } from "@/components/site/NewsletterForm";
 import { BrandImage } from "@/components/brand/BrandImage";
-import { DEFAULT_OG_IMAGE } from "@/shared/brand";
+import { MediaImg } from "@/components/site/MediaImg";
 import { formatLongDate, fromDbDate } from "@/shared/dates";
 
 export const metadata: Metadata = {
@@ -29,7 +29,7 @@ export default async function NewsletterPage() {
   });
   const [featured, ...past] = issues;
   const benefits = n.benefits.split("\n").map((b) => b.trim()).filter(Boolean);
-  const artwork = ph.newsletterArtworkId ? `/media/${ph.newsletterArtworkId}` : DEFAULT_OG_IMAGE;
+  const artwork = ph.newsletterArtworkId ? `/media/${ph.newsletterArtworkId}?w=1440` : "/brand/og-default.webp";
   const form = (source: string) => <NewsletterForm source={source} dark consentText={n.consentText} buttonLabel={`${n.buttonLabel} →`} />;
 
   return (
@@ -70,8 +70,7 @@ export default async function NewsletterPage() {
           <div className="mx-auto w-[180px] sm:mx-0">
             {ph.founderImageId ? (
               <figure className="polaroid rotate-[-2deg]">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={`/media/${ph.founderImageId}`} alt={ph.founderImageAlt || "Cody"} style={{ objectPosition: ph.founderImageFocus }} className="aspect-[4/5] w-full object-cover" loading="lazy" />
+                <MediaImg id={ph.founderImageId} alt={ph.founderImageAlt || "Cody"} focus={ph.founderImageFocus} sizes="180px" max={640} className="aspect-[4/5] w-full object-cover" />
               </figure>
             ) : (
               <BrandImage asset="circle" height={176} alt="" className="mx-auto" />
@@ -99,13 +98,30 @@ export default async function NewsletterPage() {
         </section>
       </Container>
 
+      {/* REAL LIFE — supporting lifestyle photo */}
+      {ph.newsletterLifestyleImageId && (
+        <Container className="mt-14 sm:mt-20">
+          <section aria-labelledby="life-title" className="paper grid items-center gap-8 rounded-xl border border-stone-200 p-6 shadow-[0_8px_22px_-14px_rgba(32,35,30,.55)] sm:p-8 md:grid-cols-[1.15fr_1fr] md:gap-12">
+            <figure className="polaroid relative mx-auto w-full max-w-[560px] rotate-[-1.2deg] !pb-3">
+              <span aria-hidden className="tape -top-3 left-8 rotate-[-4deg]" />
+              <MediaImg id={ph.newsletterLifestyleImageId} alt={ph.newsletterLifestyleImageAlt} focus={ph.newsletterLifestyleImageFocus} sizes="(min-width: 1024px) 560px, 90vw" className="aspect-[4/3] w-full object-cover" />
+            </figure>
+            <div>
+              <h2 id="life-title" className="font-display text-4xl sm:text-5xl"><span className="swoosh inline-block pb-[0.2em] [background-size:100%_0.18em]">{n.lifestyleTitle}</span></h2>
+              <div className="mt-4 space-y-3 text-[1.05rem] leading-relaxed text-charcoal/90">{paragraphs(n.lifestyleText).map((p, i) => <p key={i}>{p}</p>)}</div>
+              <Link href="#join" className="btn btn-primary mt-6 rounded-md">{n.buttonLabel}</Link>
+            </div>
+          </section>
+        </Container>
+      )}
+
       {/* FEATURED ISSUE — only once a real issue has been sent */}
       {featured && (
         <section aria-labelledby="feat-title" className="bg-bone-200">
           <div className="mx-auto grid max-w-[1240px] items-center gap-6 px-4 py-12 sm:px-6 md:grid-cols-[1.1fr_1fr]">
             <Link href={`/newsletter/issues/${featured.issueNumber}`} className="block overflow-hidden rounded-lg border-2 border-charcoal" tabIndex={-1} aria-hidden>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={featured.coverImageId ? `/media/${featured.coverImageId}` : artwork} alt="" loading="lazy" className="aspect-[1200/630] w-full object-cover" />
+              <img src={featured.coverImageId ? `/media/${featured.coverImageId}?w=828` : artwork} alt="" loading="lazy" className="aspect-[1200/630] w-full object-cover" />
             </Link>
             <div>
               <p className="font-nav text-mission">Latest issue · #{String(featured.issueNumber).padStart(3, "0")} · {formatLongDate(fromDbDate(featured.issueDate))}</p>

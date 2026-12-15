@@ -1,6 +1,7 @@
 // Server renderer for article/page blocks. All data blocks read ONLY public tables
 // (PublishedOperation, PublishedDay, PUBLIC media). Rich text is re-sanitized at render time.
 import Link from "next/link";
+import { MediaImg } from "./MediaImg";
 import type { ArticleBlock } from "@/shared/blocks";
 import { sanitizeRich } from "@/lib/sanitize";
 import { embedUrl } from "@/shared/video";
@@ -33,8 +34,7 @@ async function Block({ b, preview, depth }: { b: ArticleBlock; preview: boolean;
       if (!p.mediaId) return preview ? <Missing what="image" /> : null;
       return (
         <figure className="my-8">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={`/media/${str(p.mediaId)}`} alt={str(p.alt)} loading="lazy" className="w-full border-2 border-charcoal" />
+          <MediaImg id={str(p.mediaId)} alt={str(p.alt)} sizes="(min-width: 768px) 720px, 100vw" className="w-full border-2 border-charcoal" />
           {str(p.caption) && <figcaption className="mt-2 text-sm text-stone-700">{str(p.caption)}</figcaption>}
         </figure>
       );
@@ -51,8 +51,7 @@ async function Block({ b, preview, depth }: { b: ArticleBlock; preview: boolean;
       return (
         <div className={cx("my-8 grid gap-3", images.length > 1 && "grid-cols-2", images.length > 2 && "sm:grid-cols-3")}>
           {images.map((im) => (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img key={im.mediaId} src={`/media/${im.mediaId}`} alt={im.alt ?? ""} loading="lazy" className="aspect-[4/5] w-full border-2 border-charcoal object-cover" />
+            <MediaImg key={im.mediaId} id={im.mediaId} alt={im.alt ?? ""} sizes="(min-width: 640px) 240px, 50vw" max={1080} className="aspect-[4/5] w-full border-2 border-charcoal object-cover" />
           ))}
         </div>
       );

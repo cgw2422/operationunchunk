@@ -69,6 +69,10 @@ The newsletter follows the same rule: `src/lib/newsletter/resolve.ts` resolves b
 * Private media is served only through short-lived HMAC-signed URLs, and the server re-checks that the viewer is the owner.
 * Making a photo public creates a separate public copy with `sourceId` set; revoking deletes that copy. A private storage key is never exposed.
 * Storage is local disk (development, or a Railway volume) or any S3-compatible bucket.
+* **Responsive sizes.** `/media/<id>?w=<width>` returns a WebP version of a **public** asset at one of the fixed widths in `src/shared/media-url.ts` (320–1920). Any other width is refused with 400. Variants are generated once by sharp (`mediaVariant`), cached in storage under `variants/`, and deleted with the original. `MediaImg` (server) and `PhotoGallery` (client) emit `srcset`/`sizes`, lazy loading, async decoding and the focal point as `object-position`. Only the homepage hero and article images load eagerly.
+* **Folders.** Each asset has a folder (founder, family, father-son, homepage, faith, lifestyle, newsletter, progress) used for filtering in Admin → Media.
+* **Personal photo import.** `src/lib/seed/photos.ts` imports the originals in `Photos/` on start (from `scripts/setup-founder.ts`, after the founder exists), or by hand with `npm run photos:import`. It runs once (`personalPhotoImport` setting). Each file is re-encoded without metadata, tagged `import:<key>` so it is never imported twice, and placed only into **empty** photo slots and galleries. Anything chosen in the admin is never overwritten. A failure is logged and never blocks start-up.
+* **Photo slots.** Settings → Photos keys follow `<slot>ImageId/Alt/Focus` (`slotPhoto()`), and galleries are arrays of `{imageId, alt, caption?, focus?}` (`galleryPhotos()`), validated server-side (alt text required, public assets only, max 24). Page sections point at a slot (`photoSlot`) or a gallery (`gallerySlot`), so replacing a photo in Settings updates every page that uses it. An empty slot renders nothing.
 
 ## Auth and authorization
 

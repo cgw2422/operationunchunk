@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { MediaImg } from "./MediaImg";
 import type { ArticleCard as ArticleCardT } from "@/lib/public/content";
 import { MountainArt } from "@/components/brand/Art";
 import { cx } from "@/components/ui";
@@ -24,8 +25,7 @@ export function articleKicker(a: Pick<ArticleCardT, "type" | "categories" | "day
 
 export function ImageOrArt({ id, alt, className, seed, style }: { id?: string | null; alt?: string; className?: string; seed?: number; style?: React.CSSProperties }) {
   if (id)
-    // eslint-disable-next-line @next/next/no-img-element
-    return <img src={`/media/${id}`} alt={alt ?? ""} loading="lazy" decoding="async" style={style} className={cx("h-full w-full object-cover", className)} />;
+    return <MediaImg id={id} alt={alt ?? ""} sizes="(min-width: 1024px) 400px, (min-width: 640px) 50vw, 100vw" max={1080} style={style} className={cx("h-full w-full object-cover", className)} />;
   return <MountainArt seed={seed} className={cx("h-full w-full bg-bone-200 [&>svg]:h-full [&>svg]:w-full", className)} />;
 }
 
