@@ -786,6 +786,9 @@ model PublishedDay {
   meals        Json      @default("[]")
   // Public MediaAsset ids (copies) approved for this day
   photoIds     String[]  @default([])
+  // Approved, public-safe text items (e.g. non-scale victory titles the founder chose to share)
+  highlights   Json      @default("[]")
+  articleId    String?
   approvedAt   DateTime  @default(now())
   approvedById String
   revokedAt    DateTime?
