@@ -13,7 +13,7 @@ import { QuickWeight } from "@/components/app/QuickWeight";
 import { WaterButtons } from "@/components/app/WaterButtons";
 import { HabitCheck } from "@/components/app/HabitCheck";
 import { DEFAULT_WIDGETS } from "@/shared/widgets";
-import { QUICK_LOG } from "@/components/app/nav";
+import { QUICK_LOG } from "@/shared/app-nav";
 import { bookmarkScriptureAction } from "./actions";
 
 export const metadata = { title: "Dashboard" };

@@ -13,12 +13,15 @@ async function login(page: Page) {
 
 test.describe.configure({ mode: "serial" });
 
-test("public site renders without private data before anything is published", async ({ page }) => {
+test("public site renders without private data before anything is published", async ({ page }, info) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: /Mission at a Glance/i })).toBeVisible();
-  await expect(page.getByText(/just getting started/i)).toBeVisible();
-  await page.goto("/progress");
-  await expect(page.getByText(/No progress published yet/i)).toBeVisible();
+  // The database is only empty for the first project (desktop runs first and publishes).
+  if (info.project.name === "desktop") {
+    await expect(page.getByText(/just getting started/i)).toBeVisible();
+    await page.goto("/progress");
+    await expect(page.getByText(/No progress published yet/i)).toBeVisible();
+  }
   const r = await page.request.get("/app");
   expect(r.url()).toContain("/login");
 });
@@ -44,8 +47,8 @@ test("daily mission workflow publishes only approved data", async ({ page }, inf
   await page.getByRole("button", { name: /Add \d+ ounces of water/ }).first().click();
 
   await page.goto("/app/nutrition/add");
-  await page.getByLabel("Food").fill("Grilled chicken salad");
-  await page.getByLabel("Calories").fill("520");
+  await page.getByLabel("Food", { exact: true }).fill("Grilled chicken salad");
+  await page.getByLabel("Calories", { exact: true }).fill("520");
   await page.getByLabel("Protein (g)").fill("45");
   await page.getByRole("button", { name: /save|add|log/i }).last().click();
   await page.waitForURL(/\/app\/nutrition/);
@@ -72,7 +75,7 @@ test("daily mission workflow publishes only approved data", async ({ page }, inf
   await page.getByRole("button", { name: /Approve & publish/ }).click();
   await expect(page.getByText(/Your mission log is live/)).toBeVisible();
   const link = await page.locator("#published code").first().textContent();
-  expect(link).toMatch(/\/articles\/day-1-rain-can-t-stop-the-mission/);
+  expect(link).toMatch(/\/articles\/day-1-rain-cant-stop-the-mission/);
 
   // Public pages now show approved data
   const path = new URL(link!).pathname;

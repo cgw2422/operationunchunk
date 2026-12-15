@@ -174,6 +174,8 @@ export async function previewIssue(issue: { issueNumber: number; issueDate: Date
   return { ...out, problems };
 }
 
+export type IssueProblem = Problem;
+
 export function blockers(problems: Problem[]) {
   return problems.filter((p) => p.level === "blocker");
 }

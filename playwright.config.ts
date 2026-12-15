@@ -2,6 +2,8 @@ import { defineConfig, devices } from "@playwright/test";
 
 // E2E runs against a dedicated test database (TEST_DATABASE_URL), never the dev or production DB.
 const port = Number(process.env.E2E_PORT || 3100);
+// Use a pre-installed Chromium when provided (e.g. CI images with a pinned browser).
+const executablePath = process.env.PW_CHROMIUM_PATH || undefined;
 const testDb = process.env.TEST_DATABASE_URL || "postgresql://unchunk:unchunk@localhost:5432/operationunchunk_test";
 
 export default defineConfig({
@@ -12,7 +14,7 @@ export default defineConfig({
   workers: 1,
   reporter: [["list"]],
   globalSetup: "./tests/e2e/global-setup.ts",
-  use: { baseURL: `http://localhost:${port}`, trace: "off", screenshot: "only-on-failure" },
+  use: { baseURL: `http://localhost:${port}`, trace: "off", screenshot: "only-on-failure", launchOptions: { executablePath } },
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"], viewport: { width: 1366, height: 900 } } },
     { name: "mobile", use: { ...devices["Pixel 7"] } },
