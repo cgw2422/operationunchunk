@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { getPublicArticle, adjacentArticles, latestArticles, articleCardSelect, PUBLIC_ARTICLE_WHERE } from "@/lib/public/content";
 import { db } from "@/lib/db";
+import { ogImageFor } from "@/lib/seo";
 import { siteUrl } from "@/lib/env";
 import { bodySchema, type ArticleBlock } from "@/shared/blocks";
 import { Blocks } from "@/components/site/Blocks";
@@ -26,13 +27,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const a = await getPublicArticle(slug);
   if (!a) return { title: "Not found" };
-  const img = a.ogImageId ?? a.featuredImageId;
+  const img = await ogImageFor(a.ogImageId ?? a.featuredImageId, a.title);
   return {
     title: a.seoTitle || a.title,
     description: a.metaDescription || a.excerpt || undefined,
     alternates: { canonical: a.canonicalUrl || `/articles/${a.slug}` },
-    openGraph: { type: "article", title: a.seoTitle || a.title, description: a.metaDescription || a.excerpt || undefined, url: siteUrl(`/articles/${a.slug}`), publishedTime: a.publishedAt?.toISOString(), modifiedTime: a.updatedAt.toISOString(), images: img ? [{ url: siteUrl(`/media/${img}`), width: 1200, height: 630 }] : undefined },
-    twitter: { card: img ? "summary_large_image" : "summary" },
+    openGraph: { type: "article", title: a.seoTitle || a.title, description: a.metaDescription || a.excerpt || undefined, url: siteUrl(`/articles/${a.slug}`), publishedTime: a.publishedAt?.toISOString(), modifiedTime: a.updatedAt.toISOString(), images: [img] },
+    twitter: { card: "summary_large_image", images: [img.url] },
   };
 }
 

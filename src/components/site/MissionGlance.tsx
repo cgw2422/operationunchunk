@@ -3,8 +3,10 @@ import { getMissionAtAGlance } from "@/lib/public/progress";
 import { formatWeight, round, fromGrams, weightLabel } from "@/shared/units";
 import { formatShortDate } from "@/shared/dates";
 import { ProgressBar } from "@/components/ui";
+import { BrandImage } from "@/components/brand/BrandImage";
 
 export async function MissionGlance({ variant = "home" }: { variant?: "home" | "page" }) {
+  if (variant === "home") return <GlanceBar />;
   const m = await getMissionAtAGlance();
   if (!m) {
     return (
@@ -55,9 +57,85 @@ export async function MissionGlance({ variant = "home" }: { variant?: "home" | "
         )}
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3 text-sm text-bone/80">
           <p>Operation started {formatShortDate(m.startDate)}. Numbers come from published, approved updates only.</p>
-          {variant === "home" && <Link href="/progress" className="font-bold uppercase tracking-wider text-signal hover:underline">See full progress →</Link>}
+          {variant !== "page" && <Link href="/progress" className="font-bold uppercase tracking-wider text-signal hover:underline">See full progress →</Link>}
         </div>
       </div>
     </section>
+  );
+}
+
+/**
+ * Homepage "Mission at a Glance" bar from the approved mockup: a cream plate overlapping the bottom of
+ * the hero. Every number comes from published, approved updates; nothing is shown until there is one.
+ */
+async function GlanceBar() {
+  const m = await getMissionAtAGlance();
+  const title = (
+    <div className="flex items-center gap-3 lg:pr-6">
+      <BrandImage asset="mountain" height={44} alt="" className="shrink-0" />
+      <h2 id="glance-title" className="font-display text-[1.7rem] leading-[0.9] text-mission sm:text-[1.9rem]">
+        Mission <span className="lg:block">at a Glance</span>
+      </h2>
+    </div>
+  );
+  const shell = (children: React.ReactNode) => (
+    <section aria-labelledby="glance-title" className="relative z-20 mx-auto -mt-10 max-w-[1240px] px-3 sm:-mt-14 sm:px-6">
+      <div className="paper rounded-xl border border-stone-200 px-4 py-4 shadow-[0_10px_30px_-12px_rgba(32,35,30,.55)] sm:px-6 sm:py-5">{children}</div>
+    </section>
+  );
+  if (!m) {
+    return shell(
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:gap-8">
+        {title}
+        <p className="flex-1 border-stone-200 text-[0.98rem] text-charcoal/85 lg:border-l lg:pl-8">
+          The operation is just getting started. Verified numbers will appear here after the first progress update is published — no guesses, no made-up stats.
+        </p>
+        <Link href="/newsletter" className="btn btn-outline btn-sm shrink-0 self-start rounded-md lg:self-center">Get updates by email</Link>
+      </div>,
+    );
+  }
+  const u = m.weightUnit;
+  const unit = weightLabel(u);
+  const lost = m.lostGrams != null ? round(fromGrams(m.lostGrams, u), 1) : null;
+  const stats: { label: string; value: string }[] = [];
+  if (m.showWeights) {
+    stats.push({ label: "Starting weight", value: formatWeight(m.startGrams, u) });
+    stats.push({ label: "Current weight", value: formatWeight(m.currentGrams, u) });
+    stats.push({ label: lost != null && lost < 0 ? "Total change" : "Total lost", value: lost == null ? "—" : `${Math.abs(lost).toFixed(1)} ${unit}` });
+    if (m.goalGrams != null) stats.push({ label: "Goal weight", value: formatWeight(m.goalGrams, u) });
+  } else {
+    stats.push({ label: "Days into the operation", value: String(m.daysIn) });
+  }
+  const toGo = m.showWeights && m.startGrams != null && m.goalGrams != null ? Math.abs(round(fromGrams(m.startGrams - m.goalGrams, u), 1)) : null;
+  return shell(
+    <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:gap-0">
+      <div className="flex items-center justify-between gap-3">
+        {title}
+        <Link href="/progress" className="font-nav shrink-0 text-sm text-mission hover:underline lg:hidden">Full progress →</Link>
+      </div>
+      <dl className={`grid flex-[1.6] divide-x divide-stone ${stats.length >= 4 ? "grid-cols-4" : stats.length === 3 ? "grid-cols-3" : "grid-cols-1"} lg:border-l lg:border-stone`}>
+        {stats.map((t) => (
+          <div key={t.label} className="px-1.5 text-center sm:px-3">
+            <dt className="font-nav text-[0.7rem] leading-tight text-charcoal/80 sm:text-[0.8rem]">{t.label}</dt>
+            <dd className="font-heading mt-1 text-[1.05rem] font-extrabold leading-none tracking-tight min-[400px]:text-xl sm:text-[1.7rem]">{t.value}</dd>
+          </div>
+        ))}
+      </dl>
+      {m.goalProgress != null && (
+        <div className="flex-1 lg:border-l lg:border-stone lg:pl-6">
+          <div className="mb-1.5 flex items-baseline justify-between gap-2">
+            <span className="font-nav text-sm sm:text-base">Mission progress</span>
+            <span className="text-xs font-semibold text-charcoal/80 sm:text-sm">
+              {lost != null && toGo != null ? `${Math.max(0, lost).toFixed(1)} ${unit} of ${toGo.toFixed(0)} ${unit} · ` : ""}
+              <span className="font-bold text-charcoal">{(m.goalProgress * 100).toFixed(1)}%</span>
+            </span>
+          </div>
+          <ProgressBar value={m.goalProgress} tone="mission" label="Overall mission progress toward goal weight" />
+          <p className="mt-1.5 text-[0.7rem] text-stone-700">
+            Day {m.daysIn} · from approved updates{m.lastUpdated ? ` · updated ${m.lastUpdated.toLocaleDateString("en-US", { month: "short", day: "numeric" })}` : ""}
+          </p>
+        </div>
+      )}
+    </div>,
   );
 }

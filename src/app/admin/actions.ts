@@ -155,7 +155,7 @@ export async function saveSettingsAction(group: string, value: unknown): Promise
     const current = (await getSettings())[key];
     // Only accept known keys with the same primitive types as the defaults.
     const merged = pickKnown(DEFAULT_SETTINGS[key], value, current);
-    for (const f of ["logoMediaId", "heroImageId", "ogImageId"]) {
+    for (const f of ["logoMediaId", "heroImageId", "heroImageMobileId", "whyImageId", "ogImageId"]) {
       const v = (merged as Record<string, unknown>)[f];
       if (typeof v === "string" && v && !(await db.mediaAsset.findFirst({ where: { id: v, visibility: "PUBLIC" } }))) return { ok: false, error: "Images must be public library images." };
     }

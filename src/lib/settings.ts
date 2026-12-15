@@ -23,7 +23,10 @@ export const DEFAULT_SETTINGS = {
       "I'm a husband, dad, and follower of Jesus on a mission to become healthier, honor God with my life, and make more memories with my family. Follow along for the real journey — the victories, struggles, laughs, and everything in between.",
     primaryCta: "Follow My Journey",
     secondaryCta: "Get The Daily Unchunk",
+    /** Desktop / wide hero photo (landscape, ideally 2400×1200 or larger). */
     heroImageId: null as string | null,
+    /** Optional separate phone hero photo (portrait, ideally 1200×1500). Falls back to heroImageId. */
+    heroImageMobileId: null as string | null,
     heroImageAlt: "",
     sections: { mission: true, pillars: true, why: true, latestLog: true, articles: true, videos: true, newsletter: true },
     pillars: [
@@ -31,6 +34,9 @@ export const DEFAULT_SETTINGS = {
       { key: "family", title: "Family", text: "Being present, making memories, and leading by example." },
       { key: "health", title: "Health", text: "Building healthier habits and reclaiming an active life." },
     ],
+    /** Optional photo for "The Why Behind the Weight" band (landscape). Branded artwork is used if empty. */
+    whyImageId: null as string | null,
+    whyImageAlt: "",
     whyTitle: "The Why Behind the Weight",
     whyText:
       "This isn't just about the number on the scale. It's about honoring God, being there for my family, and making the most of the life I've been given.",

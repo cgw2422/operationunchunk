@@ -3,7 +3,7 @@ import Link from "next/link";
 import { requireAdminPage } from "@/lib/auth/session";
 import { can } from "@/lib/auth/core";
 import { AdminNav } from "@/components/admin/AdminNav";
-import { PlaceholderEmblem } from "@/components/brand/Art";
+import { BrandImage } from "@/components/brand/BrandImage";
 
 export const metadata: Metadata = { title: { default: "Admin", template: "%s · Admin · Operation Unchunk" }, robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -15,7 +15,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       <a href="#admin-main" className="skip-link">Skip to content</a>
       <header className="sticky top-0 z-50 flex h-14 items-center justify-between gap-3 border-b border-white/10 bg-charcoal px-4 text-bone">
         <div className="flex items-center gap-3">
-          <Link href="/admin" className="flex items-center gap-2"><PlaceholderEmblem size={32} /><span className="font-display text-xl">Unchunk HQ</span></Link>
+          <Link href="/admin" className="flex items-center gap-2"><BrandImage asset="circle" height={36} alt="" /><span className="font-display text-xl">Unchunk HQ</span></Link>
           <AdminNav perms={[...u.permissions]} mode="mobile" />
         </div>
         <div className="flex items-center gap-2 text-sm">

@@ -60,8 +60,8 @@ export function StatTile({ label, value, sub, accent }: { label: string; value: 
 export function SectionHeading({ eyebrow, title, children, light }: { eyebrow?: string; title: string; children?: ReactNode; light?: boolean }) {
   return (
     <div className="mb-6">
-      {eyebrow && <p className={cx("eyebrow", light ? "text-signal" : "text-mission")}>{eyebrow}</p>}
-      <h2 className={cx("font-display mt-1 text-4xl sm:text-5xl", light ? "text-bone" : "text-charcoal")}>{title}</h2>
+      {eyebrow && <p className={cx("font-display text-lg sm:text-xl", light ? "text-signal" : "text-mission")}>{eyebrow}</p>}
+      <h2 className={cx("font-display mt-1 text-4xl sm:text-5xl", light ? "text-bone" : "text-charcoal")}><span className="swoosh inline-block pb-[0.2em] [background-size:100%_0.16em]">{title}</span></h2>
       {children && <div className={cx("mt-2 max-w-2xl", light ? "text-bone/85" : "text-stone-700")}>{children}</div>}
     </div>
   );

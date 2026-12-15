@@ -3,7 +3,7 @@ import Link from "next/link";
 import { requireTrackerPage } from "@/lib/auth/session";
 import { getTrackerContext } from "@/lib/tracking/context";
 import { BottomNav, QuickLogButton, SideNav } from "@/components/app/nav";
-import { PlaceholderEmblem } from "@/components/brand/Art";
+import { BrandImage } from "@/components/brand/BrandImage";
 import { canAccessAdmin } from "@/lib/auth/core";
 import { ServiceWorker } from "@/components/app/ServiceWorker";
 
@@ -20,8 +20,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <header className="sticky top-0 z-30 border-b-2 border-charcoal bg-bone">
         <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-3 px-4">
           <Link href="/app" className="flex items-center gap-2" aria-label="My Operation home">
-            <PlaceholderEmblem size={36} />
-            <span className="font-display text-2xl leading-none">My Operation</span>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/icons/icon-192.png" alt="" width={36} height={36} className="h-9 w-9" />
+            <BrandImage asset="wordmark" height={34} alt="" className="hidden sm:block" />
+            <span className="font-display text-2xl leading-none sm:text-xl sm:text-mission">My Operation</span>
           </Link>
           <div className="flex items-center gap-2">
             {ctx.dayNumber != null && ctx.dayNumber > 0 && <span className="hidden rounded-[2px] bg-mission px-2 py-1 text-xs font-bold uppercase tracking-wider text-white sm:inline">Day {ctx.dayNumber}</span>}

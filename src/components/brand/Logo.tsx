@@ -1,27 +1,25 @@
 import Link from "next/link";
 import { getSettings } from "@/lib/settings";
-import { PlaceholderEmblem } from "./Art";
+import { BrandImage } from "./BrandImage";
 import { cx } from "@/components/ui";
 
-/** Uses the uploaded, approved logo artwork when present (Admin → Branding). */
-export async function Logo({ size = 64, dark = false, href = "/", className }: { size?: number; dark?: boolean; href?: string | null; className?: string }) {
+/**
+ * The approved Operation Unchunk logo. `dark` picks the standalone shield logo (it carries its own dark
+ * frame, so it reads on dark/green backgrounds); otherwise the primary logo is used. An uploaded logo in
+ * Admin → Settings → Branding overrides both.
+ */
+export async function Logo({ size = 64, dark = false, href = "/", className, priority = false, imgClassName }: { size?: number; dark?: boolean; href?: string | null; className?: string; priority?: boolean; imgClassName?: string }) {
   const s = await getSettings();
+  const alt = s.brand.logoAlt || "Operation Unchunk";
   const inner = s.brand.logoMediaId ? (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={`/media/${s.brand.logoMediaId}`} alt={s.brand.logoAlt || "Operation Unchunk"} style={{ height: size, width: "auto" }} />
+    <img src={`/media/${s.brand.logoMediaId}`} alt={href ? "" : alt} className={imgClassName} style={imgClassName ? { width: "auto" } : { height: size, width: "auto" }} />
   ) : (
-    <span className="inline-flex items-center gap-2">
-      <PlaceholderEmblem size={size} dark={dark} />
-      <span className={cx("font-display leading-none", dark ? "text-bone" : "text-charcoal")} style={{ fontSize: size * 0.32 }}>
-        Operation
-        <br />
-        Unchunk
-      </span>
-    </span>
+    <BrandImage asset={dark ? "badge" : "primary"} height={size} alt={href ? "" : alt} priority={priority} imgClassName={imgClassName} />
   );
   if (!href) return <span className={className}>{inner}</span>;
   return (
-    <Link href={href} className={cx("inline-flex items-center", className)} aria-label="Operation Unchunk home">
+    <Link href={href} className={cx("inline-flex items-center", className)} aria-label={`${alt} — home`}>
       {inner}
     </Link>
   );

@@ -19,6 +19,7 @@
     "setup:founder": "tsx scripts/setup-founder.ts",
     "jobs:run": "tsx scripts/run-jobs.ts",
     "account:reset-password": "tsx scripts/reset-password.ts",
+    "brand:build": "tsx scripts/build-brand-assets.ts",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test --trace off"

@@ -2,14 +2,18 @@ import Link from "next/link";
 import { getSettings } from "@/lib/settings";
 import { latestArticles, latestVideos } from "@/lib/public/content";
 import { MissionGlance } from "@/components/site/MissionGlance";
-import { ArticleCard, ImageOrArt, VideoCard, fmtDate } from "@/components/site/cards";
+import { ArticleCard, PLATFORM_NAME, fmtDate } from "@/components/site/cards";
 import { PillarIcon } from "@/components/site/PillarIcon";
 import { NewsletterForm } from "@/components/site/NewsletterForm";
-import { MountainArt } from "@/components/brand/Art";
-import { SectionHeading } from "@/components/ui";
 import { getPublicOperation, getPublishedDay } from "@/lib/public/progress";
 import { formatWeight, formatVolume } from "@/shared/units";
 import { fromDbDate } from "@/shared/dates";
+
+const PILLAR_STYLE = [
+  { card: "canvas-green text-bone", icon: "text-bone", swoosh: "swoosh" },
+  { card: "canvas-dark text-bone", icon: "text-bone", swoosh: "swoosh" },
+  { card: "bg-signal text-charcoal", icon: "text-charcoal", swoosh: "swoosh-bone swoosh" },
+];
 
 export default async function HomePage() {
   const s = await getSettings();
@@ -19,148 +23,240 @@ export default async function HomePage() {
   const videos = h.sections.videos ? await latestVideos(3, true) : [];
   const op = await getPublicOperation();
   const logDay = log && op && log.missionDate ? await getPublishedDay(op.operationId, fromDbDate(log.missionDate)) : null;
+  const heroAlt = h.heroImageAlt || "";
+  const hasPhoto = Boolean(h.heroImageId || h.heroImageMobileId);
 
   return (
     <>
-      {/* HERO */}
-      <section className="relative overflow-hidden border-b-2 border-charcoal">
-        <div className="mx-auto grid max-w-7xl items-center gap-8 px-5 pb-10 pt-8 sm:px-6 md:grid-cols-[1.05fr_1fr] md:gap-10 md:py-16">
-          <div className="relative z-10">
-            <p className="eyebrow text-mission">{h.eyebrow}</p>
-            <h1 className="font-display mt-3 text-[3.4rem] text-charcoal sm:text-7xl lg:text-[5.6rem]">
+      {/* HERO — full-bleed photo slot (separate desktop and phone images) with branded landscape art by default */}
+      <section aria-labelledby="hero-title" className="relative isolate overflow-hidden bg-charcoal text-bone">
+        <picture className="absolute inset-0 -z-20">
+          {h.heroImageMobileId && <source media="(max-width: 767px)" srcSet={`/media/${h.heroImageMobileId}`} />}
+          {!hasPhoto && <source media="(max-width: 767px)" srcSet="/brand/art/hero-landscape-mobile.svg" />}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={h.heroImageId ? `/media/${h.heroImageId}` : h.heroImageMobileId ? `/media/${h.heroImageMobileId}` : "/brand/art/hero-landscape.svg"}
+            alt={hasPhoto ? heroAlt : ""}
+            className="h-full w-full object-cover object-[70%_center] md:object-center"
+            fetchPriority="high"
+            decoding="async"
+          />
+        </picture>
+        {/* legibility scrim: strongest behind the text column */}
+        <div aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgba(20,22,18,.88)_0%,rgba(20,22,18,.7)_38%,rgba(20,22,18,.15)_70%,rgba(20,22,18,0)_100%)] max-md:bg-[linear-gradient(180deg,rgba(20,22,18,.55)_0%,rgba(20,22,18,.72)_55%,rgba(20,22,18,.85)_100%)]" />
+        <div className="mx-auto max-w-[1440px] px-5 pb-20 pt-12 sm:px-8 sm:pb-24 sm:pt-16 lg:px-12 lg:pb-28 lg:pt-20">
+          <div className="max-w-[640px]">
+            <p className="font-display text-xl text-signal sm:text-2xl lg:text-[1.75rem]">{h.eyebrow}</p>
+            <h1 id="hero-title" className="font-display mt-2 text-[3rem] leading-[0.9] text-bone [text-shadow:0_2px_12px_rgba(0,0,0,.35)] min-[400px]:text-[3.4rem] sm:text-7xl lg:text-[5.4rem]">
               <span className="block">{h.headline1}</span>
-              <span className="block text-mission">{h.headline2}</span>
+              <span className="swoosh inline-block pr-2 pb-[0.18em] [background-size:92%_0.16em]">{h.headline2}</span>
             </h1>
-            <p className="mt-4 font-heading text-base font-extrabold uppercase tracking-[0.08em] text-charcoal sm:text-lg">{h.secondary}</p>
-            <p className="mt-4 max-w-xl text-[1.05rem] leading-relaxed text-charcoal/90">{h.supporting}</p>
-            <p className="font-display mt-5 text-3xl text-signal [text-shadow:1px_1px_0_#20231E]">{s.brand.slogan}</p>
-            <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-              <Link href="/my-journey" className="btn btn-primary w-full sm:w-auto">{h.primaryCta}</Link>
-              <Link href="#newsletter" className="btn btn-dark w-full sm:w-auto">{h.secondaryCta}</Link>
-            </div>
-          </div>
-          <div className="relative">
-            <div className="relative aspect-[4/5] overflow-hidden border-2 border-charcoal bg-bone-200 shadow-[8px_8px_0_#20231E] sm:aspect-[5/5] md:aspect-[4/5]">
-              {h.heroImageId ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={`/media/${h.heroImageId}`} alt={h.heroImageAlt || "Cody and family on the trail"} className="h-full w-full object-cover" fetchPriority="high" />
-              ) : (
-                <MountainArt className="h-full w-full bg-[linear-gradient(#f6c48c,#f9e3c4_45%,#f5f0e6)] [&>svg]:h-full [&>svg]:w-full" height={900} seed={4} />
-              )}
+            <p className="mt-5 text-[1.05rem] font-medium text-bone/95 sm:text-xl">{h.secondary}</p>
+            <p className="mt-1.5 font-heading text-xl font-extrabold italic sm:text-2xl">{s.brand.slogan}</p>
+            <p className="mt-4 hidden max-w-xl text-[1rem] leading-relaxed text-bone/85 md:block">{h.supporting}</p>
+            <div className="mt-7 flex flex-col gap-3 sm:flex-row">
+              <Link href="/my-journey" className="btn btn-primary w-full gap-2.5 rounded-md text-[0.95rem] sm:w-auto">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden><path d="M7 4v16l13-8z" /></svg>
+                {h.primaryCta}
+              </Link>
+              <Link href="#newsletter" className="btn btn-outline w-full gap-2.5 rounded-md border-bone text-[0.95rem] text-bone hover:bg-bone/10 sm:w-auto">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><rect x="3" y="5" width="18" height="14" rx="1.5" /><path d="m3.5 6 8.5 7 8.5-7" /></svg>
+                {h.secondaryCta}
+              </Link>
             </div>
           </div>
         </div>
       </section>
 
-      {h.sections.mission && <MissionGlance />}
+      {h.sections.mission ? <MissionGlance /> : <div className="h-6" />}
 
       {/* PILLARS */}
       {h.sections.pillars && (
-        <section aria-labelledby="pillars-title" className="mx-auto max-w-7xl px-5 py-14 sm:px-6">
+        <section aria-labelledby="pillars-title" className="mx-auto max-w-[1240px] px-3 pt-5 sm:px-6 sm:pt-6">
           <h2 id="pillars-title" className="sr-only">Three core pillars</h2>
-          <div className="grid gap-5 md:grid-cols-3">
-            {h.pillars.map((p, i) => (
-              <div key={p.key} className={`relative overflow-hidden border-2 border-charcoal p-6 ${i === 1 ? "canvas-green text-white" : i === 2 ? "canvas-dark text-bone" : "bg-[#fffdf8]"}`}>
-                <PillarIcon k={p.key} className={`h-12 w-12 ${i === 0 ? "text-mission" : "text-signal"}`} />
-                <h3 className="font-display mt-3 text-5xl">{p.title}</h3>
-                <p className={`mt-2 text-[1.02rem] ${i === 0 ? "text-charcoal/85" : "opacity-90"}`}>{p.text}</p>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* WHY */}
-      {h.sections.why && (
-        <section aria-labelledby="why-title" className="canvas-green relative overflow-hidden text-white">
-          <div className="mx-auto grid max-w-7xl gap-8 px-5 py-14 sm:px-6 md:grid-cols-2 md:items-center">
-            <div>
-              <p className="eyebrow text-signal">My Why</p>
-              <h2 id="why-title" className="font-display mt-2 text-5xl sm:text-6xl">{h.whyTitle}</h2>
-              <p className="mt-4 text-lg leading-relaxed text-white/90">{h.whyText}</p>
-              <Link href="/my-why" className="btn btn-primary mt-6">Read My Why</Link>
-            </div>
-            <figure className="border-l-4 border-signal bg-charcoal/25 p-6 sm:p-8">
-              <blockquote className="font-heading text-2xl font-bold italic leading-snug sm:text-3xl">“{s.scripture.text}”</blockquote>
-              <figcaption className="eyebrow mt-4 text-signal">— {s.scripture.reference} KJV</figcaption>
-            </figure>
-          </div>
-        </section>
-      )}
-
-      {/* LATEST MISSION LOG */}
-      {h.sections.latestLog && (
-        <section aria-labelledby="log-title" className="mx-auto max-w-7xl px-5 py-14 sm:px-6">
-          <SectionHeading eyebrow="Daily Mission Logs" title="Latest Mission Log" />
-          <h2 id="log-title" className="sr-only">Latest Mission Log</h2>
-          {log ? (
-            <article className="grid border-2 border-charcoal bg-[#fffdf8] md:grid-cols-2">
-              <Link href={`/articles/${log.slug}`} className="block aspect-[16/10] overflow-hidden border-b-2 border-charcoal md:aspect-auto md:border-b-0 md:border-r-2" tabIndex={-1} aria-hidden>
-                <ImageOrArt id={log.featuredImageId} seed={2} />
-              </Link>
-              <div className="flex flex-col p-6 sm:p-8">
-                <p className="eyebrow text-mission">{log.dayNumber ? `Day ${log.dayNumber}` : "Mission Log"} · <time dateTime={log.publishedAt?.toISOString()}>{fmtDate(log.publishedAt)}</time></p>
-                <h3 className="mt-2 font-heading text-2xl font-extrabold leading-tight sm:text-3xl">{log.title}</h3>
-                {log.excerpt && <p className="mt-3 text-charcoal/85">{log.excerpt}</p>}
-                {logDay && op && (
-                  <dl className="mt-4 grid grid-cols-3 gap-2 text-center">
-                    {logDay.weightGrams != null && op.showWeights && <MiniStat label="Weigh-in" value={formatWeight(logDay.weightGrams, op.weightUnit as "LB")} />}
-                    {typeof logDay.stats.calories === "number" && <MiniStat label="Calories" value={String(logDay.stats.calories)} />}
-                    {typeof logDay.stats.waterMl === "number" && <MiniStat label="Water" value={formatVolume(logDay.stats.waterMl as number, "OZ")} />}
-                    {typeof logDay.stats.steps === "number" && <MiniStat label="Steps" value={(logDay.stats.steps as number).toLocaleString()} />}
-                  </dl>
-                )}
-                <div className="mt-auto pt-6">
-                  <Link href={`/articles/${log.slug}`} className="btn btn-primary w-full sm:w-auto">Read Today&apos;s Full Log</Link>
+          <div className="grid grid-cols-3 gap-2 sm:gap-4 lg:gap-5">
+            {h.pillars.map((p, i) => {
+              const st = PILLAR_STYLE[i] ?? PILLAR_STYLE[0];
+              return (
+                <div key={p.key} className={`flex flex-col items-center rounded-xl px-2 py-4 text-center shadow-[0_6px_18px_-10px_rgba(32,35,30,.6)] sm:px-4 xl:flex-row xl:gap-4 xl:px-6 xl:py-5 xl:text-left ${st.card}`}>
+                  <PillarIcon k={p.key} className={`h-9 w-9 shrink-0 sm:h-12 sm:w-12 xl:h-16 xl:w-16 ${st.icon}`} />
+                  <h3 className={`font-display mt-1.5 text-[1.55rem] leading-none min-[400px]:text-[1.75rem] sm:text-4xl xl:mt-0 xl:text-[2.6rem] ${st.swoosh} [background-size:100%_0.22em] pb-[0.2em]`}>{p.title}</h3>
+                  <p className="mt-2 text-[0.78rem] leading-snug opacity-95 min-[400px]:text-[0.84rem] sm:text-[0.95rem] xl:mt-0 xl:border-l xl:border-current/30 xl:pl-4">{p.text}</p>
                 </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {/* WHY BEHIND THE WEIGHT */}
+      {h.sections.why && (
+        <section aria-labelledby="why-title" className="mt-6 sm:mt-8">
+          <div className="canvas-green relative overflow-hidden text-bone md:grid md:grid-cols-[1fr_1.05fr]">
+            <div className="relative h-44 sm:h-60 md:h-auto md:min-h-[340px]">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={h.whyImageId ? `/media/${h.whyImageId}` : "/brand/art/cross-landscape.svg"}
+                alt={h.whyImageId ? h.whyImageAlt : ""}
+                loading="lazy"
+                decoding="async"
+                className="absolute inset-0 h-full w-full object-cover"
+              />
+              <div aria-hidden className="absolute inset-0 bg-[linear-gradient(180deg,rgba(85,107,47,0)_55%,rgba(85,107,47,1)_100%)] md:bg-[linear-gradient(90deg,rgba(85,107,47,0)_70%,rgba(85,107,47,1)_100%)]" />
+            </div>
+            <div className="relative px-5 pb-10 pt-2 text-center sm:px-10 md:py-12 md:pr-12 md:text-left lg:pl-4">
+              <h2 id="why-title" className="font-display text-[2.1rem] leading-none sm:text-5xl lg:text-[3.3rem]">
+                <span className="swoosh inline-block pb-[0.2em] [background-size:55%_0.2em]">{h.whyTitle}</span>
+              </h2>
+              <p className="mx-auto mt-4 max-w-xl text-[1.02rem] leading-relaxed text-bone/95 md:mx-0 md:border-l md:border-bone/40 md:pl-5 sm:text-lg">{h.whyText}</p>
+              <figure className="mx-auto mt-6 max-w-xl md:mx-0">
+                <blockquote className="rounded-lg border-2 border-bone/90 px-5 py-4 text-center font-heading text-[1.05rem] font-bold italic leading-snug sm:text-xl">
+                  “{s.scripture.text}”
+                </blockquote>
+                <figcaption className="relative -mt-3 text-center">
+                  <span className="font-nav inline-block rounded bg-signal px-4 py-1 text-[0.95rem] text-charcoal">
+                    {s.scripture.reference} {s.scripture.translation ?? "KJV"}
+                  </span>
+                </figcaption>
+              </figure>
+              <Link href="/my-why" className="font-nav mt-6 inline-block text-base text-bone underline decoration-signal decoration-2 underline-offset-4 hover:text-signal">
+                Read My Why →
+              </Link>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* LATEST MISSION LOG + LATEST VIDEOS */}
+      {(h.sections.latestLog || h.sections.videos) && (
+        <section className="mx-auto max-w-[1240px] px-4 py-10 sm:px-6 sm:py-14">
+          <div className={`grid gap-10 ${h.sections.latestLog && h.sections.videos ? "lg:grid-cols-[1fr_1fr] lg:gap-0 lg:divide-x lg:divide-stone/60" : ""}`}>
+            {h.sections.latestLog && (
+              <div aria-labelledby="log-title" role="region" className="lg:pr-8">
+                <h2 id="log-title" className="font-display text-[1.9rem] sm:text-[2.3rem]">
+                  <span className="brush-plate">Latest <span className="text-signal">Mission Log</span></span>
+                </h2>
+                {log ? (
+                  <article className="mt-5 grid items-center gap-5 sm:grid-cols-[1fr_auto] sm:gap-6">
+                    <div className="sm:order-2">
+                      <Link href={`/articles/${log.slug}`} tabIndex={-1} aria-hidden className="relative mx-auto block w-[230px] rotate-[3deg] sm:w-[220px] lg:w-[230px]">
+                        <span className="tape -top-3 left-1/2 -translate-x-1/2 -rotate-3" />
+                        <span className="polaroid block">
+                          <span className="block aspect-[4/3.6] overflow-hidden bg-bone-200">
+                            {log.featuredImageId ? (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img src={`/media/${log.featuredImageId}`} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
+                            ) : (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img src="/brand/art/hero-landscape-mobile.svg" alt="" loading="lazy" className="h-full w-full object-cover" />
+                            )}
+                          </span>
+                        </span>
+                      </Link>
+                    </div>
+                    <div className="sm:order-1">
+                      <p className="font-nav text-sm text-charcoal/80">
+                        {log.dayNumber ? `Day ${log.dayNumber}` : "Mission Log"} · <time dateTime={log.publishedAt?.toISOString()}>{fmtDate(log.publishedAt)}</time>
+                      </p>
+                      <h3 className="mt-1 font-heading text-2xl font-extrabold italic leading-tight sm:text-[1.75rem]">
+                        <Link href={`/articles/${log.slug}`} className="hover:text-mission">{log.title}</Link>
+                      </h3>
+                      {log.excerpt && <p className="mt-2 text-[0.98rem] leading-relaxed text-charcoal/85">{log.excerpt}</p>}
+                      {logDay && op && (
+                        <dl className="mt-4 grid grid-cols-3 gap-2 text-center">
+                          {logDay.weightGrams != null && op.showWeights && <MiniStat label="Weigh-in" value={formatWeight(logDay.weightGrams, op.weightUnit as "LB")} />}
+                          {typeof logDay.stats.calories === "number" && <MiniStat label="Calories" value={String(logDay.stats.calories)} />}
+                          {typeof logDay.stats.waterMl === "number" && <MiniStat label="Water" value={formatVolume(logDay.stats.waterMl as number, "OZ")} />}
+                          {typeof logDay.stats.steps === "number" && <MiniStat label="Steps" value={(logDay.stats.steps as number).toLocaleString()} />}
+                        </dl>
+                      )}
+                      <Link href={`/articles/${log.slug}`} className="btn btn-outline mt-5 w-full gap-2 rounded-md border-charcoal sm:w-auto">
+                        Read Today&apos;s Full Log <span aria-hidden>→</span>
+                      </Link>
+                    </div>
+                  </article>
+                ) : (
+                  <p className="mt-5 rounded-lg border-2 border-dashed border-stone px-6 py-8 text-center text-stone-700">
+                    The first Mission Log is coming soon. <Link className="font-bold text-mission underline" href="#newsletter">Get it by email</Link> when it drops.
+                  </p>
+                )}
               </div>
-            </article>
-          ) : (
-            <p className="border-2 border-dashed border-stone px-6 py-8 text-center text-stone-700">The first Mission Log is coming soon. <Link className="font-bold text-mission underline" href="#newsletter">Get it by email</Link> when it drops.</p>
-          )}
+            )}
+
+            {h.sections.videos && (
+              <div aria-labelledby="videos-title" role="region" className="lg:pl-8">
+                <div className="flex items-end justify-between gap-3">
+                  <h2 id="videos-title" className="font-display text-[1.9rem] sm:text-[2.3rem]">
+                    <span className="swoosh inline-block pb-[0.2em] [background-size:100%_0.2em]">Latest Videos</span>
+                  </h2>
+                  <Link href="/videos" className="font-nav mb-2 shrink-0 text-[0.95rem] hover:text-mission">See all videos <span aria-hidden>→</span></Link>
+                </div>
+                {videos.length > 0 ? (
+                  <ul className="mt-5 grid grid-cols-3 gap-2.5 sm:gap-4">
+                    {videos.map((v) => (
+                      <li key={v.id}>
+                        <a href={v.url} target="_blank" rel="noopener noreferrer" className="group block" aria-label={`Watch “${v.title}” on ${PLATFORM_NAME[v.platform]} (opens in a new tab)`}>
+                          <span className="relative block aspect-[4/5] overflow-hidden rounded-lg bg-charcoal sm:aspect-[5/4] lg:aspect-[4/4.2]">
+                            {v.thumbnailId ? (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img src={`/media/${v.thumbnailId}`} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover transition group-hover:scale-[1.03]" />
+                            ) : (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img src="/brand/art/hero-landscape-mobile.svg" alt="" loading="lazy" className="h-full w-full object-cover opacity-80" />
+                            )}
+                            <span className="absolute bottom-2 left-2 flex items-center gap-1 rounded bg-charcoal/70 px-1.5 py-0.5 text-[0.7rem] font-bold uppercase tracking-wide text-bone">
+                              <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden><path d="M7 4v16l13-8z" /></svg>
+                              {PLATFORM_NAME[v.platform]}
+                            </span>
+                          </span>
+                          <span className="mt-2 block font-heading text-[0.82rem] font-bold leading-snug group-hover:text-mission sm:text-[0.95rem]">{v.title}</span>
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="mt-5 rounded-lg border-2 border-dashed border-stone px-6 py-8 text-center text-stone-700">
+                    Videos are on the way.{" "}
+                    {s.social.tiktok ? <a className="font-bold text-mission underline" href={s.social.tiktok} target="_blank" rel="noopener noreferrer">Follow along on TikTok</a> : <Link className="font-bold text-mission underline" href="/videos">Visit the videos page</Link>}
+                    .
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
         </section>
       )}
 
       {/* LATEST ARTICLES */}
       {h.sections.articles && articles.length > 0 && (
-        <section aria-labelledby="articles-title" className="border-y-2 border-charcoal bg-bone-200/60">
-          <div className="mx-auto max-w-7xl px-5 py-14 sm:px-6">
-            <div className="flex flex-wrap items-end justify-between gap-3">
-              <SectionHeading eyebrow="From the journey" title="Latest Articles" />
-              <Link href="/articles" className="mb-6 font-bold uppercase tracking-wider text-mission hover:underline">All articles →</Link>
-            </div>
-            <h2 id="articles-title" className="sr-only">Latest Articles</h2>
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {articles.map((a) => <ArticleCard key={a.id} a={a} />)}
-            </div>
+        <section aria-labelledby="articles-title" className="mx-auto max-w-[1240px] px-4 pb-12 sm:px-6">
+          <div className="flex items-end justify-between gap-3">
+            <h2 id="articles-title" className="font-display text-[1.9rem] sm:text-[2.3rem]">
+              <span className="swoosh inline-block pb-[0.2em] [background-size:100%_0.2em]">From the Journey</span>
+            </h2>
+            <Link href="/articles" className="font-nav mb-2 shrink-0 text-[0.95rem] hover:text-mission">All articles <span aria-hidden>→</span></Link>
+          </div>
+          <div className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {articles.map((a) => <ArticleCard key={a.id} a={a} />)}
           </div>
         </section>
       )}
 
-      {/* VIDEOS */}
-      {h.sections.videos && videos.length > 0 && (
-        <section aria-labelledby="videos-title" className="mx-auto max-w-7xl px-5 py-14 sm:px-6">
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <SectionHeading eyebrow="Father-son adventures & more" title="Latest Videos" />
-            <Link href="/videos" className="mb-6 font-bold uppercase tracking-wider text-mission hover:underline">All videos →</Link>
-          </div>
-          <h2 id="videos-title" className="sr-only">Latest Videos</h2>
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {videos.map((v) => <VideoCard key={v.id} v={v} />)}
-          </div>
-        </section>
-      )}
-
-      {/* NEWSLETTER */}
+      {/* THE DAILY UNCHUNK */}
       {h.sections.newsletter && (
-        <section id="newsletter" aria-labelledby="nl-title" className="canvas-dark relative scroll-mt-20 overflow-hidden text-bone">
-          <MountainArt className="pointer-events-none absolute inset-x-0 bottom-0 opacity-25 [&>svg]:h-40 [&>svg]:w-full" sun={false} colors={{ far: "#556B2F", mid: "#353a31", near: "#111310" }} seed={9} />
-          <div className="relative mx-auto max-w-3xl px-5 py-16 text-center sm:px-6">
-            <p className="eyebrow text-signal">Free daily newsletter</p>
-            <h2 id="nl-title" className="font-display mt-2 text-5xl sm:text-6xl">{s.newsletter.title}</h2>
-            <p className="mx-auto mt-4 max-w-2xl text-lg text-bone/90">{s.newsletter.copy}</p>
-            <div className="mx-auto mt-6 max-w-xl text-left">
-              <NewsletterForm source="homepage" dark consentText={s.newsletter.consentText} buttonLabel={s.newsletter.buttonLabel} />
+        <section id="newsletter" aria-labelledby="nl-title" className="mx-auto max-w-[1240px] scroll-mt-24 px-3 pb-10 sm:px-6 sm:pb-14">
+          <div className="canvas-green grid items-center gap-5 rounded-xl px-5 py-6 text-bone shadow-[0_10px_30px_-14px_rgba(32,35,30,.7)] sm:px-8 sm:py-8 md:grid-cols-[auto_1fr] xl:grid-cols-[auto_minmax(0,1fr)_minmax(380px,1.3fr)] xl:gap-8">
+            <div className="flex items-center gap-4">
+              <svg viewBox="0 0 64 48" className="h-12 w-16 shrink-0 text-bone sm:h-14 sm:w-[4.6rem]" fill="none" stroke="currentColor" strokeWidth="4" strokeLinejoin="round" aria-hidden>
+                <rect x="3" y="3" width="58" height="42" rx="4" /><path d="m5 6 27 21L59 6" />
+              </svg>
+              <h2 id="nl-title" className="font-display text-[2.2rem] leading-[0.88] sm:text-[2.7rem]">
+                <span className="swoosh inline-block pb-[0.2em] [background-size:100%_0.16em]">{s.newsletter.title}</span>
+              </h2>
+            </div>
+            <p className="text-[0.98rem] leading-relaxed text-bone/95 md:border-l md:border-bone/40 md:pl-6">{s.newsletter.copy}</p>
+            <div className="md:col-span-2 xl:col-span-1">
+              <NewsletterForm source="homepage" dark consentText={s.newsletter.consentText} buttonLabel={`${s.newsletter.buttonLabel} →`} />
             </div>
           </div>
         </section>
@@ -171,9 +267,9 @@ export default async function HomePage() {
 
 function MiniStat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="border border-stone-200 bg-bone px-2 py-2">
-      <dt className="text-[0.65rem] font-bold uppercase tracking-wider text-stone-700">{label}</dt>
-      <dd className="font-display text-xl">{value}</dd>
+    <div className="rounded-md border border-stone-200 bg-[#fffdf8] px-2 py-2">
+      <dt className="font-nav text-[0.68rem] text-stone-700">{label}</dt>
+      <dd className="font-heading text-lg font-extrabold">{value}</dd>
     </div>
   );
 }

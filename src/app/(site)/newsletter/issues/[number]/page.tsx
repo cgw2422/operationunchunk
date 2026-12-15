@@ -1,3 +1,4 @@
+import { ogImageFor } from "@/lib/seo";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -17,7 +18,7 @@ async function load(n: string) {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const i = await load((await params).number);
   if (!i) return { title: "Not found" };
-  return { title: `${i.subject} — The Daily Unchunk #${String(i.issueNumber).padStart(3, "0")}`, description: i.previewText ?? undefined, alternates: { canonical: `/newsletter/issues/${i.issueNumber}` }, openGraph: i.coverImageId ? { images: [`/media/${i.coverImageId}`] } : undefined };
+  return { title: `${i.subject} — The Daily Unchunk #${String(i.issueNumber).padStart(3, "0")}`, description: i.previewText ?? undefined, alternates: { canonical: `/newsletter/issues/${i.issueNumber}` }, openGraph: { images: [await ogImageFor(i.coverImageId, i.subject)] } };
 }
 
 export default async function IssuePage({ params }: Props) {

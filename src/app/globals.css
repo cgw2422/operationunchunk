@@ -14,6 +14,8 @@
   --color-stone-200: #ddd6c8;
   --color-stone-700: #5e5749;
   --color-danger: #a3341f;
+  --color-forest: #243018;
+  --color-forest-700: #2e3b1f;
 
   --font-display: "Barlow Condensed", "Anton", "Arial Narrow", sans-serif;
   --font-heading: "Montserrat", "Helvetica Neue", Arial, sans-serif;
@@ -75,6 +77,58 @@
     background-color: var(--color-mission);
     background-image:
       url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .12 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  /* ---- Brand marks from the approved mockups ------------------------------------------------ */
+  /* Condensed upright caps used for navigation and small labels */
+  .font-nav {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-style: normal;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+  }
+  /* Orange brush swoosh under a word or heading */
+  .swoosh {
+    padding-bottom: 0.22em;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 24' preserveAspectRatio='none'%3E%3Cpath d='M3 19C70 8 190 2 297 7c-6 2-20 3-40 4C170 15 90 19 9 23Z' fill='%23F28C28'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: left bottom;
+    background-size: 100% 0.3em;
+  }
+  .swoosh-bone { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 24' preserveAspectRatio='none'%3E%3Cpath d='M3 19C70 8 190 2 297 7c-6 2-20 3-40 4C170 15 90 19 9 23Z' fill='%23F5F0E6'/%3E%3C/svg%3E"); }
+  /* Black brush-stroke heading plate */
+  .brush-plate {
+    display: inline-block;
+    padding: 0.3em 0.85em 0.36em 0.6em;
+    color: var(--color-bone);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 80' preserveAspectRatio='none'%3E%3Cpath d='M7 13C60 5 150 9 240 5c60-2 120 2 154 7l-6 11 10 9-8 14 6 13-12 11c-84 6-184-2-264 4-50 3-90-2-112-6l6-12-12-11 10-12-8-12Z' fill='%2320231E'/%3E%3C/svg%3E");
+    background-size: 100% 100%;
+    background-repeat: no-repeat;
+  }
+  /* Torn paper edge (bone) along the bottom of the header */
+  .torn-edge {
+    height: 12px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 12' preserveAspectRatio='none'%3E%3Cpath d='M0 0h240v5l-8 4-9-3-11 5-10-4-12 3-7-4-13 5-9-3-10 4-12-5-8 4-11-2-10 4-9-5-12 5-8-3-12 3-9-4-10 5-11-4-9 3-12-4-8 4-10-3-12 4-6-3V0Z' fill='%23F5F0E6'/%3E%3C/svg%3E");
+    background-size: 240px 12px;
+    background-repeat: repeat-x;
+  }
+  .polaroid {
+    background: #fffdf8;
+    padding: 10px 10px 34px;
+    box-shadow: 0 1px 0 rgba(0,0,0,.08), 0 10px 22px -8px rgba(32,35,30,.45);
+  }
+  .tape {
+    position: absolute;
+    width: 92px;
+    height: 26px;
+    background: rgba(235, 222, 190, 0.85);
+    box-shadow: 0 1px 2px rgba(0,0,0,.12);
+  }
+  .canvas-forest {
+    background-color: var(--color-forest);
+    background-image:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .14 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   }
   .btn {
     display: inline-flex;

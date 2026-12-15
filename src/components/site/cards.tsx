@@ -30,12 +30,12 @@ export function ImageOrArt({ id, alt, className, seed }: { id?: string | null; a
 
 export function ArticleCard({ a, large = false }: { a: ArticleCardT; large?: boolean }) {
   return (
-    <article className={cx("group flex flex-col border-2 border-charcoal bg-[#fffdf8]", large && "md:flex-row")}>
-      <Link href={`/articles/${a.slug}`} className={cx("block aspect-[16/10] overflow-hidden border-b-2 border-charcoal", large && "md:aspect-auto md:w-1/2 md:border-b-0 md:border-r-2")} tabIndex={-1} aria-hidden>
+    <article className={cx("group flex flex-col overflow-hidden rounded-xl border border-stone-200 bg-[#fffdf8] shadow-[0_8px_22px_-14px_rgba(32,35,30,.55)]", large && "md:flex-row")}>
+      <Link href={`/articles/${a.slug}`} className={cx("block aspect-[16/10] overflow-hidden", large && "md:aspect-auto md:w-1/2")} tabIndex={-1} aria-hidden>
         <ImageOrArt id={a.featuredImageId} seed={a.title.length} className="transition duration-300 group-hover:scale-[1.03]" />
       </Link>
       <div className={cx("flex flex-1 flex-col p-4 sm:p-5", large && "md:justify-center md:p-8")}>
-        <p className="eyebrow !text-[0.7rem] text-mission">{articleKicker(a)}</p>
+        <p className="font-nav text-[0.85rem] text-mission">{articleKicker(a)}</p>
         <h3 className={cx("mt-1.5 font-heading font-extrabold leading-tight", large ? "text-2xl sm:text-3xl" : "text-lg")}>
           <Link href={`/articles/${a.slug}`} className="hover:text-mission">{a.title}</Link>
         </h3>
@@ -52,8 +52,8 @@ export const PLATFORM_NAME: Record<string, string> = { TIKTOK: "TikTok", YOUTUBE
 
 export function VideoCard({ v }: { v: { id: string; title: string; description: string | null; platform: string; url: string; thumbnailId: string | null; viewCount: number | null; viewCountAsOf: Date | null } }) {
   return (
-    <article className="flex flex-col border-2 border-charcoal bg-[#fffdf8]">
-      <a href={v.url} target="_blank" rel="noopener noreferrer" className="relative block aspect-[4/5] overflow-hidden border-b-2 border-charcoal sm:aspect-[9/12]" aria-label={`Watch “${v.title}” on ${PLATFORM_NAME[v.platform]} (opens in a new tab)`}>
+    <article className="flex flex-col overflow-hidden rounded-xl border border-stone-200 bg-[#fffdf8] shadow-[0_8px_22px_-14px_rgba(32,35,30,.55)]">
+      <a href={v.url} target="_blank" rel="noopener noreferrer" className="relative block aspect-[4/5] overflow-hidden sm:aspect-[9/12]" aria-label={`Watch “${v.title}” on ${PLATFORM_NAME[v.platform]} (opens in a new tab)`}>
         <ImageOrArt id={v.thumbnailId} alt="" seed={v.title.length + 3} />
         <span className="absolute inset-0 flex items-center justify-center" aria-hidden>
           <span className="flex h-16 w-16 items-center justify-center rounded-full bg-signal text-charcoal shadow-lg">

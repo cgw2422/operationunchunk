@@ -28,20 +28,20 @@ export function MobileMenu({ items }: { items: { href: string; label: string }[]
       <button
         ref={btn}
         type="button"
-        className="inline-flex h-11 w-11 items-center justify-center rounded-[3px] border-2 border-charcoal"
+        className="inline-flex h-11 w-11 items-center justify-center rounded-md text-mission hover:bg-charcoal/5"
         aria-expanded={open}
         aria-controls="mobile-nav"
         aria-label={open ? "Close menu" : "Open menu"}
         onClick={() => setOpen((o) => !o)}
       >
-        <span aria-hidden className="relative block h-3.5 w-5">
-          <span className={`absolute left-0 h-[2.5px] w-5 bg-charcoal transition ${open ? "top-1.5 rotate-45" : "top-0"}`} />
-          <span className={`absolute left-0 top-1.5 h-[2.5px] w-5 bg-charcoal transition ${open ? "opacity-0" : ""}`} />
-          <span className={`absolute left-0 h-[2.5px] w-5 bg-charcoal transition ${open ? "top-1.5 -rotate-45" : "top-3"}`} />
+        <span aria-hidden className="relative block h-[18px] w-7">
+          <span className={`absolute left-0 h-[3.5px] w-7 rounded-full bg-mission transition ${open ? "top-[7px] rotate-45" : "top-0"}`} />
+          <span className={`absolute left-0 top-[7px] h-[3.5px] w-7 rounded-full bg-mission transition ${open ? "opacity-0" : ""}`} />
+          <span className={`absolute left-0 h-[3.5px] w-7 rounded-full bg-mission transition ${open ? "top-[7px] -rotate-45" : "top-[14px]"}`} />
         </span>
       </button>
       {open && (
-        <nav id="mobile-nav" aria-label="Main" className="paper fixed inset-x-0 bottom-0 top-[72px] z-40 overflow-y-auto border-t-2 border-charcoal px-5 pb-10 pt-4">
+        <nav id="mobile-nav" aria-label="Main" className="paper fixed inset-x-0 bottom-0 top-[68px] z-40 overflow-y-auto px-5 pb-10 pt-6 sm:top-[76px] xl:top-[92px]">
           <ul className="divide-y divide-stone-200">
             {items.map((i) => (
               <li key={i.href}>

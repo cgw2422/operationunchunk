@@ -1,46 +1,51 @@
 import Link from "next/link";
-import { Logo } from "@/components/brand/Logo";
-import { MountainArt } from "@/components/brand/Art";
+import { BrandImage } from "@/components/brand/BrandImage";
 import { getSettings } from "@/lib/settings";
-import { NewsletterForm } from "./NewsletterForm";
 import { SocialLinks } from "./SocialLinks";
 
 export async function Footer() {
   const s = await getSettings();
   const items = s.navigation.items.filter((i) => i.visible);
+  const extra = [
+    { href: "/articles", label: "Articles" },
+    { href: "/recipes", label: "Recipes" },
+    { href: "/milestones", label: "Milestones" },
+    { href: "/contact", label: "Contact" },
+  ].filter((e) => !items.some((i) => i.href === e.href));
   return (
-    <footer className="mt-auto">
-      <MountainArt className="block h-24 w-full overflow-hidden sm:h-36 [&>svg]:h-full [&>svg]:w-full" seed={11} />
-      <div className="canvas-dark text-bone">
-        <div className="mx-auto grid max-w-7xl gap-10 px-5 py-12 sm:px-6 md:grid-cols-[1.2fr_1fr_1.3fr]">
-          <div>
-            <Logo size={72} dark />
-            <p className="font-display mt-4 text-3xl text-signal">{s.brand.slogan}</p>
-            <p className="mt-2 text-sm text-bone/80">{s.footer.tagline}</p>
-            <SocialLinks social={s.social} className="mt-5" />
-          </div>
+    <footer className="mt-auto text-bone">
+      {/* forest and mountain band from the approved mockup, blending into the footer green */}
+      <div aria-hidden className="h-[110px] bg-[url('/brand/art/forest-band-mobile.svg')] bg-cover bg-bottom sm:h-[150px] sm:bg-[url('/brand/art/forest-band.svg')] lg:h-[170px]" />
+      <div className="canvas-forest -mt-px">
+        <div className="mx-auto grid max-w-[1440px] items-center gap-7 px-5 pb-8 pt-2 text-center sm:px-8 lg:grid-cols-[auto_1fr_auto] lg:gap-10 lg:pt-0 lg:text-left">
+          <Link href="/" aria-label="Operation Unchunk — home" className="mx-auto inline-block lg:mx-0">
+            <BrandImage asset="wordmark" height={84} alt="" />
+          </Link>
+          <p className="font-nav flex items-center justify-center gap-3 whitespace-nowrap text-lg tracking-[0.1em] sm:gap-4 sm:text-2xl sm:tracking-[0.12em]">
+            <span aria-hidden className="h-[3px] w-7 shrink-0 rounded-full bg-signal sm:w-16" />
+            {s.brand.slogan}
+            <span aria-hidden className="h-[3px] w-7 shrink-0 rounded-full bg-signal sm:w-16" />
+          </p>
           <nav aria-label="Footer">
-            <p className="eyebrow text-signal">Explore</p>
-            <ul className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+            <ul className="flex max-w-md flex-wrap justify-center gap-x-5 gap-y-2 text-[0.9rem] font-semibold lg:justify-end">
               {items.map((i) => (
                 <li key={i.href}><Link className="hover:text-signal" href={i.href}>{i.label}</Link></li>
               ))}
-              <li><Link className="hover:text-signal" href="/articles">Articles</Link></li>
-              <li><Link className="hover:text-signal" href="/recipes">Recipes</Link></li>
-              <li><Link className="hover:text-signal" href="/milestones">Milestones</Link></li>
-              <li><Link className="hover:text-signal" href="/contact">Contact</Link></li>
+              {extra.map((i) => (
+                <li key={i.href}><Link className="hover:text-signal" href={i.href}>{i.label}</Link></li>
+              ))}
             </ul>
           </nav>
-          <div>
-            <p className="eyebrow text-signal">{s.newsletter.title}</p>
-            <p className="mt-2 text-sm text-bone/85">Free, straight to your inbox.</p>
-            <div className="mt-3"><NewsletterForm source="footer" dark compact consentText={s.newsletter.consentText} buttonLabel={s.newsletter.buttonLabel} /></div>
-          </div>
+        </div>
+        <div className="mx-auto flex max-w-[1440px] flex-col items-center gap-4 px-5 pb-6 sm:px-8 lg:flex-row lg:justify-between">
+          <p className="text-sm text-bone/85">{s.footer.tagline}</p>
+          <SocialLinks social={s.social} />
         </div>
         <div className="border-t border-bone/15">
-          <div className="mx-auto flex max-w-7xl flex-col gap-3 px-5 py-5 text-xs text-bone/70 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <div className="mx-auto flex max-w-[1440px] flex-col items-center gap-3 px-5 py-5 text-xs text-bone/75 sm:px-8 lg:flex-row lg:justify-between">
             <p>© {new Date().getFullYear()} Operation Unchunk. All rights reserved.</p>
-            <ul className="flex flex-wrap gap-4">
+            <ul className="flex flex-wrap justify-center gap-4">
+              <li><Link className="hover:text-signal" href="/newsletter">The Daily Unchunk</Link></li>
               <li><Link className="hover:text-signal" href="/privacy">Privacy Policy</Link></li>
               <li><Link className="hover:text-signal" href="/terms">Terms of Use</Link></li>
               <li><Link className="hover:text-signal" href="/health-disclaimer">Health Disclaimer</Link></li>

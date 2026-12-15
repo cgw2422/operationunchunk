@@ -1,18 +1,19 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { sanitizeRich } from "@/lib/sanitize";
-import { MountainArt } from "@/components/brand/Art";
 import { ArticleCard } from "./cards";
 import type { ArticleCard as ArticleCardT } from "@/lib/public/content";
 import { cx, EmptyState } from "@/components/ui";
 
 export function PageHero({ eyebrow, title, subtitle, children }: { eyebrow?: string; title: string; subtitle?: string | null; children?: ReactNode }) {
   return (
-    <header className="canvas-dark relative overflow-hidden text-bone">
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 opacity-40" aria-hidden><MountainArt seed={title.length} height={260} /></div>
+    <header className="relative isolate overflow-hidden bg-charcoal text-bone">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/brand/art/hero-landscape.svg" alt="" aria-hidden className="absolute inset-0 -z-20 h-full w-full object-cover object-bottom" />
+      <div aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgba(20,22,18,.9)_0%,rgba(20,22,18,.72)_50%,rgba(20,22,18,.35)_100%)]" />
       <div className="relative mx-auto max-w-6xl px-4 pb-14 pt-12 sm:px-6 sm:pb-20 sm:pt-16">
-        {eyebrow && <p className="eyebrow text-signal">{eyebrow}</p>}
-        <h1 className="font-display text-5xl leading-[0.9] sm:text-7xl">{title}</h1>
+        {eyebrow && <p className="font-display text-xl text-signal sm:text-2xl">{eyebrow}</p>}
+        <h1 className="font-display mt-1 text-5xl leading-[0.9] sm:text-7xl"><span className="swoosh inline-block pb-[0.18em] [background-size:80%_0.14em]">{title}</span></h1>
         {subtitle && <p className="mt-4 max-w-2xl font-heading text-lg font-bold text-bone/90 sm:text-xl">{subtitle}</p>}
         {children}
       </div>
@@ -30,16 +31,16 @@ export function PageSections({ sections }: { sections: PageSection[] }) {
     <div className="space-y-14">
       {visible.map((s) => (
         <section key={s.id} id={s.id} aria-labelledby={`h-${s.id}`} className="scroll-mt-24">
-          <h2 id={`h-${s.id}`} className="font-heading text-2xl font-extrabold sm:text-3xl">{s.heading}</h2>
+          <h2 id={`h-${s.id}`} className="font-display text-3xl sm:text-4xl"><span className="swoosh inline-block pb-[0.2em] [background-size:100%_0.18em]">{s.heading}</span></h2>
           {s.body && <div className="prose-unchunk mt-3" dangerouslySetInnerHTML={{ __html: sanitizeRich(s.body) }} />}
           {s.imageId && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={`/media/${s.imageId}`} alt={s.imageAlt ?? ""} loading="lazy" className="mt-5 w-full border-2 border-charcoal" />
+            <img src={`/media/${s.imageId}`} alt={s.imageAlt ?? ""} loading="lazy" className="mt-5 w-full rounded-lg" />
           )}
           {s.scriptureText && (
-            <figure className="mt-5 border-l-4 border-signal bg-bone-200 p-5">
-              <blockquote className="font-heading text-lg font-bold italic">“{s.scriptureText}”</blockquote>
-              <figcaption className="eyebrow mt-2 !text-[0.72rem] text-mission">{s.scriptureRef} (KJV)</figcaption>
+            <figure className="canvas-green mt-6 rounded-lg px-5 pb-5 pt-5 text-center text-bone">
+              <blockquote className="font-heading text-lg font-bold italic sm:text-xl">“{s.scriptureText}”</blockquote>
+              <figcaption className="mt-3"><span className="font-nav inline-block rounded bg-signal px-3 py-0.5 text-charcoal">{s.scriptureRef} KJV</span></figcaption>
             </figure>
           )}
         </section>
@@ -70,10 +71,10 @@ export function Container({ children, narrow, className }: { children: ReactNode
 
 export function NewsletterCta() {
   return (
-    <aside className="canvas-green mt-16 p-6 text-bone sm:p-8">
-      <p className="eyebrow text-signal">The Daily Unchunk</p>
+    <aside className="canvas-green mt-16 rounded-xl p-6 text-bone shadow-[0_10px_30px_-14px_rgba(32,35,30,.7)] sm:p-8">
+      <p className="font-display text-xl text-signal">The Daily Unchunk</p>
       <p className="mt-1 font-display text-3xl sm:text-4xl">Follow the mission in your inbox.</p>
-      <Link href="/newsletter" className="btn btn-primary mt-4">Join the Mission</Link>
+      <Link href="/newsletter" className="btn btn-primary mt-4 rounded-md">Join the Mission →</Link>
     </aside>
   );
 }
