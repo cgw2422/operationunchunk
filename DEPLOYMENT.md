@@ -27,13 +27,48 @@ See `.env.example` for the full list. Minimum:
 | `SETUP_TOKEN` | `openssl rand -base64 24` (only needed until the founder account exists) |
 | `STORAGE_DRIVER` + storage vars | see above |
 
-Optional, for subdomains:
+### Domains and HTTPS (root, `app.` and `admin.`)
 
-* `APP_HOST=app.operationunchunk.com`
-* `ADMIN_HOST=admin.operationunchunk.com`
-* `COOKIE_DOMAIN=.operationunchunk.com`
+One web service serves all three hostnames:
 
-Add each domain under the service's **Networking → Custom domains** and point DNS at Railway.
+| Domain | What it shows |
+| --- | --- |
+| `operationunchunk.com` | Public website |
+| `app.operationunchunk.com` | Tracking app (internally `/app`) |
+| `admin.operationunchunk.com` | Admin (internally `/admin`) |
+
+1. In the web service, open **Settings → Networking → Custom domains** and add all three. Railway shows the DNS record for each.
+2. Create those records at your DNS provider. Railway issues and renews HTTPS certificates automatically once DNS resolves. HSTS is already sent by the app.
+3. Set these variables:
+   * `APP_URL=https://operationunchunk.com`
+   * `APP_HOST=app.operationunchunk.com`
+   * `ADMIN_HOST=admin.operationunchunk.com`
+   * `COOKIE_DOMAIN=.operationunchunk.com` (one sign-in works on all three hosts)
+   * `ACCOUNT_URL=https://app.operationunchunk.com` (optional: links in account emails then open on the app host)
+
+**Founder-only first.** You can launch just the app: add only `app.operationunchunk.com` and set `APP_HOST`. Leave the root domain until the public site is ready.
+
+### Transactional email (password reset)
+
+"Forgot password?" emails a one-time link that is valid for 30 minutes. It needs one provider:
+
+| Variable | Value |
+| --- | --- |
+| `EMAIL_PROVIDER` | `resend` or `postmark` |
+| `EMAIL_FROM` | e.g. `Operation Unchunk <no-reply@operationunchunk.com>`. The domain must be verified with the provider. |
+| `RESEND_API_KEY` | from resend.com → API Keys (if `resend`) |
+| `POSTMARK_SERVER_TOKEN` | from Postmark → Server → API Tokens (if `postmark`) |
+
+Set up the provider:
+
+1. Create an account with the provider.
+2. Add `operationunchunk.com` as a sending domain, and add the SPF, DKIM (and, for Postmark, Return-Path) DNS records it lists. Wait for verification.
+3. Set the variables above and redeploy. The startup log stops warning that email isn't configured.
+
+Then **test it.** Open `/forgot-password`, request a link for your own account, and confirm the email arrives and the link works. Check spam as well.
+
+* A provider accepting a message is **not** proof of delivery. Only a received email is.
+* Until this is done, the forgot-password page says email isn't set up, and recovery is `npm run account:reset-password` in a Railway shell.
 
 Never put API keys for Beehiiv in env vars. They are entered in **Admin → Integrations** and stored encrypted.
 
@@ -84,12 +119,32 @@ In **Admin → Integrations**, enter the Beehiiv API key and publication ID (`pu
 
 Creating posts through the API (`beehiiv_post_creation` flag) depends on your Beehiiv plan. Turn the flag on only after you confirm your plan supports it. The manual export (copy HTML) always works.
 
-## 6. Backups and operations
+## 6. Backups, monitoring and operations
 
-* Enable Railway Postgres backups, or schedule `pg_dump` to a private bucket.
-* Back up the media bucket or volume.
+**Backups.**
+
+* Enable **Railway Postgres backups** (database service → Backups), or schedule `pg_dump` to a private bucket.
+* Test a restore once.
+* Back up the media bucket (bucket versioning or replication) or the Railway volume.
+
+**Monitoring.**
+
+* `GET /api/health` returns `{"status":"ok"}`, or 503 when the database is unreachable. Railway already uses it as the deploy health check.
+* Add an external uptime monitor (any HTTP monitor) on `https://operationunchunk.com/api/health`, and on the app host if you use it.
+* Turn on Railway's deploy-failure and crash notifications.
+* Check **Admin → Scheduled jobs** for failed jobs, and **Admin → Audit log** for sign-ins and sensitive changes.
+
+**Operations.**
+
 * Rotating `ENCRYPTION_KEY` makes the stored Beehiiv key unreadable. Re-enter the key in Admin → Integrations afterwards.
 * Logs never contain health values, passwords, tokens or full email addresses. Keep it that way when adding logging.
+
+## 7. Brand assets
+
+The original approved files live in `operation-unchunk-brand-assets/` and are never modified. The processed versions in `public/brand/`, `public/icons/`, `public/email/` and `public/favicon.ico` are committed.
+
+* If you replace an original (for example a higher-resolution app icon), run `npm run brand:build`.
+* Then bump `VERSION` in `public/sw.js`, so installed apps fetch the new icons.
 
 ## Local development
 
@@ -113,7 +168,7 @@ npm run setup:founder
 ```bash
 npm run db:seed:dev
 ```
-`db:seed:dev` is optional: it adds clearly labelled sample articles for local use. Then start the server:
+`db:seed:dev` is optional. It adds clearly labelled sample articles and a sample newsletter issue for local use. All are flagged as development content: hidden publicly in production, never sendable, and never allowed into a real issue. Then start the server:
 
 ```bash
 npm run dev

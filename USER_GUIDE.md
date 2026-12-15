@@ -24,6 +24,7 @@ Install it on your phone: open the site in Safari or Chrome, then **Share → Ad
 * Progress photos are private files. Only short-lived signed links can open them, and only for you.
 * **Settings → Your data** lets you download everything as JSON, or delete your account.
 * **Settings → Security** covers your password, two-factor authentication and signing out everywhere.
+* **Forgot your password?** Use the link on the sign-in page. You'll get an email with a link that works once, within 30 minutes, and signs you out everywhere else. This only works once an email provider is set up (see `DEPLOYMENT.md`). Until then, the page tells you to use `npm run account:reset-password`.
 
 ---
 
@@ -80,17 +81,39 @@ Also in this area:
 
 Issue numbers (#001, #002…) are separate from operation day numbers.
 
-## 5. Social graphics (Admin → Social graphics)
+## 5. Covers and social graphics (Admin → Social graphics)
 
-* Templates: daily numbers, scripture/quote, milestone, article promo and newsletter cover.
+**Daily Unchunk cover.** The default template matches the publication thumbnail and comes out at exactly 1200×630.
+
+* **Opening it from an issue.** Press **Generate cover** on the issue. The issue number, date and headline are prefilled.
+* **What you can set:**
+  * issue and date;
+  * headline and subtitle;
+  * a photo from the media library;
+  * logo: shield, primary or circular badge;
+  * background: mountain artwork, the original thumbnail, or a solid brand colour;
+  * an optional KJV scripture reference;
+  * the "Faith • Family • Health" bar.
+* **Saving.** **Save & use as issue cover** stores it in the media library and sets it as the issue's cover and social image.
+
+**Templates.**
+
+* Under **Save this look as a template**, name and save the current look: template, size, colours, logo and background.
+* **Start from a saved template** applies a saved look. It keeps this issue's own headline, date and numbers.
+
+**Other graphics.**
+
+* Daily numbers, scripture/quote, milestone and article promo.
 * Sizes: square, portrait, story and landscape.
 * Numbers are prefilled from **published** data only, and you can edit them.
-* Save the graphic to the media library and download the PNG.
 * Captions for published articles are ready to copy.
 
 ## 6. Settings and integrations
 
 * **Site settings.** Hero text, navigation (it can link only to pages that exist), social links, progress display (show or hide weights and the goal) and SEO defaults.
+  * **Photos.** Upload a desktop hero photo and, optionally, a separate phone crop, plus the "Why Behind the Weight" photo. Until you do, the site shows branded landscape artwork.
+  * **Logo.** The approved logo is built in. The logo upload is only an override.
+  * **Share image.** The default share image is the Daily Unchunk thumbnail. A different one can be set under SEO, and each article can have its own.
 * **Integrations.** Beehiiv API key and publication ID, stored encrypted. Press **Test connection**: Beehiiv shows as connected only after a successful test.
 * **Feature flags.** Public registration, membership, community and shop are all **off**. The shop and paid membership can't be turned on in this version.
 * **Users & roles.** Editors and assistants get only the permissions they need. Administrators never see anyone's private tracking data.
