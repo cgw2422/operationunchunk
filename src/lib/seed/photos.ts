@@ -11,7 +11,8 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import type { PrismaClient } from "@/generated/prisma/client";
-import { storeImage, pregenerateVariants } from "../media";
+import { storeImage, pregenerateVariants, processImage } from "../media";
+import { storage } from "../storage";
 import { getSettings, saveSetting, type GalleryPhoto } from "../settings";
 import type { MediaFolder } from "@/shared/media-url";
 
@@ -47,11 +48,14 @@ type Ids = Record<string, string>;
 
 export async function importPersonalPhotos(db: PrismaClient, opts: { dir?: string; log?: (m: string) => void } = {}): Promise<{ imported: number; skipped: string }> {
   const log = opts.log ?? (() => {});
+  const dir0 = opts.dir ?? path.join(process.cwd(), "Photos");
+  const restored = await restoreMissingFiles(db, dir0, log);
+  if (restored) log(`  ✔ Restored ${restored} imported photo file(s) that were missing from storage`);
   const marker = await db.siteSetting.findUnique({ where: { key: MARKER } });
   if (marker && Number((marker.value as { version?: number })?.version ?? 0) >= PHOTO_IMPORT_VERSION) return { imported: 0, skipped: "already imported" };
   const owner = await db.user.findFirst({ where: { isFounder: true }, select: { id: true } });
   if (!owner) return { imported: 0, skipped: "no owner account yet" };
-  const dir = opts.dir ?? path.join(process.cwd(), "Photos");
+  const dir = dir0;
   try { await fs.access(dir); } catch { return { imported: 0, skipped: "Photos folder not found" }; }
 
   const ids: Ids = {};
@@ -73,6 +77,30 @@ export async function importPersonalPhotos(db: PrismaClient, opts: { dir?: strin
   await fillEmptySlots(ids);
   await db.siteSetting.upsert({ where: { key: MARKER }, create: { key: MARKER, value: { version: PHOTO_IMPORT_VERSION, at: new Date().toISOString(), ids } }, update: { value: { version: PHOTO_IMPORT_VERSION, at: new Date().toISOString(), ids } } });
   return { imported: Object.keys(ids).length, skipped: "" };
+}
+
+/**
+ * Puts back the stored file of any imported photo whose file has gone missing (for example when
+ * storage is the container's own disk and a redeploy wiped it). The library entry, its id and every
+ * page that uses it stay as they are; only the missing file is re-created from the original in
+ * Photos/. Resized versions are regenerated on first request. Runs on every start and is cheap when
+ * nothing is missing.
+ */
+export async function restoreMissingFiles(db: PrismaClient, dir: string, log: (m: string) => void = () => {}): Promise<number> {
+  const assets = await db.mediaAsset.findMany({ where: { tags: { hasSome: PERSONAL_PHOTOS.map((p) => `import:${p.key}`) } }, select: { id: true, storageKey: true, tags: true } });
+  let n = 0;
+  for (const a of assets) {
+    if (await storage().get(a.storageKey)) continue;
+    const key = a.tags.find((t) => t.startsWith("import:"))!.slice("import:".length);
+    const p = PERSONAL_PHOTOS.find((x) => x.key === key);
+    if (!p) continue;
+    let buf: Buffer;
+    try { buf = await fs.readFile(path.join(dir, p.file)); } catch { log(`  · ${p.file} not found, can't restore`); continue; }
+    const out = await processImage(buf, { format: "jpeg" });
+    await storage().put(a.storageKey, out.buffer, out.mimeType);
+    n++;
+  }
+  return n;
 }
 
 const alt = (key: string) => PERSONAL_PHOTOS.find((p) => p.key === key)!.alt;
