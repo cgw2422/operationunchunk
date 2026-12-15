@@ -40,7 +40,7 @@ export default async function IssuePage({ params, searchParams }: { params: Prom
   return (
     <div className="space-y-6">
       <AdminHeader title={`Issue #${n}`} description={issue.subject} back={{ href: "/admin/newsletters", label: "All issues" }}
-        actions={<form action={duplicateIssueAction}><input type="hidden" name="id" value={issue.id} /><SubmitButton className="btn btn-outline btn-sm" pendingLabel="Copying…">Duplicate as new issue</SubmitButton></form>} />
+        actions={<><Link href={`/admin/social?issue=${issue.id}`} className="btn btn-outline btn-sm">Generate cover</Link><form action={duplicateIssueAction}><input type="hidden" name="id" value={issue.id} /><SubmitButton className="btn btn-outline btn-sm" pendingLabel="Copying…">Duplicate as new issue</SubmitButton></form></>} />
       <Flash msg={msg} />
       {issue.isDevSeed && <Alert tone="warning" title="Development seed">This issue is sample data and can never appear in the public archive.</Alert>}
 
