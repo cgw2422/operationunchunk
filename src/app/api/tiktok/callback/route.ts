@@ -2,6 +2,7 @@
 //   <APP_URL>/api/tiktok/callback
 // Verifies the anti-forgery state cookie and the signed-in admin before exchanging the code.
 import { NextResponse } from "next/server";
+import { siteUrl } from "@/lib/env";
 import { cookies } from "next/headers";
 import { getCurrentUser } from "@/lib/auth/session";
 import { can } from "@/lib/auth/core";
@@ -12,7 +13,7 @@ export const dynamic = "force-dynamic";
 
 
 function back(req: Request, msg: string) {
-  const u = new URL("/admin/videos", req.url);
+  const u = new URL(siteUrl("/admin/videos"));
   u.searchParams.set("msg", msg);
   return NextResponse.redirect(u);
 }
@@ -23,7 +24,7 @@ export async function GET(req: Request) {
   const expected = jar.get(TIKTOK_STATE_COOKIE)?.value ?? "";
   jar.delete(TIKTOK_STATE_COOKIE);
   const user = await getCurrentUser();
-  if (!user || !can(user, "integrations.manage")) return NextResponse.redirect(new URL("/login?next=%2Fadmin%2Fvideos", req.url));
+  if (!user || !can(user, "integrations.manage")) return NextResponse.redirect(new URL(siteUrl("/login?next=%2Fadmin%2Fvideos")));
   const state = url.searchParams.get("state") ?? "";
   if (!expected || !state || !safeEqual(state, expected)) return back(req, "⚠️ TikTok sign-in expired or didn't match. Try Connect TikTok again.");
   const err = url.searchParams.get("error");
