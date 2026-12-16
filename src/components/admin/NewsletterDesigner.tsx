@@ -8,11 +8,11 @@ import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, v
 import { CSS } from "@dnd-kit/utilities";
 import { BLOCKS, BLOCK_MAP, PALETTE_SWATCHES, STYLE_FIELDS, makeBlock, type BlockStyle, type FieldDef, type NewsletterBlock } from "@/shared/newsletter";
 import { newBlockId } from "@/shared/blocks";
-import { saveIssueAction, previewIssueAction, approveIssueAction, saveTemplateFromIssueAction, saveReusableBlockAction, saveTemplateAction, previewTemplateAction } from "@/app/admin/newsletters/actions";
+import { saveIssueAction, previewIssueAction, beehiivSyncAction, publishWebAction, beehiivEditorLinkAction, unpublishWebAction, reopenIssueAction, saveTemplateFromIssueAction, saveReusableBlockAction, saveTemplateAction, previewTemplateAction } from "@/app/admin/newsletters/actions";
 import { RichText } from "./RichText";
 import { ImageField } from "./MediaPicker";
 import { Alert, Badge, cx } from "@/components/ui";
-import { CopyButton, Modal } from "@/components/ui/client";
+import { ConfirmButton, CopyButton, Modal, SubmitButton } from "@/components/ui/client";
 import { STATUS_TONE } from "./ui";
 
 export interface DesignerDoc { title: string; subject: string; previewText: string | null; issueDate: string; coverImageId: string | null; blocks: NewsletterBlock[] }
@@ -30,11 +30,24 @@ interface Props {
   canApprove?: boolean;
   templateMeta?: { name: string; description: string | null };
   welcome?: boolean;
+  /** Issue publishing state (Beehiiv draft + website archive). */
+  publish?: PublishState;
+}
+
+export interface PublishState {
+  beehiivReady: boolean;
+  beehiivPostId: string | null;
+  beehiivEditorUrl: string | null;
+  beehiivSyncedAt: string | null;
+  beehiivPostStatus: string | null;
+  webPublishedAt: string | null;
+  archiveUrl: string | null;
+  isDevSeed: boolean;
 }
 
 const GROUPS = ["Layout", "Text", "Articles", "Progress", "Life", "Faith", "Media", "Future"] as const;
 
-export function NewsletterDesigner({ mode, id, issueNumber, status = "DRAFT", initial, refs: initialRefs, reusable, canApprove, templateMeta, welcome = false }: Props) {
+export function NewsletterDesigner({ mode, id, issueNumber, status = "DRAFT", initial, refs: initialRefs, reusable, canApprove, templateMeta, welcome = false, publish }: Props) {
   const fileBase = welcome ? "welcome-email" : mode === "template" ? "newsletter-template" : `daily-unchunk-${String(issueNumber).padStart(3, "0")}`;
   const router = useRouter();
   const locked = mode === "issue" && status !== "DRAFT";
@@ -51,7 +64,6 @@ export function NewsletterDesigner({ mode, id, issueNumber, status = "DRAFT", in
   const [device, setDevice] = useState<"desktop" | "mobile">("desktop");
   const [preview, setPreview] = useState<{ html?: string; text?: string; problems?: Problem[]; error?: string; loading?: boolean }>({});
   const [msg, setMsg] = useState<{ ok?: string; error?: string }>({});
-  const [reviewed, setReviewed] = useState(false);
   const [pending, start] = useTransition();
   const [paletteOpen, setPaletteOpen] = useState(false);
   const seq = useRef(0);
@@ -130,10 +142,11 @@ export function NewsletterDesigner({ mode, id, issueNumber, status = "DRAFT", in
   }, [mode, id, payload, doc, welcome]);
   useEffect(() => { if (view === "preview") void loadPreview(); }, [view]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const approve = () => start(async () => {
+  /** Runs a publishing step on the latest saved content. */
+  const run = (fn: () => Promise<{ ok: boolean; message?: string; error?: string }>) => start(async () => {
     setMsg({});
     if (dirty && !(await save(true))) return setMsg({ error: "Fix the save error first." });
-    const r = await approveIssueAction(id, reviewed);
+    const r = await fn();
     if (r.ok) { setMsg({ ok: r.message }); router.refresh(); } else setMsg({ error: r.error });
   });
 
@@ -164,21 +177,24 @@ export function NewsletterDesigner({ mode, id, issueNumber, status = "DRAFT", in
       <div className="sticky top-14 z-20 -mx-4 flex flex-wrap items-center gap-2 border-b border-stone-200 bg-bone/95 px-4 py-2 text-sm backdrop-blur sm:-mx-8 sm:px-8">
         {mode === "issue" && <Badge tone={STATUS_TONE[status] ?? "stone"}>{status.toLowerCase()}</Badge>}
         {!locked && <span aria-live="polite" className="text-stone-700">{saveState.saving ? "Saving…" : saveState.error ? <span className="text-danger">⚠ {saveState.error}</span> : dirty ? "Unsaved changes" : saveState.at ? `Saved ${new Date(saveState.at).toLocaleTimeString()}` : "All changes saved"}</span>}
-        {locked && <span className="text-stone-700">🔒 Approved content is locked. Reopen to edit.</span>}
+        {locked && <span className="text-stone-700">🔒 {publish?.webPublishedAt ? "Published on the website, so the content is locked. Unpublish it from the website to edit." : "Approved content is locked. Reopen to edit."}</span>}
         <span className="flex-1" />
         {!locked && <>
           <button type="button" className="btn btn-ghost btn-sm" onClick={undo} disabled={!past.length} aria-label="Undo">↶ Undo</button>
           <button type="button" className="btn btn-ghost btn-sm" onClick={redo} disabled={!future.length} aria-label="Redo">↷ Redo</button>
-          <button type="button" className="btn btn-outline btn-sm" onClick={() => void save(true)}>Save version</button>
+          <button type="button" className="btn btn-outline btn-sm" onClick={() => void save(true)}>Save Draft</button>
         </>}
         {(
           <div role="tablist" aria-label="View" className="flex rounded border border-stone-300">
             <button role="tab" aria-selected={view === "design"} type="button" disabled={locked} className={cx("px-3 py-1", view === "design" && "bg-charcoal text-bone")} onClick={() => setView("design")}>Design</button>
-            <button role="tab" aria-selected={view === "preview"} type="button" className={cx("px-3 py-1", view === "preview" && "bg-charcoal text-bone")} onClick={() => setView("preview")}>Preview</button>
+            <button role="tab" aria-selected={view === "preview"} type="button" className={cx("px-3 py-1", view === "preview" && "bg-charcoal text-bone")} onClick={() => setView("preview")}>Preview Newsletter</button>
           </div>
         )}
       </div>
 
+      {mode === "issue" && publish && canApprove && (
+        <PublishPanel id={id} status={status} locked={locked} p={publish} pending={pending} run={run} onPreview={() => setView("preview")} onSave={() => void save(true)} />
+      )}
       {msg.ok && <Alert tone="success">{msg.ok}</Alert>}
       {msg.error && <Alert tone="error">{msg.error}</Alert>}
 
@@ -286,25 +302,16 @@ export function NewsletterDesigner({ mode, id, issueNumber, status = "DRAFT", in
                 <ul className="space-y-1 text-sm">{(preview.problems ?? []).map((p, i) => <li key={i} className={p.level === "blocker" ? "text-danger" : "text-stone-700"}>{p.level === "blocker" ? "⛔" : "ℹ️"} {p.message}</li>)}</ul>
               )}
             </section>
-            {!locked && canApprove && (
-              <section className="panel space-y-3 p-4" aria-label="Approve">
-                <h2 className="font-heading font-extrabold">Approve</h2>
-                <p className="text-sm text-stone-700">Approval freezes this exact content (numbers, links and images) into the final email. It does not send anything.</p>
-                <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={reviewed} onChange={(e) => setReviewed(e.target.checked)} className="mt-1 h-5 w-5" /> I reviewed the preview, every number, and every link.</label>
-                <button type="button" className="btn btn-primary w-full" disabled={pending || blockerCount > 0} onClick={approve}>{pending ? "Approving…" : "Approve issue"}</button>
-                {blockerCount > 0 && <p className="text-sm text-danger">Fix the ⛔ items first.</p>}
-              </section>
-            )}
             {preview.html && (
               <section className="panel space-y-2 p-4" aria-label="Export">
-                <h2 className="font-heading font-extrabold">Export {mode === "template" ? "" : locked ? "(final)" : "(draft preview)"}</h2>
+                <h2 className="font-heading font-extrabold">{mode === "issue" ? "Manual export (backup)" : "Export"}</h2>
                 <div className="flex flex-wrap gap-2">
                   <CopyButton text={preview.html} label="Copy HTML" />
                   <CopyButton text={preview.text ?? ""} label="Copy plain text" />
                   <button type="button" className="btn btn-outline btn-sm" onClick={() => download(preview.html!, `${fileBase}.html`, "text/html")}>Download HTML</button>
                   <button type="button" className="btn btn-outline btn-sm" onClick={() => download(preview.text ?? "", `${fileBase}.txt`, "text/plain")}>Download text</button>
                 </div>
-                {!locked && mode === "issue" && <p className="hint">Draft exports may change. Approve first and export the final version for sending.</p>}
+                {mode === "issue" && <p className="hint">Backup if Beehiiv&apos;s API isn&apos;t available: paste this HTML into a Beehiiv post (as an HTML snippet).</p>}
                 {welcome && <p className="hint">Paste this into your email platform&apos;s welcome email settings (in Beehiiv: Settings → Welcome email). Beehiiv&apos;s API doesn&apos;t manage welcome emails, so this step is manual.</p>}
               </section>
             )}
@@ -504,6 +511,88 @@ function SaveAsTemplate({ issueId, beforeSave }: { issueId: string; beforeSave: 
         <button className="btn btn-outline btn-sm">Save</button>
       </form>
       {m.ok && <p className="text-sm text-mission">{m.ok}</p>}{m.error && <p className="text-sm text-danger">{m.error}</p>}
+    </section>
+  );
+}
+
+const fmtWhen = (iso: string | null) => (iso ? new Date(iso).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : "");
+
+/** Save Draft · Preview Newsletter · Save Draft to Beehiiv / Update Beehiiv Draft · Open in Beehiiv · Publish to Website */
+function PublishPanel({ id, status, locked, p, pending, run, onPreview, onSave }: { id: string; status: string; locked: boolean; p: PublishState; pending: boolean; run: (fn: () => Promise<{ ok: boolean; message?: string; error?: string }>) => void; onPreview: () => void; onSave: () => void }) {
+  const [confirmUpdate, setConfirmUpdate] = useState(false);
+  const [overwrite, setOverwrite] = useState(false);
+  const [confirmPublish, setConfirmPublish] = useState(false);
+  const [reviewed, setReviewed] = useState(false);
+  const [linkSetup, setLinkSetup] = useState(false);
+  const has = !!p.beehiivPostId;
+  const sentInBeehiiv = p.beehiivPostStatus && p.beehiivPostStatus !== "draft";
+  return (
+    <section aria-label="Publish" className="panel space-y-3 p-4">
+      <div className="flex flex-wrap items-center gap-2">
+        {!locked && <button type="button" className="btn btn-outline btn-sm" onClick={onSave}>Save Draft</button>}
+        <button type="button" className="btn btn-outline btn-sm" onClick={onPreview}>Preview Newsletter</button>
+        {p.isDevSeed ? <span className="text-sm text-stone-700">Sample issue: Beehiiv and the website are disabled.</span> : <>
+          {!has && <button type="button" className="btn btn-primary btn-sm" disabled={pending || !p.beehiivReady} onClick={() => run(() => beehiivSyncAction(id))}>{pending ? "Working…" : "Save Draft to Beehiiv"}</button>}
+          {has && <button type="button" className="btn btn-primary btn-sm" disabled={pending || !p.beehiivReady || !!sentInBeehiiv} onClick={() => { setOverwrite(false); setConfirmUpdate(true); }}>Update Beehiiv Draft</button>}
+          {has && (p.beehiivEditorUrl
+            ? <a href={p.beehiivEditorUrl} target="_blank" rel="noopener noreferrer" className="btn btn-dark btn-sm">Open in Beehiiv <span aria-hidden>↗</span><span className="sr-only"> (opens in a new tab)</span></a>
+            : <button type="button" className="btn btn-dark btn-sm" onClick={() => setLinkSetup(true)}>Open in Beehiiv</button>)}
+          {!p.webPublishedAt
+            ? <button type="button" className="btn btn-outline btn-sm" disabled={pending} onClick={() => { setReviewed(false); setConfirmPublish(true); }}>Publish to Website</button>
+            : <a href={p.archiveUrl ?? "#"} target="_blank" rel="noopener noreferrer" className="btn btn-outline btn-sm">View on website <span aria-hidden>↗</span></a>}
+        </>}
+      </div>
+      {!p.isDevSeed && (
+        <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
+          <div><dt className="inline font-semibold">Beehiiv: </dt><dd className="inline">{!p.beehiivReady ? <>not set up. <a className="underline" href="/admin/integrations">Set up Beehiiv</a></> : has ? <>draft saved{p.beehiivSyncedAt ? <> · last synced <time dateTime={p.beehiivSyncedAt}>{fmtWhen(p.beehiivSyncedAt)}</time></> : null}{sentInBeehiiv ? <strong> · {p.beehiivPostStatus === "confirmed" ? "scheduled or sent in Beehiiv" : p.beehiivPostStatus}</strong> : null}</> : "no draft yet"}</dd></div>
+          <div><dt className="inline font-semibold">Website: </dt><dd className="inline">{p.webPublishedAt ? <>published <time dateTime={p.webPublishedAt}>{fmtWhen(p.webPublishedAt)}</time></> : "not published"}</dd></div>
+        </dl>
+      )}
+      {has && <p className="hint">Add ads, make final edits, send tests, schedule and send in Beehiiv. Unchunk HQ never sends or schedules anything.</p>}
+      {locked && p.webPublishedAt && (
+        <form action={unpublishWebAction}><input type="hidden" name="id" value={id} /><ConfirmButton className="btn btn-ghost btn-sm" message="Remove this issue from the public archive on OperationUnchunk.com? Your Beehiiv draft is not affected.">Unpublish from website</ConfirmButton></form>
+      )}
+      {locked && !p.webPublishedAt && (status === "APPROVED" || status === "SCHEDULED") && (
+        <form action={reopenIssueAction}><input type="hidden" name="id" value={id} /><ConfirmButton className="btn btn-ghost btn-sm" message="Reopen this issue for editing?">Reopen for editing</ConfirmButton></form>
+      )}
+
+      <Modal open={confirmUpdate} onClose={() => setConfirmUpdate(false)} title="Update Beehiiv Draft?">
+        <div className="space-y-3 text-sm">
+          <Alert tone="warning" title="This may overwrite changes made in Beehiiv">Beehiiv&apos;s API can&apos;t edit an existing post. Updating creates a fresh draft from this design and deletes the current Beehiiv draft, so <strong>ads, edits and anything else you added in Beehiiv will be lost</strong>. If you&apos;ve already worked on it in Beehiiv, make your remaining changes there instead.</Alert>
+          <p>Only a post that is still a draft is replaced. Scheduled or sent posts are never touched.</p>
+          <label className="flex items-start gap-2"><input type="checkbox" className="mt-1 h-5 w-5" checked={overwrite} onChange={(e) => setOverwrite(e.target.checked)} /> I understand changes made directly in Beehiiv will be replaced.</label>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className="btn btn-primary btn-sm" disabled={!overwrite || pending} onClick={() => { setConfirmUpdate(false); run(() => beehiivSyncAction(id, { replace: true, confirmOverwrite: true })); }}>Replace Beehiiv draft</button>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => setConfirmUpdate(false)}>Cancel</button>
+          </div>
+        </div>
+      </Modal>
+
+      <Modal open={confirmPublish} onClose={() => setConfirmPublish(false)} title="Publish to Website?">
+        <div className="space-y-3 text-sm">
+          <p>This adds the issue to the public archive on OperationUnchunk.com and locks its content. It doesn&apos;t send any email, and it doesn&apos;t change your Beehiiv draft.</p>
+          <label className="flex items-start gap-2"><input type="checkbox" className="mt-1 h-5 w-5" checked={reviewed} onChange={(e) => setReviewed(e.target.checked)} /> I reviewed the preview, every number and every link.</label>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className="btn btn-primary btn-sm" disabled={!reviewed || pending} onClick={() => { setConfirmPublish(false); run(() => publishWebAction(id, true)); }}>Publish to website</button>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => setConfirmPublish(false)}>Cancel</button>
+          </div>
+        </div>
+      </Modal>
+
+      <Modal open={linkSetup} onClose={() => setLinkSetup(false)} title="Connect “Open in Beehiiv”">
+        <form action={beehiivEditorLinkAction} className="space-y-3 text-sm">
+          <input type="hidden" name="id" value={id} />
+          <p>Beehiiv&apos;s API doesn&apos;t provide a link to its editor, so this is a one-time setup:</p>
+          <ol className="list-decimal space-y-1 pl-5">
+            <li>In Beehiiv, open <strong>Posts</strong> and open this issue&apos;s draft.</li>
+            <li>Copy the address from your browser&apos;s address bar and paste it below.</li>
+          </ol>
+          <p>After that, every draft gets its own “Open in Beehiiv” link.</p>
+          <div className="field"><label className="label" htmlFor="bh-editor-url">Beehiiv draft address</label><input id="bh-editor-url" name="editorUrl" type="url" required className="input" placeholder="https://app.beehiiv.com/…" /></div>
+          <p className="hint">Beehiiv post ID: <code>{p.beehiivPostId}</code></p>
+          <SubmitButton className="btn btn-primary btn-sm">Save link</SubmitButton>
+        </form>
+      </Modal>
     </section>
   );
 }

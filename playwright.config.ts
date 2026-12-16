@@ -19,11 +19,17 @@ export default defineConfig({
     { name: "desktop", use: { ...devices["Desktop Chrome"], viewport: { width: 1366, height: 900 } } },
     { name: "mobile", use: { ...devices["Pixel 7"] } },
   ],
-  webServer: {
+  webServer: [{
+    // Mock Beehiiv API: the app talks to this instead of Beehiiv during E2E.
+    command: "npx tsx tests/e2e/mock-beehiiv.ts",
+    url: "http://127.0.0.1:3199/_health",
+    reuseExistingServer: !process.env.CI,
+    timeout: 60_000,
+  }, {
     command: `npx next dev -p ${port}`,
     url: `http://localhost:${port}/offline.html`,
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,
-    env: { DATABASE_URL: testDb, APP_URL: `http://localhost:${port}`, LOCAL_STORAGE_DIR: "./storage-test", STORAGE_DRIVER: "local", SETUP_TOKEN: "e2e-setup-token", CRON_SECRET: "e2e-cron-secret" },
-  },
+    env: { DATABASE_URL: testDb, APP_URL: `http://localhost:${port}`, LOCAL_STORAGE_DIR: "./storage-test", STORAGE_DRIVER: "local", SETUP_TOKEN: "e2e-setup-token", CRON_SECRET: "e2e-cron-secret", BEEHIIV_API_BASE: "http://127.0.0.1:3199/v2", BEEHIIV_API_KEY: "e2e-beehiiv-key", BEEHIIV_PUBLICATION_ID: "pub_00000000-0000-4000-8000-000000000001" },
+  }],
 });

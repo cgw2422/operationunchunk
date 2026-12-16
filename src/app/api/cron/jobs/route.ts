@@ -2,7 +2,7 @@
 // every 5 minutes, or `npm run jobs:run`). Jobs are claimed atomically, so overlapping runs are safe.
 import { NextResponse } from "next/server";
 import { runDueJobs } from "@/lib/mission";
-import { retryPendingSignups } from "@/lib/newsletter/signup";
+import { refreshSubscriberStatuses, retryPendingSignups } from "@/lib/newsletter/signup";
 import { safeEqual } from "@/lib/crypto";
 
 export const dynamic = "force-dynamic";
@@ -13,5 +13,6 @@ export async function POST(req: Request) {
   if (!secret || !safeEqual(auth, `Bearer ${secret}`)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const jobs = await runDueJobs();
   const signups = await retryPendingSignups().catch(() => null);
-  return NextResponse.json({ ok: true, jobs: jobs.length, failed: jobs.filter((j) => !j.ok).length, signups });
+  const statuses = await refreshSubscriberStatuses(25).catch(() => null);
+  return NextResponse.json({ ok: true, jobs: jobs.length, failed: jobs.filter((j) => !j.ok).length, signups, statusesChecked: statuses?.checked ?? 0 });
 }

@@ -59,9 +59,9 @@ describe("newsletter issue lifecycle", () => {
     await expect(issues.reopenIssue(founderId, issue.id)).rejects.toThrow(/permanent/);
   });
 
-  it("refuses Beehiiv draft creation while the feature flag is off", async () => {
+  it("refuses Beehiiv drafts when Beehiiv isn't set up", async () => {
     const issue = await db.newsletterIssue.findFirstOrThrow({ where: { status: "SENT" } });
-    await expect(issues.sendDraftToBeehiiv(founderId, issue.id)).rejects.toThrow(/turned off/);
+    await expect(issues.syncBeehiivDraft(founderId, issue.id)).rejects.toThrow(/isn't set up/);
   });
 });
 
@@ -92,7 +92,8 @@ describe("development sample content in newsletters", () => {
     const ok = await resolveBlocks(blocks, { issueNumber: devIssue.issueNumber, issueDate: "2026-01-01", campaign: "x", devSample: true });
     expect(ok.problems.filter((p) => /development sample/.test(p.message))).toHaveLength(0);
     await issues.approveIssue(founderId, devIssue.id, { confirmReviewed: true });
-    await expect(issues.sendDraftToBeehiiv(founderId, devIssue.id)).rejects.toThrow();
+    await expect(issues.syncBeehiivDraft(founderId, devIssue.id)).rejects.toThrow(/never sent to Beehiiv/);
+    await expect(issues.publishToWebsite(founderId, devIssue.id, { confirmReviewed: true })).rejects.toThrow(/public archive/);
     const prev = process.env.NODE_ENV;
     (process.env as Record<string, string>).NODE_ENV = "production";
     try {

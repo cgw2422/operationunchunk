@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import { cx } from "./index";
 
@@ -35,6 +35,7 @@ export function CopyButton({ text, label = "Copy", className = "btn btn-outline 
 
 export function Modal({ open, onClose, title, children, wide }: { open: boolean; onClose: () => void; title: string; children: ReactNode; wide?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const titleId = `modal-title-${useId().replace(/:/g, "")}`;
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
@@ -47,10 +48,10 @@ export function Modal({ open, onClose, title, children, wide }: { open: boolean;
       onClose={onClose}
       onCancel={onClose}
       className={cx("m-auto w-[min(96vw,40rem)] rounded-[4px] bg-bone p-0 text-charcoal backdrop:bg-charcoal/60", wide && "w-[min(96vw,64rem)]")}
-      aria-labelledby="modal-title"
+      aria-labelledby={titleId}
     >
       <div className="flex items-center justify-between border-b border-stone-200 px-5 py-3">
-        <h2 id="modal-title" className="font-heading text-lg font-extrabold">{title}</h2>
+        <h2 id={titleId} className="font-heading text-lg font-extrabold">{title}</h2>
         <button type="button" onClick={onClose} className="btn btn-ghost btn-sm" aria-label="Close dialog">✕</button>
       </div>
       <div className="max-h-[75vh] overflow-y-auto px-5 py-4">{open && children}</div>

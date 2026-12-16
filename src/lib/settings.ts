@@ -257,7 +257,6 @@ export const FEATURE_FLAGS: { key: string; description: string }[] = [
   { key: "premium_membership", description: "Premium membership features. Billing is not implemented; keep OFF." },
   { key: "community", description: "The Unchunk Crew community features (future)." },
   { key: "newsletter_sponsorship_blocks", description: "Allow sponsorship / advertisement blocks in newsletter issues." },
-  { key: "beehiiv_post_creation", description: "Send approved issues to Beehiiv as draft posts via API (requires a plan that supports the Create Post endpoint)." },
   { key: "shop", description: "Unchunk Supply Co. storefront (future). Not built — keep OFF." },
 ];
 

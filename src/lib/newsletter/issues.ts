@@ -1,6 +1,6 @@
 // Newsletter issue lifecycle: create (sequential issue numbers), edit, revisions, preview,
-// approve (immutable snapshot + final HTML/text), reopen, schedule (planning only), confirm SENT
-// (never automatic), archive, optional Beehiiv draft post (flag-gated, plan-restricted).
+// approve / publish to website (immutable snapshot + final HTML/text), reopen, archive, and Beehiiv
+// drafts (Beehiiv handles ads, final edits, testing and sending).
 import sharp from "sharp";
 import { z } from "zod";
 import { Prisma } from "@/generated/prisma/client";
@@ -8,10 +8,9 @@ import { db } from "../db";
 import { audit } from "../audit";
 import { storeImage } from "../media";
 import { siteUrl } from "../env";
-import { isFeatureEnabled } from "../settings";
-import { getBeehiiv, beehiivCreateDraftPost, ProviderError } from "../integrations/beehiiv";
+import { getBeehiiv, beehiivCreateDraftPost, beehiivDeleteDraft, beehiivGetPost, editorUrlFor, learnEditorTemplate, saveEditorUrlTemplate, ProviderError } from "../integrations/beehiiv";
 import { resolveBlocks, type Problem } from "./resolve";
-import { renderEmail } from "./render";
+import { renderEmail, renderEmailSections } from "./render";
 import { defaultDailyUnchunkTemplate } from "./template";
 import { BLOCK_MAP, issueCampaign, makeBlock, type NewsletterBlock } from "@/shared/newsletter";
 import { weightChartSvg } from "@/shared/chart-svg";
@@ -215,6 +214,7 @@ export async function approveIssue(userId: string, id: string, opts: { confirmRe
 export async function reopenIssue(userId: string, id: string) {
   const issue = await db.newsletterIssue.findUnique({ where: { id } });
   if (!issue) throw new IssueError("Issue not found.");
+  if (issue.webPublishedAt) throw new IssueError("This issue is on the website. Unpublish it from the website first, then reopen it.");
   if (issue.status !== "APPROVED" && issue.status !== "SCHEDULED") throw new IssueError(issue.status === "SENT" ? "Sent issues can't be reopened — they're a permanent record." : "Only approved issues can be reopened.");
   await db.newsletterDelivery.create({ data: { issueId: id, provider: "internal", action: "reopen", status: "ok", detail: { previousApprovedAt: issue.approvedAt?.toISOString() ?? null } } });
   await db.newsletterIssue.update({ where: { id }, data: { status: "DRAFT", snapshot: Prisma.DbNull, html: null, text: null, approvedAt: null, approvedById: null, scheduledFor: null } });
@@ -270,23 +270,116 @@ export async function duplicateIssue(userId: string, id: string) {
   return db.newsletterIssue.update({ where: { id: created.id }, data: { title: `${src.title} (copy)`, previewText: src.previewText, blocks: blocks as never, templateId: src.templateId } });
 }
 
-// ── Beehiiv (optional, flag-gated) ──
-export async function sendDraftToBeehiiv(userId: string, id: string) {
-  if (!(await isFeatureEnabled("beehiiv_post_creation"))) throw new IssueError("Beehiiv post creation is turned off. Use the manual export (copy HTML) instead.");
-  const b = await getBeehiiv();
-  if (!b || b.status !== "connected") throw new IssueError("Connect and test Beehiiv in Admin → Integrations first.");
+// ── Beehiiv drafts ──
+// Beehiiv is the delivery platform: Unchunk HQ only ever creates DRAFTS there. Ads, final edits,
+// test emails, scheduling and sending all happen in Beehiiv.
+
+/** Fully resolved content for an issue: the frozen snapshot once published, otherwise the saved draft. */
+async function contentFor(userId: string, issue: NonNullable<Awaited<ReturnType<typeof db.newsletterIssue.findUnique>>>) {
+  const issueDate = fromDbDate(issue.issueDate);
+  const snap = issue.snapshot as { blocks?: NewsletterBlock[] } | null;
+  if (issue.status !== "DRAFT" && snap?.blocks) return { blocks: snap.blocks, issueDate };
+  const { blocks, problems } = await resolveBlocks(cleanBlocks(issue.blocks), { issueNumber: issue.issueNumber, issueDate, campaign: issue.utmCampaign, devSample: issue.isDevSeed });
+  const bl = blockers(problems);
+  if (bl.length) throw new IssueError(`Fix these first: ${bl.map((b) => b.message).join(" ")}`);
+  await chartImages(userId, issue.issueNumber, blocks);
+  return { blocks, issueDate };
+}
+
+export function issueArchiveUrl(issueNumber: number) {
+  return siteUrl(`/newsletter/issues/${issueNumber}`);
+}
+
+/**
+ * Save Draft to Beehiiv (first time) or Update Beehiiv Draft (replace: true).
+ * Beehiiv's API can't edit an existing post, so an update creates a fresh draft and then deletes the
+ * old one — only after the founder confirms, and only if Beehiiv says the old post is still a draft.
+ * Nothing is ever scheduled or sent.
+ */
+export async function syncBeehiivDraft(userId: string, id: string, opts: { replace?: boolean; confirmOverwrite?: boolean } = {}) {
   const issue = await db.newsletterIssue.findUnique({ where: { id } });
-  if (!issue || !issue.html || (issue.status !== "APPROVED" && issue.status !== "SCHEDULED")) throw new IssueError("Approve the issue first.");
+  if (!issue) throw new IssueError("Issue not found.");
   if (issue.isDevSeed) throw new IssueError("Development sample issues are never sent to Beehiiv.");
+  if (!(await getBeehiiv())) throw new IssueError("Beehiiv isn't set up. Add BEEHIIV_API_KEY and BEEHIIV_PUBLICATION_ID in Railway, then test the connection in System → Integrations.");
+  let old = issue.beehiivPostId;
+  if (old) {
+    const cur = await beehiivGetPost(old).catch((e: unknown) => { throw new IssueError(`Couldn't check the existing Beehiiv draft: ${(e as Error).message}`); });
+    if (!cur) old = null; // deleted in Beehiiv: a new draft is simply created
+    else {
+      if (!opts.replace) throw new IssueError("This issue already has a Beehiiv draft. Use “Update Beehiiv Draft”.");
+      if (!opts.confirmOverwrite) throw new IssueError("Confirm that updating replaces the Beehiiv draft, including any ads or edits you made in Beehiiv.");
+      if (cur.status !== "draft") throw new IssueError(`The Beehiiv post is already ${cur.status === "confirmed" ? "scheduled or sent" : cur.status}, so it can't be replaced. Make any changes in Beehiiv.`);
+    }
+  } else if (opts.replace) throw new IssueError("There's no Beehiiv draft to update yet.");
+
+  const { blocks, issueDate } = await contentFor(userId, issue);
+  const meta = { issueNumber: issue.issueNumber, issueDate, subject: issue.subject, previewText: issue.previewText, mode: "email" as const };
+  const sections = renderEmailSections(blocks, meta);
+  if (!sections.length) throw new IssueError("The newsletter is empty.");
+  const input = {
+    title: issue.title || issue.subject,
+    subtitle: issue.previewText,
+    subject: issue.subject,
+    previewText: issue.previewText,
+    sections,
+    thumbnailUrl: issue.coverImageId ? siteUrl(`/media/${issue.coverImageId}`) : null,
+    liveUrl: issue.webPublishedAt ? issueArchiveUrl(issue.issueNumber) : siteUrl("/newsletter"),
+  };
+  const action = old ? "replace_draft" : "create_draft";
+  let created: { id: string; status: string };
   try {
-    const r = await beehiivCreateDraftPost({ title: issue.subject, subtitle: issue.previewText, html: issue.html });
-    await db.newsletterIssue.update({ where: { id }, data: { externalId: r.id ?? issue.externalId, externalUrl: r.url ?? issue.externalUrl } });
-    await db.newsletterDelivery.create({ data: { issueId: id, provider: "beehiiv", action: "create_draft_post", status: "ok", detail: { id: r.id, status: r.status } } });
-    await audit(userId, "newsletter.beehiiv_draft", "NewsletterIssue", id);
-    return r;
+    created = await beehiivCreateDraftPost(input);
   } catch (e) {
     const msg = e instanceof ProviderError ? e.message : "Beehiiv request failed.";
-    await db.newsletterDelivery.create({ data: { issueId: id, provider: "beehiiv", action: "create_draft_post", status: "error", detail: { message: msg.slice(0, 300), status: (e as ProviderError).status ?? null } } });
-    throw new IssueError(`${msg} The issue was not changed — you can still export it manually.`);
+    await db.newsletterDelivery.create({ data: { issueId: id, provider: "beehiiv", action, status: "error", detail: { message: msg.slice(0, 300), status: (e as ProviderError).status ?? null } } });
+    throw new IssueError(`${msg} Nothing was changed. You can still use Export → Copy HTML as a backup.`);
   }
+  if (created.status !== "draft") {
+    await db.newsletterDelivery.create({ data: { issueId: id, provider: "beehiiv", action, status: "error", detail: { postId: created.id, status: created.status } } });
+    throw new IssueError(`Beehiiv reports the new post as “${created.status}”, not a draft. Check it in Beehiiv right away.`);
+  }
+  let note: string | null = null;
+  if (old) {
+    try { await beehiivDeleteDraft(old); } catch (e) { note = `The previous Beehiiv draft couldn't be removed (${(e as Error).message}). Delete the older copy in Beehiiv.`; }
+  }
+  const cfg = (await getBeehiiv())?.config;
+  const now = new Date();
+  await db.newsletterIssue.update({ where: { id }, data: { beehiivPostId: created.id, beehiivEditorUrl: editorUrlFor(cfg?.editorUrlTemplate, created.id), beehiivSyncedAt: now } });
+  await db.newsletterDelivery.create({ data: { issueId: id, provider: "beehiiv", action, status: note ? "warning" : "ok", detail: { postId: created.id, replaced: old, sections: sections.length, note } } });
+  await audit(userId, `newsletter.beehiiv_${action}`, "NewsletterIssue", id, { postId: created.id });
+  return { postId: created.id, replaced: !!old, note };
+}
+
+/** Saves the editor address of this issue's draft, and learns the pattern for future drafts. */
+export async function setBeehiivEditorUrl(userId: string, id: string, pasted: string) {
+  const issue = await db.newsletterIssue.findUnique({ where: { id } });
+  if (!issue?.beehiivPostId) throw new IssueError("Save a draft to Beehiiv first.");
+  const learned = learnEditorTemplate(pasted, issue.beehiivPostId);
+  if (!learned) throw new IssueError("Paste the address of this draft from your browser while it's open in Beehiiv's editor (it starts with https:// and contains this draft's ID).");
+  await saveEditorUrlTemplate(learned.template);
+  await db.newsletterIssue.update({ where: { id }, data: { beehiivEditorUrl: learned.url } });
+  await audit(userId, "newsletter.beehiiv_editor_link", "NewsletterIssue", id);
+}
+
+// ── Website archive (independent of Beehiiv) ──
+
+/** Publish to Website: freezes the content (approval) and adds it to the public archive. */
+export async function publishToWebsite(userId: string, id: string, opts: { confirmReviewed: boolean }) {
+  if (!opts.confirmReviewed) throw new IssueError("Confirm you've reviewed the preview, links and every number first.");
+  const issue = await db.newsletterIssue.findUnique({ where: { id } });
+  if (!issue) throw new IssueError("Issue not found.");
+  if (issue.isDevSeed) throw new IssueError("Development sample issues can never appear in the public archive.");
+  if (issue.status === "ARCHIVED") throw new IssueError("Restore this issue first.");
+  if (issue.status === "DRAFT") await approveIssue(userId, id, opts);
+  await db.newsletterIssue.update({ where: { id }, data: { webPublishedAt: issue.webPublishedAt ?? new Date() } });
+  await db.newsletterDelivery.create({ data: { issueId: id, provider: "website", action: "publish", status: "ok" } });
+  await audit(userId, "newsletter.publish_web", "NewsletterIssue", id, { issueNumber: issue.issueNumber });
+}
+
+export async function unpublishFromWebsite(userId: string, id: string) {
+  const issue = await db.newsletterIssue.findUnique({ where: { id } });
+  if (!issue?.webPublishedAt) throw new IssueError("This issue isn't on the website.");
+  await db.newsletterIssue.update({ where: { id }, data: { webPublishedAt: null } });
+  await db.newsletterDelivery.create({ data: { issueId: id, provider: "website", action: "unpublish", status: "ok" } });
+  await audit(userId, "newsletter.unpublish_web", "NewsletterIssue", id);
 }

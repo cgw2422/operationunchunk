@@ -1131,6 +1131,12 @@ model NewsletterIssue {
   sentConfirmedBy String?
   externalId      String?
   externalUrl     String?
+  // Beehiiv draft created from this issue (Beehiiv handles ads, final edits, testing and sending)
+  beehiivPostId    String?
+  beehiivEditorUrl String?
+  beehiivSyncedAt  DateTime?
+  // Public archive on OperationUnchunk.com (independent of Beehiiv)
+  webPublishedAt  DateTime?
   utmCampaign     String
   missionLogId    String?
   isDevSeed       Boolean     @default(false)
@@ -1213,6 +1219,9 @@ model NewsletterSignup {
   consentAt              DateTime     @default(now())
   status                 SignupStatus @default(PENDING)
   providerSubscriptionId String?
+  // Subscription status as reported by Beehiiv (the source of truth): active, inactive, pending…
+  providerStatus         String?
+  providerCheckedAt      DateTime?
   lastError              String?
   attempts               Int          @default(0)
   createdAt              DateTime     @default(now())

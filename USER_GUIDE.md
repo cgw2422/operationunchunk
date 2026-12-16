@@ -66,15 +66,15 @@ The bridge between your private log and the public site:
    * Add blocks from the palette, then drag or use ↑ ↓ to reorder them.
    * Select a block to edit its content and style. ⊘ hides a block, ⧉ duplicates it.
    * Undo/redo with the buttons or Ctrl/⌘+Z. Changes autosave.
-3. **Preview.** Desktop and mobile views, a plain-text version, and a **Checks** list.
-   * ⛔ items block approval, for example a linked article that isn't published yet, or a private photo.
+3. **Preview Newsletter.** Desktop and mobile views, a plain-text version, and a **Checks** list.
+   * ⛔ items must be fixed first, for example a linked article that isn't published yet, or a private photo.
    * ℹ️ items are blocks that will simply be skipped.
-4. **Approve.** This freezes the exact email. It does **not** send anything.
-5. **Send it from Beehiiv.**
-   * Use **Export (final) → Copy HTML** and paste it into Beehiiv.
-   * If your Beehiiv plan supports it and the flag is on, you can **Create Beehiiv draft post** instead.
-   * Then send or schedule it in Beehiiv.
-6. **Confirm it was sent.** Type `SENT`, optionally adding the web-version link. Only then does the issue count as sent and appear in the public archive.
+4. **Save Draft to Beehiiv.** Creates an editable **draft** in Beehiiv with your title, subject line, preview text, cover image and design. Each section of the design becomes its own block in Beehiiv, so you can add ads between sections. Unchunk HQ never schedules or sends anything.
+   * **Open in Beehiiv** opens that draft in a new tab. The first time, Beehiiv doesn't give the app a link to its editor, so paste the draft's address once and every later draft links straight there.
+   * **Update Beehiiv Draft** sends your latest design. Beehiiv's API can't edit a post, so this replaces the draft after a warning: anything you changed in Beehiiv (ads included) is lost. A draft that's already scheduled or sent is never touched.
+5. **In Beehiiv:** add ads, make final edits, send a test, then schedule or send. When Beehiiv asks where to publish, choose **email only**: your articles and archive live on OperationUnchunk.com.
+6. **Publish to Website.** Adds the issue to the public archive on OperationUnchunk.com (issue number, date, cover image, content, featured article links and a signup form). This is separate from Beehiiv and locks the content; **Unpublish from website** removes it again.
+* **Manual export (backup).** In Preview, Copy HTML or Download HTML still works if Beehiiv's API isn't available on your plan.
 
 Also in this area:
 
@@ -134,7 +134,7 @@ Issue numbers (#001, #002…) are separate from operation day numbers.
   * **Progress photos.** Photos from a published day show on the Progress page only when *Public progress → show photos* is on.
   * **Logo.** The approved logo is built in. The logo upload is only an override.
   * **Share image.** The default share image is the Daily Unchunk thumbnail. A different one can be set under SEO, and each article can have its own.
-* **Integrations.** Beehiiv API key and publication ID, stored encrypted. Press **Test connection**: Beehiiv shows as connected only after a successful test.
+* **Integrations.** Beehiiv connection status, publication name and ID, last sync, and what the API can do. Credentials come from Railway variables `BEEHIIV_API_KEY` and `BEEHIIV_PUBLICATION_ID`. Press **Test Connection**, then **Check draft support** (it creates and immediately deletes a labelled test draft; nothing is sent).
 * **Feature flags.** Public registration, membership, community and shop are all **off**. The shop and paid membership can't be turned on in this version.
 * **Users & roles.** Editors and assistants get only the permissions they need. Administrators never see anyone's private tracking data.
 

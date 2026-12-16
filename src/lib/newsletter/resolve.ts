@@ -63,7 +63,8 @@ export async function resolveBlocks(blocks: NewsletterBlock[], ctx: ResolveConte
             id: r.id,
             title: i === 0 && typeof p.titleOverride === "string" && p.titleOverride ? p.titleOverride : r.title,
             excerpt: i === 0 && typeof p.excerptOverride === "string" && p.excerptOverride ? p.excerptOverride : r.excerpt,
-            url: utmUrl(r.canonicalUrl || abs(`/articles/${r.slug}`), ctx.campaign),
+            // Always link to the article on OperationUnchunk.com, never to an external copy.
+            url: utmUrl(abs(`/articles/${r.slug}`), ctx.campaign),
             imageUrl: mediaUrl(r.featuredImageId),
             kicker: r.type === "MISSION_LOG" && r.dayNumber ? `Day ${r.dayNumber}` : r.type === "RECIPE" ? "Recipe" : r.type === "DEVOTIONAL" ? "Faith for the Journey" : "",
             published,

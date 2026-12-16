@@ -76,7 +76,7 @@ Then **test it.** Open `/forgot-password`, request a link for your own account, 
 * A provider accepting a message is **not** proof of delivery. Only a received email is.
 * Until this is done, the forgot-password page says email isn't set up, and recovery is `npm run account:reset-password` in a Railway shell.
 
-Never put API keys for Beehiiv in env vars. They are entered in **Admin → Integrations** and stored encrypted.
+Beehiiv credentials go in Railway variables `BEEHIIV_API_KEY` and `BEEHIIV_PUBLICATION_ID` (server-only; never sent to the browser). A key saved in Admin → Integrations is used only when these are empty.
 
 ### If the deployment shows "Crashed"
 
@@ -121,9 +121,9 @@ Admin → Scheduled jobs shows failed or retrying jobs.
 
 ## 5. Beehiiv
 
-In **Admin → Integrations**, enter the Beehiiv API key and publication ID (`pub_…`), then press **Test connection**. Only a successful test marks the integration *connected*. Newsletter signups are always stored locally first and synced to Beehiiv. Failed syncs retry on every job run.
+Set `BEEHIIV_API_KEY` and `BEEHIIV_PUBLICATION_ID` (`pub_…`) in Railway → Variables, redeploy, then in **System → Integrations** press **Test Connection** and **Check draft support**. Newsletter signups are always stored locally first and synced to Beehiiv; failed syncs retry on every job run, and the job also refreshes subscriber statuses from Beehiiv.
 
-Creating posts through the API (`beehiiv_post_creation` flag) depends on your Beehiiv plan. Turn the flag on only after you confirm your plan supports it. The manual export (copy HTML) always works.
+Creating posts through Beehiiv's API is beta and Enterprise-only according to Beehiiv. If your plan doesn't include it, the check says so and the newsletter's manual export (copy HTML) still works.
 
 ## 6. Backups, monitoring and operations
 

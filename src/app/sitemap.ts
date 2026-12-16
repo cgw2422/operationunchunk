@@ -1,3 +1,4 @@
+import { PUBLIC_ISSUE_WHERE } from "@/lib/newsletter/public";
 import type { MetadataRoute } from "next";
 import { db } from "@/lib/db";
 import { siteUrl } from "@/lib/env";
@@ -9,7 +10,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const statics = ["/", "/my-journey", "/my-why", "/progress", "/daily-logs", "/faith", "/what-i-eat", "/family", "/recipes", "/videos", "/newsletter", "/articles", "/milestones", "/contact", "/privacy", "/terms", "/health-disclaimer"];
   const [articles, issues] = await Promise.all([
     db.article.findMany({ where: PUBLIC_ARTICLE_WHERE(), select: { slug: true, updatedAt: true, canonicalUrl: true } }),
-    db.newsletterIssue.findMany({ where: { status: "SENT", isDevSeed: false }, select: { issueNumber: true, updatedAt: true } }),
+    db.newsletterIssue.findMany({ where: PUBLIC_ISSUE_WHERE, select: { issueNumber: true, updatedAt: true } }),
   ]);
   return [
     ...statics.map((p) => ({ url: siteUrl(p), changeFrequency: p === "/" || p === "/progress" || p === "/daily-logs" ? ("daily" as const) : ("weekly" as const) })),

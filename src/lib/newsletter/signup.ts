@@ -1,5 +1,5 @@
 import { db } from "../db";
-import { beehiivSubscribe, getBeehiiv } from "../integrations/beehiiv";
+import { beehiivSubscribe, beehiivSubscriptionStatus, getBeehiiv } from "../integrations/beehiiv";
 import { siteUrl } from "../env";
 
 export const SIGNUP_SOURCES = ["homepage", "article", "progress", "newsletter", "footer", "social", "my-journey", "my-why", "daily-logs", "faith", "family", "what-i-eat", "recipes", "videos", "milestones", "articles", "header", "other"] as const;
@@ -24,7 +24,7 @@ export async function syncSignup(id: string) {
   if (!(await getBeehiiv())) return { ok: true, synced: false };
   try {
     const r = await beehiivSubscribe(row.email, { utmSource: row.utmSource ?? `website-${row.source}`, utmMedium: row.utmMedium, utmCampaign: row.utmCampaign, referringSite: siteUrl("/") });
-    await db.newsletterSignup.update({ where: { id }, data: { status: "SYNCED", providerSubscriptionId: r.id, lastError: null, attempts: { increment: 1 } } });
+    await db.newsletterSignup.update({ where: { id }, data: { status: "SYNCED", providerSubscriptionId: r.id, providerStatus: r.status, providerCheckedAt: new Date(), lastError: null, attempts: { increment: 1 } } });
     return { ok: true, synced: true };
   } catch (e) {
     await db.newsletterSignup.update({ where: { id }, data: { status: "FAILED", lastError: (e as Error).message.slice(0, 300), attempts: { increment: 1 } } });
@@ -38,4 +38,25 @@ export async function retryPendingSignups(limit = 50) {
   let n = 0;
   for (const r of rows) if ((await syncSignup(r.id)).synced) n++;
   return n;
+}
+
+/**
+ * Beehiiv is the source of truth for who is subscribed. Pulls the current status (active, inactive
+ * after an unsubscribe, pending, …) for synced signups, least recently checked first.
+ */
+export async function refreshSubscriberStatuses(limit = 50) {
+  if (!(await getBeehiiv())) return { checked: 0, inactive: 0 };
+  const rows = await db.newsletterSignup.findMany({ where: { status: "SYNCED" }, orderBy: [{ providerCheckedAt: { sort: "asc", nulls: "first" } }], take: limit, select: { id: true, email: true } });
+  let checked = 0, inactive = 0;
+  for (const r of rows) {
+    try {
+      const st = await beehiivSubscriptionStatus(r.email);
+      await db.newsletterSignup.update({ where: { id: r.id }, data: { providerStatus: st, providerCheckedAt: new Date() } });
+      checked++;
+      if (st === "inactive") inactive++;
+    } catch {
+      break; // Beehiiv unavailable or rate-limited: try again next run
+    }
+  }
+  return { checked, inactive };
 }

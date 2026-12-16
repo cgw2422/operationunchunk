@@ -342,3 +342,16 @@ ${rows}
 </html>`;
   return { html, text: text.filter((t) => t.trim()).join("\n\n") + "\n" };
 }
+
+/**
+ * The same design as renderEmail, split into one self-contained, inline-styled HTML section per
+ * block. Sent to Beehiiv as separate HTML blocks so sections can be reordered and ads inserted
+ * between them in Beehiiv's editor. Beehiiv adds its own unsubscribe/preferences footer.
+ */
+export function renderEmailSections(blocks: NewsletterBlock[], meta: IssueMeta): string[] {
+  const ctx: Ctx = { ...meta, mode: "email", text: [] };
+  return blocks
+    .map((b) => renderOne(b, ctx))
+    .filter(Boolean)
+    .map((row) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;margin:0 auto;border-collapse:collapse;background:#FFFFFF;">${row}</table>`);
+}

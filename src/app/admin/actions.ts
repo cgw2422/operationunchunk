@@ -11,8 +11,8 @@ import { slugify } from "@/lib/slug";
 import { sanitizeRich } from "@/lib/sanitize";
 import { deleteMedia, mediaUsage } from "@/lib/media";
 import { saveSetting, getSettings, NAVIGABLE_ROUTES, PAGE_HEADER_ROUTES, PHOTO_SLOTS, GALLERY_SLOTS, DEFAULT_SETTINGS, type SiteSettings } from "@/lib/settings";
-import { saveBeehiivSettings, testBeehiiv } from "@/lib/integrations/beehiiv";
-import { retryPendingSignups } from "@/lib/newsletter/signup";
+import { checkDraftSupport, saveBeehiivSettings, testBeehiiv } from "@/lib/integrations/beehiiv";
+import { refreshSubscriberStatuses, retryPendingSignups } from "@/lib/newsletter/signup";
 import { createUserWithRoles } from "@/lib/founder";
 import { passwordProblem } from "@/lib/auth/password";
 import { detectPlatform } from "@/shared/video";
@@ -282,14 +282,27 @@ export async function saveBeehiivAction(fd: FormData) {
 }
 export async function testBeehiivAction() {
   const u = await assertPermission("integrations.manage");
-  const r = await testBeehiiv().then(() => "Connected ✓", (e: unknown) => `⚠️ ${e instanceof Error ? e.message : "Connection failed"}`);
+  const r = await testBeehiiv().then((x) => `Connected to “${x.name}” ✓${x.canReadPosts ? "" : " (posts couldn't be read with this key)"}`, (e: unknown) => `⚠️ ${e instanceof Error ? e.message : "Connection failed"}`);
   await audit(u.id, "integration.beehiiv_tested", "IntegrationSetting", "beehiiv", { ok: !r.startsWith("⚠️") });
+  done("/admin/integrations", r);
+}
+/** Creates a clearly-labelled draft, confirms Beehiiv stored it as a draft, then deletes it. Never sends. */
+export async function checkBeehiivDraftsAction() {
+  const u = await assertPermission("integrations.manage");
+  const r = await checkDraftSupport().then((x) => `Draft creation works on your Beehiiv plan ✓ ${x.cleanup}`, (e: unknown) => `⚠️ ${e instanceof Error ? e.message : "Draft check failed"}`);
+  await audit(u.id, "integration.beehiiv_draft_check", "IntegrationSetting", "beehiiv", { ok: !r.startsWith("⚠️") });
   done("/admin/integrations", r);
 }
 export async function retrySignupsAction() {
   await assertPermission("newsletters.manage");
   const n = await retryPendingSignups().catch(() => 0);
   done("/admin/subscribers", `Synced ${n} signup(s).`);
+}
+
+export async function refreshSubscriberStatusesAction() {
+  await assertPermission("newsletters.manage");
+  const r = await refreshSubscriberStatuses(100).catch(() => null);
+  done("/admin/subscribers", r ? `Checked ${r.checked} subscriber(s) in Beehiiv${r.inactive ? ` · ${r.inactive} unsubscribed` : ""}.` : "⚠️ Couldn't reach Beehiiv.");
 }
 export async function setWelcomeManagerAction(fd: FormData) {
   await assertPermission("integrations.manage");

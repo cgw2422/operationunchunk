@@ -107,10 +107,40 @@ export async function archiveIssueAction(fd: FormData) {
   await back(id, () => issues.setArchived(u.id, id, archived), archived ? "Archived." : "Restored to sent.");
 }
 
-export async function beehiivDraftAction(fd: FormData) {
+/** Save Draft to Beehiiv / Update Beehiiv Draft. Only ever creates drafts; never schedules or sends. */
+export async function beehiivSyncAction(id: string, opts: { replace?: boolean; confirmOverwrite?: boolean } = {}): Promise<R> {
+  const u = await assertPermission("newsletters.approve");
+  try {
+    const r = await issues.syncBeehiivDraft(u.id, id, opts);
+    revalidatePath(`/admin/newsletters/${id}`);
+    const base = r.replaced ? "Beehiiv draft updated. Open it in Beehiiv to add ads and send." : "Draft saved to Beehiiv. Open it in Beehiiv to add ads, test and send.";
+    return { ok: true, message: r.note ? `${base} ⚠️ ${r.note}` : base };
+  } catch (e) { return fail(e); }
+}
+
+export async function beehiivEditorLinkAction(fd: FormData) {
   const u = await assertPermission("newsletters.approve");
   const id = String(fd.get("id"));
-  await back(id, () => issues.sendDraftToBeehiiv(u.id, id), "Draft post created in Beehiiv. Review and send it there, then come back and confirm it was sent.");
+  await back(id, () => issues.setBeehiivEditorUrl(u.id, id, String(fd.get("editorUrl") || "")), "Saved. “Open in Beehiiv” now goes straight to this draft, and future drafts too.");
+}
+
+/** Publish to Website: locks the content and adds it to the public archive. Independent of Beehiiv. */
+export async function publishWebAction(id: string, confirmReviewed: boolean): Promise<R> {
+  const u = await assertPermission("newsletters.approve");
+  try {
+    await issues.publishToWebsite(u.id, id, { confirmReviewed });
+    revalidatePath(`/admin/newsletters/${id}`);
+    revalidatePath("/newsletter");
+    revalidatePath("/newsletter/issues/[number]", "page");
+    return { ok: true, message: "Published to OperationUnchunk.com. It's now in the public newsletter archive." };
+  } catch (e) { return fail(e); }
+}
+
+export async function unpublishWebAction(fd: FormData) {
+  const u = await assertPermission("newsletters.approve");
+  const id = String(fd.get("id"));
+  revalidatePath("/newsletter/issues/[number]", "page");
+  await back(id, () => issues.unpublishFromWebsite(u.id, id), "Removed from the website archive. Reopen it to make changes.");
 }
 
 export async function restoreIssueRevisionAction(fd: FormData) {

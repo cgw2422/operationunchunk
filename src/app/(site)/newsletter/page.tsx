@@ -1,3 +1,4 @@
+import { PUBLIC_ISSUE_WHERE } from "@/lib/newsletter/public";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { db } from "@/lib/db";
@@ -20,9 +21,9 @@ export default async function NewsletterPage() {
   const s = await getSettings();
   const n = s.newsletter;
   const ph = s.photos;
-  // Only issues that were actually sent appear publicly; development samples never do.
+  // Only issues published to the website appear publicly; development samples never do.
   const issues = await db.newsletterIssue.findMany({
-    where: { status: "SENT", isDevSeed: false },
+    where: PUBLIC_ISSUE_WHERE,
     orderBy: { issueNumber: "desc" },
     take: 30,
     select: { issueNumber: true, subject: true, issueDate: true, previewText: true, coverImageId: true },
