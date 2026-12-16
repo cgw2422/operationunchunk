@@ -81,6 +81,17 @@ export const DEFAULT_SETTINGS = {
     instagram: "",
     facebook: "",
   },
+  /** TikTok Creator Profile Embed (Admin → Settings → Videos). No API keys or video URLs needed. */
+  videos: {
+    tiktokProfileUrl: "https://www.tiktok.com/@operationunchunk",
+    homepageEmbed: true,
+    videosPageEmbed: true,
+    introTitle: "Follow the adventure",
+    /** Videos page introduction. Blank lines separate paragraphs. */
+    intro:
+      "This is where the mission happens on camera: daily updates, father-son adventures with Eli, plenty of laughs, a little faith along the way, and the honest ups and downs of my journey.\n\nFollow along on TikTok and you'll never miss a day.",
+    followLabel: "Follow Me on TikTok",
+  },
   contact: { email: "", note: "Have a question, a story, or just want to say hi? Send me a note." },
   newsletter: {
     title: "The Daily Unchunk",

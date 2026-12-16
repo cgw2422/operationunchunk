@@ -1,3 +1,5 @@
+import { TikTokCreatorEmbed } from "@/components/site/TikTokCreatorEmbed";
+import { parseTikTokProfile } from "@/shared/video";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { jsonLd } from "@/lib/public/jsonld";
@@ -27,7 +29,9 @@ export default async function HomePage() {
   const h = s.homepage;
   const [log] = h.sections.latestLog ? await latestArticles({ take: 1, type: "MISSION_LOG" }) : [];
   const articles = h.sections.articles ? await latestArticles({ take: 3, homepage: true, excludeIds: log ? [log.id] : [] }) : [];
-  const videos = h.sections.videos ? await latestVideos(3, true) : [];
+  const tiktok = parseTikTokProfile(s.videos.tiktokProfileUrl);
+  const tiktokEmbed = h.sections.videos && s.videos.homepageEmbed ? tiktok : null;
+  const videos = h.sections.videos && !tiktokEmbed ? await latestVideos(3, true) : [];
   const op = await getPublicOperation();
   const logDay = log && op && log.missionDate ? await getPublishedDay(op.operationId, fromDbDate(log.missionDate)) : null;
   const heroAlt = h.heroImageAlt || "";
@@ -235,9 +239,17 @@ export default async function HomePage() {
                   <h2 id="videos-title" className="font-display text-[1.9rem] sm:text-[2.3rem]">
                     <span className="swoosh inline-block pb-[0.2em] [background-size:100%_0.2em]">{h.videosTitle}</span>
                   </h2>
-                  <Link href="/videos" className="font-nav mb-2 shrink-0 text-[0.95rem] hover:text-mission">See all videos <span aria-hidden>→</span></Link>
+                  {!tiktokEmbed && <Link href="/videos" className="font-nav mb-2 shrink-0 text-[0.95rem] hover:text-mission">See all videos <span aria-hidden>→</span></Link>}
                 </div>
-                {videos.length > 0 ? (
+                {tiktokEmbed ? (
+                  <div className="mt-5 min-w-0">
+                    <TikTokCreatorEmbed username={tiktokEmbed.username} profileUrl={tiktokEmbed.url} />
+                    <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center">
+                      <a href={tiktokEmbed.url} target="_blank" rel="noopener noreferrer" className="btn btn-primary rounded-md">{s.videos.followLabel || "Follow Me on TikTok"} <span className="sr-only">(opens in a new tab)</span></a>
+                      <Link href="/videos" className="btn btn-outline rounded-md border-charcoal">View All Videos <span aria-hidden>→</span></Link>
+                    </div>
+                  </div>
+                ) : videos.length > 0 ? (
                   <ul className="mt-5 grid grid-cols-3 gap-2.5 sm:gap-4">
                     {videos.map((v) => (
                       <li key={v.id}>
@@ -263,7 +275,7 @@ export default async function HomePage() {
                 ) : (
                   <div className="mt-5 rounded-lg border-2 border-dashed border-stone px-6 py-7 text-center">
                     <p className="text-charcoal/85">{h.videosEmpty}</p>
-                    {s.social.tiktok ? <a className="btn btn-outline btn-sm mt-4 rounded-md" href={s.social.tiktok} target="_blank" rel="noopener noreferrer">Follow on TikTok <span className="sr-only">(opens in a new tab)</span></a> : <Link className="btn btn-outline btn-sm mt-4 rounded-md" href="/videos">Visit the videos page</Link>}
+                    {(tiktok?.url ?? s.social.tiktok) ? <a className="btn btn-outline btn-sm mt-4 rounded-md" href={tiktok?.url ?? s.social.tiktok} target="_blank" rel="noopener noreferrer">Follow on TikTok <span className="sr-only">(opens in a new tab)</span></a> : <Link className="btn btn-outline btn-sm mt-4 rounded-md" href="/videos">Visit the videos page</Link>}
                   </div>
                 )}
               </div>

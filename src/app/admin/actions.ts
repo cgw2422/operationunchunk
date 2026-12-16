@@ -1,5 +1,6 @@
 "use server";
 // Server actions for the simpler admin sections. Every action re-checks its permission server-side.
+import { parseTikTokProfile } from "@/shared/video";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -207,6 +208,15 @@ export async function saveSettingsAction(group: string, value: unknown): Promise
     for (const [k, v] of Object.entries(merged)) if (/Focus$/.test(k)) merged[k] = cleanFocus(v);
     for (const id of imageIdsIn(merged)) {
       if (!(await db.mediaAsset.findFirst({ where: { id, visibility: "PUBLIC" } }))) return { ok: false, error: "Images must be public library images." };
+    }
+    if (key === "videos") {
+      const url = String(merged.tiktokProfileUrl ?? "").trim();
+      if (url) {
+        const prof = parseTikTokProfile(url);
+        if (!prof) return { ok: false, error: "The TikTok profile URL must look like https://www.tiktok.com/@yourname" };
+        merged.tiktokProfileUrl = prof.url;
+      }
+      for (const k of ["introTitle", "intro", "followLabel"]) merged[k] = String(merged[k] ?? "").slice(0, k === "intro" ? 2000 : 80);
     }
     if (key === "social") for (const v of Object.values(merged as Record<string, string>)) if (v && !/^https:\/\//.test(v)) return { ok: false, error: "Social links must start with https://" };
     await saveSetting(key, merged as never);

@@ -38,3 +38,17 @@ export function embedUrl(url: string): { src: string; platform: EmbedPlatform; v
   }
   return null;
 }
+
+/**
+ * A TikTok creator profile (https://www.tiktok.com/@name) for the official Creator Profile Embed.
+ * Returns the canonical profile URL and username, or null for anything that isn't a profile link.
+ */
+export function parseTikTokProfile(raw: string | null | undefined): { username: string; url: string } | null {
+  if (!raw) return null;
+  let u: URL;
+  try { u = new URL(raw.trim()); } catch { return null; }
+  if (u.protocol !== "https:" || !/^(www\.|m\.)?tiktok\.com$/.test(u.hostname)) return null;
+  const m = /^\/@([A-Za-z0-9._]{2,24})\/?$/.exec(u.pathname);
+  if (!m) return null;
+  return { username: m[1], url: `https://www.tiktok.com/@${m[1]}` };
+}
