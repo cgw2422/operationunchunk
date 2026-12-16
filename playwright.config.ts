@@ -30,6 +30,6 @@ export default defineConfig({
     url: `http://localhost:${port}/offline.html`,
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,
-    env: { DATABASE_URL: testDb, APP_URL: `http://localhost:${port}`, LOCAL_STORAGE_DIR: "./storage-test", STORAGE_DRIVER: "local", SETUP_TOKEN: "e2e-setup-token", CRON_SECRET: "e2e-cron-secret", BEEHIIV_API_BASE: "http://127.0.0.1:3199/v2", BEEHIIV_API_KEY: "e2e-beehiiv-key", BEEHIIV_PUBLICATION_ID: "pub_00000000-0000-4000-8000-000000000001" },
+    env: { DATABASE_URL: testDb, APP_URL: `http://localhost:${port}`, LOCAL_STORAGE_DIR: "./storage-test", STORAGE_DRIVER: "local", SETUP_TOKEN: "e2e-setup-token", CRON_SECRET: "e2e-cron-secret", BEEHIIV_API_BASE: "http://127.0.0.1:3199/v2", BEEHIIV_API_KEY: "e2e-beehiiv-key", BEEHIIV_PUBLICATION_ID: "pub_00000000-0000-4000-8000-000000000001", TIKTOK_AUTH_BASE: "http://127.0.0.1:3199", TIKTOK_API_BASE: "http://127.0.0.1:3199", TIKTOK_CLIENT_KEY: "", TIKTOK_CLIENT_SECRET: "" },
   }],
 });

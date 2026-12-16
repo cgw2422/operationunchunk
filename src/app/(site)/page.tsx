@@ -1,4 +1,5 @@
-import { TikTokCreatorEmbed } from "@/components/site/TikTokCreatorEmbed";
+import { VideoGallery } from "@/components/site/VideoGallery";
+import { recentVideos } from "@/lib/public/videos";
 import { parseTikTokProfile } from "@/shared/video";
 import Link from "next/link";
 import type { Metadata } from "next";
@@ -7,7 +8,7 @@ import { siteUrl } from "@/lib/env";
 import { MediaImg } from "@/components/site/MediaImg";
 import { mediaSrcSet } from "@/shared/media-url";
 import { getSettings } from "@/lib/settings";
-import { latestArticles, latestVideos } from "@/lib/public/content";
+import { latestArticles } from "@/lib/public/content";
 import { MissionGlance } from "@/components/site/MissionGlance";
 import { ArticleCard, PLATFORM_NAME, fmtDate } from "@/components/site/cards";
 import { PillarIcon } from "@/components/site/PillarIcon";
@@ -30,8 +31,9 @@ export default async function HomePage() {
   const [log] = h.sections.latestLog ? await latestArticles({ take: 1, type: "MISSION_LOG" }) : [];
   const articles = h.sections.articles ? await latestArticles({ take: 3, homepage: true, excludeIds: log ? [log.id] : [] }) : [];
   const tiktok = parseTikTokProfile(s.videos.tiktokProfileUrl);
-  const tiktokEmbed = h.sections.videos && s.videos.homepageEmbed ? tiktok : null;
-  const videos = h.sections.videos && !tiktokEmbed ? await latestVideos(3, true) : [];
+  const followUrl = tiktok?.url ?? (s.social.tiktok || null);
+  // The three most recently published videos (newest first). No TikTok player loads until one is tapped.
+  const videos = h.sections.videos ? await recentVideos(3, { homepage: true }) : [];
   const op = await getPublicOperation();
   const logDay = log && op && log.missionDate ? await getPublishedDay(op.operationId, fromDbDate(log.missionDate)) : null;
   const heroAlt = h.heroImageAlt || "";
@@ -239,45 +241,18 @@ export default async function HomePage() {
                   <h2 id="videos-title" className="font-display text-[1.9rem] sm:text-[2.3rem]">
                     <span className="swoosh inline-block pb-[0.2em] [background-size:100%_0.2em]">{h.videosTitle}</span>
                   </h2>
-                  {!tiktokEmbed && <Link href="/videos" className="font-nav mb-2 shrink-0 text-[0.95rem] hover:text-mission">See all videos <span aria-hidden>→</span></Link>}
                 </div>
-                {tiktokEmbed ? (
-                  <div className="mt-5 min-w-0">
-                    <TikTokCreatorEmbed username={tiktokEmbed.username} profileUrl={tiktokEmbed.url} />
-                    <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center">
-                      <a href={tiktokEmbed.url} target="_blank" rel="noopener noreferrer" className="btn btn-primary rounded-md">{s.videos.followLabel || "Follow Me on TikTok"} <span className="sr-only">(opens in a new tab)</span></a>
-                      <Link href="/videos" className="btn btn-outline rounded-md border-charcoal">View All Videos <span aria-hidden>→</span></Link>
-                    </div>
-                  </div>
-                ) : videos.length > 0 ? (
-                  <ul className="mt-5 grid grid-cols-3 gap-2.5 sm:gap-4">
-                    {videos.map((v) => (
-                      <li key={v.id}>
-                        <a href={v.url} target="_blank" rel="noopener noreferrer" className="group block" aria-label={`Watch “${v.title}” on ${PLATFORM_NAME[v.platform]} (opens in a new tab)`}>
-                          <span className="relative block aspect-[4/5] overflow-hidden rounded-lg bg-charcoal sm:aspect-[5/4] lg:aspect-[4/4.2]">
-                            {v.thumbnailId ? (
-                              // eslint-disable-next-line @next/next/no-img-element
-                              <MediaImg id={v.thumbnailId} alt="" sizes="(min-width: 768px) 200px, 33vw" max={640} className="h-full w-full object-cover transition group-hover:scale-[1.03]" />
-                            ) : (
-                              // eslint-disable-next-line @next/next/no-img-element
-                              <img src="/brand/art/hero-landscape-mobile.svg" alt="" loading="lazy" className="h-full w-full object-cover opacity-80" />
-                            )}
-                            <span className="absolute bottom-2 left-2 flex items-center gap-1 rounded bg-charcoal/70 px-1.5 py-0.5 text-[0.7rem] font-bold uppercase tracking-wide text-bone">
-                              <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden><path d="M7 4v16l13-8z" /></svg>
-                              {PLATFORM_NAME[v.platform]}
-                            </span>
-                          </span>
-                          <span className="mt-2 block font-heading text-[0.82rem] font-bold leading-snug group-hover:text-mission sm:text-[0.95rem]">{v.title}</span>
-                        </a>
-                      </li>
-                    ))}
-                  </ul>
+                {videos.length > 0 ? (
+                  <VideoGallery videos={videos} compact className="mt-5 grid grid-cols-3 gap-2.5 sm:gap-4" />
                 ) : (
                   <div className="mt-5 rounded-lg border-2 border-dashed border-stone px-6 py-7 text-center">
                     <p className="text-charcoal/85">{h.videosEmpty}</p>
-                    {(tiktok?.url ?? s.social.tiktok) ? <a className="btn btn-outline btn-sm mt-4 rounded-md" href={tiktok?.url ?? s.social.tiktok} target="_blank" rel="noopener noreferrer">Follow on TikTok <span className="sr-only">(opens in a new tab)</span></a> : <Link className="btn btn-outline btn-sm mt-4 rounded-md" href="/videos">Visit the videos page</Link>}
                   </div>
                 )}
+                <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center">
+                  {followUrl && <a href={followUrl} target="_blank" rel="noopener noreferrer" className="btn btn-primary rounded-md">{s.videos.followLabel || "Follow on TikTok"} <span className="sr-only">(opens in a new tab)</span></a>}
+                  <Link href="/videos" className="btn btn-outline rounded-md border-charcoal">View All Videos <span aria-hidden>→</span></Link>
+                </div>
               </div>
             )}
           </div>

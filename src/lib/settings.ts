@@ -81,11 +81,9 @@ export const DEFAULT_SETTINGS = {
     instagram: "",
     facebook: "",
   },
-  /** TikTok Creator Profile Embed (Admin → Settings → Videos). No API keys or video URLs needed. */
+  /** TikTok profile link and Videos page intro (Admin → Settings → Videos). Videos themselves are managed in Admin → Videos. */
   videos: {
     tiktokProfileUrl: "https://www.tiktok.com/@operationunchunk",
-    homepageEmbed: true,
-    videosPageEmbed: true,
     introTitle: "Follow the adventure",
     /** Videos page introduction. Blank lines separate paragraphs. */
     intro:

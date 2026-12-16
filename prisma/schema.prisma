@@ -1024,6 +1024,18 @@ model Video {
   viewCount      Int?
   viewCountAsOf  DateTime?
   isPublished    Boolean        @default(true)
+  // TikTok post ID (unique: prevents duplicate imports from sync or manual entry)
+  tiktokId       String?        @unique
+  // "manual" or "tiktok_api"
+  source         String         @default("manual")
+  durationSec    Int?
+  // Latest cover from TikTok's API. Expires after ~6 hours, so it's copied into thumbnailId when possible.
+  remoteThumbnailUrl String?
+  remoteThumbnailExpiresAt DateTime?
+  // Set when you edit the title or upload a thumbnail, so syncing never overwrites your changes
+  titleEdited    Boolean        @default(false)
+  customThumbnail Boolean       @default(false)
+  syncedAt       DateTime?
   createdAt      DateTime       @default(now())
   updatedAt      DateTime       @updatedAt
   thumbnail      MediaAsset?    @relation(fields: [thumbnailId], references: [id], onDelete: SetNull)

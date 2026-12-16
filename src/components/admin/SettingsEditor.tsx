@@ -80,10 +80,8 @@ const GROUPS: { key: keyof SiteSettings; label: string; intro?: string; fields: 
     { k: "description", label: "Longer description (used in previews)", type: "textarea" },
   ] },
   { key: "social", label: "Social links", fields: [{ k: "tiktok", label: "TikTok", type: "url" }, { k: "youtube", label: "YouTube", type: "url" }, { k: "instagram", label: "Instagram", type: "url" }, { k: "facebook", label: "Facebook", type: "url" }] },
-  { key: "videos", label: "Videos (TikTok)", intro: "Your TikTok profile is shown with TikTok's official Creator Profile Embed, which displays your recent videos automatically. No API keys or individual video links are needed. Individual videos added under Videos are still used in articles and newsletters.", fields: [
+  { key: "videos", label: "Videos (TikTok)", intro: "Your TikTok profile link powers the Follow on TikTok buttons. The videos themselves are managed under Admin → Videos (TikTok sync or add by URL).", fields: [
     { k: "tiktokProfileUrl", label: "TikTok profile URL", type: "url", hint: "For example https://www.tiktok.com/@operationunchunk" },
-    { k: "homepageEmbed", label: "Show the TikTok profile embed on the homepage (Latest Videos)", type: "bool" },
-    { k: "videosPageEmbed", label: "Show the TikTok profile embed on the Videos page", type: "bool" },
     { k: "followLabel", label: "Follow button label" },
     { k: "introTitle", label: "Videos page introduction title" },
     { k: "intro", label: "Videos page introduction (blank lines start a new paragraph)", type: "textarea", rows: 5 },

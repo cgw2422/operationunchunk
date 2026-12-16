@@ -1,4 +1,4 @@
-// Local stand-in for the Beehiiv API used by E2E tests (never contacts Beehiiv, never sends).
+// Local stand-in for the Beehiiv API (and TikTok's oEmbed check) used by E2E tests (never contacts Beehiiv, never sends).
 // Implements only the documented endpoints the app uses. GET /_requests lists what it received.
 import http from "node:http";
 
@@ -16,6 +16,11 @@ http.createServer((req, res) => {
     const send = (code: number, data?: unknown) => { res.writeHead(code, { "Content-Type": "application/json" }); res.end(data === undefined ? "" : JSON.stringify(data)); };
     if (path === "/_health") return send(200, { ok: true });
     if (path === "/_requests") return send(200, { requests, posts: Object.fromEntries(posts) });
+    // TikTok's public oEmbed endpoint (TIKTOK_AUTH_BASE points here in E2E). IDs ending 404 don't exist.
+    if (path.startsWith("/oembed?")) {
+      const u = new URL(path, "http://x").searchParams.get("url") ?? "";
+      return /404(\D|$)/.test(u) ? send(400, { code: 400, message: "Something went wrong" }) : send(200, { version: "1.0", type: "video", provider_name: "TikTok", embed_product_id: (/(\d{8,25})/.exec(u) ?? [])[1] ?? "" });
+    }
     const body = raw ? JSON.parse(raw) : null;
     requests.push({ method: req.method!, path, body });
     if (req.headers.authorization !== "Bearer e2e-beehiiv-key") return send(401, { errors: [{ message: "Unauthorized" }] });

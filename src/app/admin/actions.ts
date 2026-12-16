@@ -12,6 +12,7 @@ import { sanitizeRich } from "@/lib/sanitize";
 import { deleteMedia, mediaUsage } from "@/lib/media";
 import { saveSetting, getSettings, NAVIGABLE_ROUTES, PAGE_HEADER_ROUTES, PHOTO_SLOTS, GALLERY_SLOTS, DEFAULT_SETTINGS, type SiteSettings } from "@/lib/settings";
 import { checkDraftSupport, saveBeehiivSettings, testBeehiiv } from "@/lib/integrations/beehiiv";
+import { tiktokIdFromUrl, dateFromTikTokId } from "@/lib/integrations/tiktok";
 import { refreshSubscriberStatuses, retryPendingSignups } from "@/lib/newsletter/signup";
 import { createUserWithRoles } from "@/lib/founder";
 import { passwordProblem } from "@/lib/auth/password";
@@ -114,7 +115,22 @@ export async function saveVideoAction(fd: FormData) {
     // Views are only stored when the admin enters a figure they verified on the platform, with its date.
     viewCount: views ? Math.max(0, Math.round(Number(views))) : null, viewCountAsOf: views ? new Date() : null,
   };
-  const v = id ? await db.video.update({ where: { id }, data }) : await db.video.create({ data });
+  // TikTok posts are identified by their ID so the same video is never added twice.
+  const tiktokId = platform === "TIKTOK" ? tiktokIdFromUrl(url) : null;
+  if (tiktokId) {
+    const dup = await db.video.findUnique({ where: { tiktokId }, select: { id: true } });
+    if (dup && dup.id !== id) done(`/admin/videos/${dup.id}`, "⚠️ That TikTok video is already in your library. Here it is.");
+  }
+  const prev = id ? await db.video.findUnique({ where: { id } }) : null;
+  const edits = {
+    // Your title and thumbnail win over TikTok sync from now on.
+    titleEdited: (prev?.titleEdited ?? false) || (!!prev && prev.title !== data.title),
+    // Unchanged thumbnail keeps its flag; clearing it lets the next sync bring back TikTok's cover.
+    customThumbnail: prev && thumb === prev.thumbnailId ? prev.customThumbnail : !!thumb,
+    tiktokId: tiktokId ?? (platform === "TIKTOK" ? prev?.tiktokId ?? null : null),
+    ...(!prev && !data.publishedAt && tiktokId ? { publishedAt: dateFromTikTokId(tiktokId) } : {}),
+  };
+  const v = id ? await db.video.update({ where: { id }, data: { ...data, ...edits, ...(prev?.source === "tiktok_api" ? { url: prev.url } : {}) } }) : await db.video.create({ data: { ...data, ...edits } });
   await audit(u.id, id ? "video.updated" : "video.created", "Video", v.id);
   done("/admin/videos", "Video saved.");
 }

@@ -78,6 +78,8 @@ Then **test it.** Open `/forgot-password`, request a link for your own account, 
 
 Beehiiv credentials go in Railway variables `BEEHIIV_API_KEY` and `BEEHIIV_PUBLICATION_ID` (server-only; never sent to the browser). A key saved in Admin → Integrations is used only when these are empty.
 
+TikTok video sync (optional) needs `TIKTOK_CLIENT_KEY` and `TIKTOK_CLIENT_SECRET` from a TikTok developer app with Login Kit + Display API (scopes `user.info.basic,video.list`, redirect URI `<APP_URL>/api/tiktok/callback`, sandbox mode with your own account as target user). Then Admin → Videos → Connect TikTok. Access tokens are stored encrypted with `ENCRYPTION_KEY`. Copied cover images live in the media storage volume (`/app/storage`).
+
 ### If the deployment shows "Crashed"
 
 Open the deployment's **Deploy Logs**. On start, the app checks its configuration and lists every missing or invalid variable by name, for example `DATABASE_URL is not set`. It never prints values.

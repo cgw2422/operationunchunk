@@ -9,7 +9,9 @@ import { siteUrl } from "@/lib/env";
 import { bodySchema, type ArticleBlock } from "@/shared/blocks";
 import { Blocks } from "@/components/site/Blocks";
 import { ShareBar } from "@/components/site/Share";
-import { ArticleCard, articleKicker, fmtDate, VideoCard } from "@/components/site/cards";
+import { ArticleCard, articleKicker, fmtDate } from "@/components/site/cards";
+import { VideoGallery } from "@/components/site/VideoGallery";
+import { toPublicVideo } from "@/lib/public/videos";
 import { NewsletterCta } from "@/components/site/PageParts";
 import { DEFAULT_OG_IMAGE } from "@/shared/brand";
 import { RecipeCard, type RecipeData } from "@/components/site/RecipeCard";
@@ -101,9 +103,9 @@ export default async function ArticlePage({ params }: Props) {
         )}
         {recipe && <RecipeCard r={recipe} />}
         <Blocks blocks={blocks} />
-        {a.videos.length > 0 && (
+        {a.videos.some((v) => v.video.isPublished) && (
           <section className="mt-12" aria-labelledby="vids"><h2 id="vids" className="font-heading text-2xl font-extrabold">Watch</h2>
-            <div className="mt-4 grid gap-4 sm:grid-cols-2">{a.videos.filter((v) => v.video.isPublished).map((v) => <VideoCard key={v.videoId} v={v.video} />)}</div></section>
+            <VideoGallery videos={a.videos.filter((v) => v.video.isPublished).map((v) => toPublicVideo(v.video))} className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3" /></section>
         )}
         {a.tags.length > 0 && <ul className="mt-10 flex flex-wrap gap-2" aria-label="Tags">{a.tags.map((t) => <li key={t.tagId} className="border border-stone-300 px-2 py-0.5 text-xs font-semibold uppercase tracking-wider">#{t.tag.name}</li>)}</ul>}
         <div className="mt-8 border-t-2 border-charcoal pt-5"><ShareBar url={url} title={a.title} /></div>

@@ -51,7 +51,11 @@ The bridge between your private log and the public site:
   * **My Why**: every section can carry a KJV verse **and your commentary**, shown beneath the verse.
   * **Photos in sections.** Open *Photo* on a section to choose an image, set its focal point, and place it full width or beside the text. Sections marked for your founder or family photo use the photos from **Settings → Photos** until you pick a different one.
   * The **progress timeline** and **newsletter signup** sections fill themselves in. You only edit the heading and an optional intro line.
-* **Videos.** Paste TikTok, YouTube, Instagram or Facebook links. View counts are optional. Only enter numbers you checked yourself, and they show with an *as of* date.
+* **Videos.** Admin → Videos manages the video gallery shown on the homepage (3 newest), the Videos page (newest first) and in articles. Visitors see branded 9:16 thumbnails; TikTok's player loads only when they tap a video, and every video has a *Watch on TikTok* link in case playback fails.
+  * **Sync TikTok Videos** imports your public TikTok videos through TikTok's official Display API. It only appears once a TikTok developer app is set up and connected (steps are on the page). Automatic sync, when turned on, checks about every 6 hours. Covers are copied into the media library because TikTok's cover links expire.
+  * **Add a TikTok video by URL** works without any TikTok app. A title is required because TikTok doesn't share titles for hand-added links. The same video is never added twice.
+  * Per video: **Feature**, **Hide/Show**, **On/Off homepage** and **Edit** (title, custom thumbnail). Edited titles and custom thumbnails are never overwritten by sync. Deleting a synced video brings it back on the next sync, so use **Hide** instead.
+  * YouTube, Instagram and Facebook links are added with **Add other video**. View counts are optional. Only enter numbers you checked yourself, and they show with an *as of* date.
 * **Media library.** Public images only, and alt text is required. Location and camera data is stripped automatically.
 * **Scripture library.** All verses are KJV.
 * **Public milestones.** Edit how an approved milestone appears on the site.

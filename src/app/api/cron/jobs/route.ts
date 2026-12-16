@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { runDueJobs } from "@/lib/mission";
 import { refreshSubscriberStatuses, retryPendingSignups } from "@/lib/newsletter/signup";
 import { safeEqual } from "@/lib/crypto";
+import { autoSyncIfDue } from "@/lib/integrations/tiktok";
 
 export const dynamic = "force-dynamic";
 
@@ -14,5 +15,6 @@ export async function POST(req: Request) {
   const jobs = await runDueJobs();
   const signups = await retryPendingSignups().catch(() => null);
   const statuses = await refreshSubscriberStatuses(25).catch(() => null);
-  return NextResponse.json({ ok: true, jobs: jobs.length, failed: jobs.filter((j) => !j.ok).length, signups, statusesChecked: statuses?.checked ?? 0 });
+  const tiktok = await autoSyncIfDue().catch(() => null);
+  return NextResponse.json({ ok: true, jobs: jobs.length, failed: jobs.filter((j) => !j.ok).length, signups, statusesChecked: statuses?.checked ?? 0, tiktok: tiktok ? ("error" in tiktok ? "error" : { created: tiktok.created }) : "skipped" });
 }

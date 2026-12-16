@@ -24,6 +24,9 @@ const schema = z.object({
   BEEHIIV_API_BASE: z.string().url().default("https://api.beehiiv.com/v2"),
   BEEHIIV_API_KEY: z.string().optional(),
   BEEHIIV_PUBLICATION_ID: z.string().optional(),
+  // TikTok Display API (optional; Admin → Videos explains setup). Server-only.
+  TIKTOK_CLIENT_KEY: z.string().optional(),
+  TIKTOK_CLIENT_SECRET: z.string().optional(),
   // Transactional email (password reset). Configure ONE provider. Without one, reset links can't be emailed.
   EMAIL_PROVIDER: z.enum(["resend", "postmark"]).optional(),
   EMAIL_FROM: z.string().optional(),
