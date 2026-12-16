@@ -27,7 +27,7 @@ export default async function SettingsPage() {
   return (
     <div className="space-y-6">
       <h1 className="font-display text-5xl">Settings</h1>
-      <nav aria-label="Settings sections" className="flex flex-wrap gap-2 text-sm font-semibold"><a href="#prefs" className="underline">Preferences</a><a href="#widgets" className="underline">Dashboard</a><a href="#security" className="underline">Security</a><a href="#data" className="underline">Your data</a><Link href="/app/setup" className="underline">Operation & goals</Link></nav>
+      <nav aria-label="Settings sections" className="flex flex-wrap gap-2 text-sm font-semibold"><a href="#prefs" className="underline">Preferences</a><a href="#widgets" className="underline">Dashboard</a><a href="#security" className="underline">Security</a><a href="#data" className="underline">Your data</a><Link href="/app/operations" className="underline">Operation & goals</Link></nav>
       <section id="prefs" className="panel scroll-mt-20 p-4">
         <h2 className="mb-3 font-heading text-xl font-extrabold">Preferences</h2>
         <PreferencesForm timezones={VALID_TIMEZONES} d={{

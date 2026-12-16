@@ -8,9 +8,9 @@ type Ex = { name: string; notes: string; sets: SetV[] };
 const blankSet = (): SetV => ({ reps: "", weight: "", distance: "", durationSec: "", restSec: "" });
 export const WORKOUT_TYPES = ["Strength", "Walking", "Cardio", "Hiking", "Cycling", "Mobility / stretching", "Sports", "Other"];
 
-export function WorkoutEditor({ id, initial, templates, today, weightUnit, distUnit }: { id?: string; initial?: { date: string; time: string; name: string; workoutType: string; durationMin: string; notes: string; exercises: Ex[] }; templates: { id: string; name: string; workoutType: string; exercises: Ex[] }[]; today: string; weightUnit: string; distUnit: string }) {
+export function WorkoutEditor({ id, initial, templates, today, weightUnit, distUnit, date }: { date?: string; id?: string; initial?: { date: string; time: string; name: string; workoutType: string; durationMin: string; notes: string; exercises: Ex[] }; templates: { id: string; name: string; workoutType: string; exercises: Ex[] }[]; today: string; weightUnit: string; distUnit: string }) {
   const r = useRouter();
-  const [v, setV] = useState(initial ?? { date: today, time: "", name: "", workoutType: "Strength", durationMin: "", notes: "", exercises: [] as Ex[] });
+  const [v, setV] = useState(initial ?? { date: date ?? today, time: "", name: "", workoutType: "Strength", durationMin: "", notes: "", exercises: [] as Ex[] });
   const [saveTpl, setSaveTpl] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);

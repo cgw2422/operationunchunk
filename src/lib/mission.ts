@@ -65,7 +65,7 @@ export interface ApprovedPayload {
   highlights: { kind: string; title: string }[];
   milestoneIds: string[];
 }
-interface StoredDraft { draft?: MissionDraft; approved?: ApprovedPayload & { approvedAt: string; approvedById: string; runAt: string } }
+interface StoredDraft { draft?: MissionDraft; approved?: ApprovedPayload & { approvedAt: string; approvedById: string; runAt: string; log?: Record<string, string> } }
 
 function readStored(j: unknown): StoredDraft {
   return (j && typeof j === "object" ? j : {}) as StoredDraft;
@@ -264,9 +264,9 @@ export async function approveDay(user: AuthUser, date: LocalDate, runAt: Date | 
   const day = await gatherDay(user.id, date);
   const payload = buildPayload(day, s.dayNumber, draft);
   const when = runAt ?? new Date();
-  const approved = { ...payload, approvedAt: new Date().toISOString(), approvedById: user.id, runAt: when.toISOString() };
+  const approved = { ...payload, log: draft.log, approvedAt: new Date().toISOString(), approvedById: user.id, runAt: when.toISOString() };
   await db.$transaction([
-    db.dailySummary.update({ where: { id: s.id }, data: { publishDraft: JSON.parse(JSON.stringify({ draft, approved })) } }),
+    db.dailySummary.update({ where: { id: s.id }, data: { publishDraft: JSON.parse(JSON.stringify({ draft, approved })), stats: JSON.parse(JSON.stringify(day.stats)) } }),
     db.publishingApproval.create({
       data: {
         entityType: "DailySummary", entityId: s.id, action: runAt ? "schedule" : "publish", approvedById: user.id,
@@ -290,6 +290,16 @@ export async function executePublish(summaryId: string) {
   if (!ap) throw new MissionError("Nothing approved.");
   const op = await db.operation.findUniqueOrThrow({ where: { id: s.operationId } });
   const prior = await db.publishedDay.findUnique({ where: { userId_localDate: { userId: s.userId, localDate: s.localDate } } });
+  // The mission date was corrected: retire the snapshot left at the old date (its photo copies are
+  // re-created below for the approved selection).
+  if (s.articleId) {
+    const moved = await db.publishedDay.findMany({ where: { userId: s.userId, articleId: s.articleId, localDate: { not: s.localDate } } });
+    for (const m of moved) {
+      const old = await db.mediaAsset.findMany({ where: { id: { in: m.photoIds } }, select: { sourceId: true } });
+      for (const o of old) if (o.sourceId && !ap.photoSourceIds.includes(o.sourceId)) await revokePublicCopies(o.sourceId, s.userId);
+      await db.publishedDay.delete({ where: { id: m.id } });
+    }
+  }
 
   // Photos: public copies for approved sources; revoke copies that were un-selected.
   const copies: string[] = [];
@@ -327,7 +337,7 @@ export async function executePublish(summaryId: string) {
     await db.article.update({
       where: { id: s.articleId },
       data: {
-        status: "PUBLISHED", scheduledAt: null,
+        status: "PUBLISHED", scheduledAt: null, dayNumber: ap.dayNumber, missionDate: s.localDate,
         // Keep the original publish date on republish so URLs and ordering stay stable.
         publishedAt: a?.publishedAt ?? new Date(),
         ...(!a?.featuredImageId && copies[0] ? { featuredImageId: copies[0] } : {}),
@@ -341,7 +351,7 @@ export async function executePublish(summaryId: string) {
 export async function unpublishDay(user: AuthUser, date: LocalDate) {
   const s = await getSummary(user.id, date);
   if (!s) return;
-  const pd = await db.publishedDay.findUnique({ where: { userId_localDate: { userId: user.id, localDate: s.localDate } } });
+  const pd = await db.publishedDay.findFirst({ where: { userId: user.id, OR: [{ localDate: s.localDate }, ...(s.articleId ? [{ articleId: s.articleId }] : [])], revokedAt: null } });
   if (pd) {
     const old = await db.mediaAsset.findMany({ where: { id: { in: pd.photoIds } }, select: { sourceId: true } });
     for (const o of old) if (o.sourceId) await revokePublicCopies(o.sourceId, user.id);
@@ -352,6 +362,188 @@ export async function unpublishDay(user: AuthUser, date: LocalDate) {
   await db.publishingJob.updateMany({ where: { entityType: "DailySummary", entityId: s.id, status: "PENDING" }, data: { status: "CANCELLED" } });
   if (s.articleId) await db.article.update({ where: { id: s.articleId }, data: { status: "UNPUBLISHED", scheduledAt: null } });
   await audit(user.id, "mission.unpublished", "DailySummary", s.id, { date });
+}
+
+// ── Editing past and published missions ──
+
+/** The public snapshot currently associated with a mission (found by article, so a corrected date still matches). */
+export async function publicSnapshotFor(userId: string, s: { localDate: Date; articleId: string | null }) {
+  return db.publishedDay.findFirst({ where: { userId, OR: [{ localDate: s.localDate }, ...(s.articleId ? [{ articleId: s.articleId }] : [])] }, orderBy: { updatedAt: "desc" } });
+}
+
+export interface PublicChange { label: string; before: string; after: string }
+
+/**
+ * What would change on the public site if the current private data and selections were approved
+ * now, compared with what was last approved. Values are only ever the public-safe ones.
+ */
+export function publicChanges(
+  approved: ReturnType<typeof readApproved>,
+  next: ApprovedPayload,
+  draft: MissionDraft,
+  fmt: { weight: (g: number | null) => string; volume: (ml: number) => string },
+): PublicChange[] {
+  if (!approved) return [];
+  const out: PublicChange[] = [];
+  const show = (v: unknown) => (v == null || v === "" ? "—" : Array.isArray(v) ? (v.length ? v.join(", ") : "—") : String(v));
+  const cmp = (label: string, a: unknown, b: unknown) => { if (show(a) !== show(b)) out.push({ label, before: show(a), after: show(b) }); };
+  cmp("Date", approved.date, next.date);
+  cmp("Day number", approved.dayNumber, next.dayNumber);
+  cmp("Weight", approved.weightGrams != null ? fmt.weight(approved.weightGrams) : null, next.weightGrams != null ? fmt.weight(next.weightGrams) : null);
+  const S = (x: Record<string, unknown>, k: string) => x[k];
+  cmp("Calories", S(approved.stats, "calories"), S(next.stats, "calories"));
+  cmp("Protein (g)", S(approved.stats, "proteinG"), S(next.stats, "proteinG"));
+  cmp("Carbs (g)", S(approved.stats, "carbsG"), S(next.stats, "carbsG"));
+  cmp("Fat (g)", S(approved.stats, "fatG"), S(next.stats, "fatG"));
+  cmp("Water", S(approved.stats, "waterMl") != null ? fmt.volume(Number(S(approved.stats, "waterMl"))) : null, S(next.stats, "waterMl") != null ? fmt.volume(Number(S(next.stats, "waterMl"))) : null);
+  cmp("Steps", S(approved.stats, "steps"), S(next.stats, "steps"));
+  cmp("Exercise minutes", S(approved.stats, "exerciseMinutes"), S(next.stats, "exerciseMinutes"));
+  cmp("Exercise", S(approved.stats, "exercise"), S(next.stats, "exercise"));
+  cmp("Sleep minutes", S(approved.stats, "sleepMinutes"), S(next.stats, "sleepMinutes"));
+  cmp("Habits", S(approved.stats, "habitsDue") != null ? `${S(approved.stats, "habitsDone")}/${S(approved.stats, "habitsDue")}` : null, S(next.stats, "habitsDue") != null ? `${S(next.stats, "habitsDone")}/${S(next.stats, "habitsDue")}` : null);
+  const meal = (m: PublicMeal) => `${m.name}${m.calories != null ? ` (${m.calories} cal)` : ""}`;
+  cmp("Meals", approved.meals.map(meal), next.meals.map(meal));
+  cmp("Photos", approved.photoSourceIds.length, next.photoSourceIds.length);
+  cmp("Wins & milestones", approved.highlights.map((h) => h.title), next.highlights.map((h) => h.title));
+  for (const [k, label] of LOG_FIELDS) cmp(label.replace(/ \(KJV\)$/, ""), approved.log?.[k] ?? "", draft.log[k] ?? "");
+  return out;
+}
+
+/**
+ * Re-write a mission log article from the current log and selections, keeping its URL (slug),
+ * status and original publish date. The previous version is saved to the revision history first.
+ */
+export async function refreshMissionArticle(user: AuthUser, date: LocalDate, note: string) {
+  const s = await getSummary(user.id, date);
+  if (!s?.article) throw new MissionError("There's no mission log article for this day yet.");
+  const draft = readDraft(s.publishDraft);
+  const day = await gatherDay(user.id, date);
+  const payload = buildPayload(day, s.dayNumber, draft);
+  const prev = await db.article.findUniqueOrThrow({ where: { id: s.article.id } });
+  await db.articleRevision.create({ data: { articleId: prev.id, snapshot: { title: prev.title, body: prev.body, excerpt: prev.excerpt } as object, note, createdById: user.id } });
+  const headline = draft.log.title || formatLongDate(date);
+  await db.article.update({
+    where: { id: prev.id },
+    data: {
+      title: `Day ${s.dayNumber}: ${headline}`, body: missionLogBlocks(date, draft, payload) as object[],
+      excerpt: (draft.log.biggestWin || draft.log.lesson || `Mission log for day ${s.dayNumber} of Operation Unchunk.`).slice(0, 280),
+      dayNumber: s.dayNumber, missionDate: dbDate(date), scriptureRef: draft.log.scriptureRef || null, scriptureText: draft.log.scriptureText || null,
+    },
+  });
+}
+
+/**
+ * Update an already-published mission: optionally refresh the article text (revision kept), then
+ * approve the current selections again. The article keeps its URL and original publish date; sent
+ * newsletters are untouched because approved issues store their own frozen copy.
+ */
+export async function updatePublishedMission(user: AuthUser, date: LocalDate, opts: { refreshArticle: boolean }) {
+  const s = await getSummary(user.id, date);
+  if (!s?.article) throw new MissionError("This mission hasn't been published.");
+  if (s.status !== "COMPLETED") throw new MissionError("Complete the day again before updating the published mission.");
+  if (opts.refreshArticle) await refreshMissionArticle(user, date, "Before updating the published mission");
+  await approveDay(user, date, null);
+  await audit(user.id, "mission.republished", "DailySummary", s.id, { date, refreshedArticle: opts.refreshArticle });
+}
+
+/** True when a stored stats snapshot no longer matches the day's entries (key order ignored). */
+export function statsDiffer(stored: unknown, live: DayStats) {
+  const s = (stored ?? {}) as Record<string, unknown>;
+  return (Object.keys(live) as (keyof DayStats)[]).some((k) => JSON.stringify(s[k] ?? null) !== JSON.stringify(live[k] ?? null));
+}
+
+/** Re-capture the private stats snapshot of a completed day after corrections (stays private). */
+export async function recaptureStats(userId: string, date: LocalDate) {
+  const s = await getSummary(userId, date);
+  if (!s) return;
+  const day = await gatherDay(userId, date);
+  await db.dailySummary.update({ where: { id: s.id }, data: { stats: JSON.parse(JSON.stringify(day.stats)) } });
+}
+
+const DATED_TABLES = ["WeightEntry", "MeasurementEntry", "FoodEntry", "WaterEntry", "ActivityEntry", "Workout", "SleepEntry", "HealthEntry", "MoodEntry", "ProgressPhoto", "Moment", "JournalEntry", "PrayerEntry", "BibleReading", "GratitudeEntry"] as const;
+
+/**
+ * Correct a mission's date: the daily mission and every entry logged on `from` move to `to`
+ * (times shift by the same number of days). Nothing is deleted. A published mission keeps its
+ * public version until "Update published mission" is approved; then the public snapshot moves
+ * and the article keeps its URL.
+ */
+export async function moveMissionDate(userId: string, from: LocalDate, to: LocalDate, today: LocalDate) {
+  if (from === to) throw new MissionError("Pick a different date.");
+  if (to > today) throw new MissionError("A mission can't be moved to a future date.");
+  const s = await getSummary(userId, from);
+  const target = await getSummary(userId, to);
+  if (target) throw new MissionError(`There's already a daily mission on ${formatLongDate(to)}. Open that day instead, or move it first.`);
+  const op = await operationFor(userId, to);
+  const shiftMs = (new Date(`${to}T00:00:00Z`).getTime() - new Date(`${from}T00:00:00Z`).getTime());
+  const f = dbDate(from), t2 = dbDate(to);
+  await db.$transaction(async (tx) => {
+    for (const table of DATED_TABLES) {
+      const hasOccurred = !["ProgressPhoto", "Moment", "JournalEntry", "PrayerEntry", "BibleReading", "GratitudeEntry", "SleepEntry"].includes(table);
+      if (hasOccurred) {
+        await tx.$executeRawUnsafe(`UPDATE "${table}" SET "localDate" = $1, "occurredAt" = "occurredAt" + ($2::bigint * interval '1 millisecond') WHERE "userId" = $3 AND "localDate" = $4`, t2, shiftMs, userId, f);
+      } else if (table === "SleepEntry") {
+        await tx.$executeRawUnsafe(`UPDATE "SleepEntry" SET "localDate" = $1, "bedtime" = "bedtime" + ($2::bigint * interval '1 millisecond'), "wakeTime" = "wakeTime" + ($2::bigint * interval '1 millisecond') WHERE "userId" = $3 AND "localDate" = $4`, t2, shiftMs, userId, f);
+      } else {
+        await tx.$executeRawUnsafe(`UPDATE "${table}" SET "localDate" = $1 WHERE "userId" = $2 AND "localDate" = $3`, t2, userId, f);
+      }
+    }
+    // Habit check-offs move too, unless the habit was already checked off on the new date.
+    await tx.$executeRaw`UPDATE "HabitCompletion" hc SET "localDate" = ${t2} FROM "Habit" h WHERE hc."habitId" = h.id AND h."userId" = ${userId} AND hc."localDate" = ${f} AND NOT EXISTS (SELECT 1 FROM "HabitCompletion" x WHERE x."habitId" = hc."habitId" AND x."localDate" = ${t2})`;
+    await tx.$executeRaw`UPDATE "Milestone" SET "achievedOn" = ${t2} WHERE "userId" = ${userId} AND "achievedOn" = ${f}`;
+    if (s) await tx.dailySummary.update({ where: { id: s.id }, data: { localDate: t2, operationId: op.id, dayNumber: operationDay(fromDbDate(op.startDate), to) } });
+  });
+  await audit(userId, "mission.date_corrected", "DailySummary", s?.id, { from, to });
+}
+
+/** Public headline numbers and day numbers that differ from the operation's current settings. */
+export async function publicOperationDrift(operationId: string) {
+  const [op, pub, days] = await Promise.all([
+    db.operation.findUnique({ where: { id: operationId } }),
+    db.publishedOperation.findUnique({ where: { operationId } }),
+    db.publishedDay.findMany({ where: { operationId, revokedAt: null }, select: { id: true, localDate: true, dayNumber: true } }),
+  ]);
+  if (!op || !pub) return null;
+  const start = fromDbDate(op.startDate);
+  const staleDays = days.filter((d) => d.dayNumber !== operationDay(start, fromDbDate(d.localDate))).length;
+  const headline = pub.name !== op.name || pub.startDate.getTime() !== op.startDate.getTime() || pub.startWeightGrams !== op.startWeightGrams || pub.goalWeightGrams !== op.goalWeightGrams;
+  return { headline, staleDays, published: pub, any: headline || staleDays > 0 };
+}
+
+/**
+ * Owner-approved: bring the public progress page in line with the operation's current name,
+ * start date, starting weight and goal, and renumber published days. Mission-log titles that
+ * start with "Day N:" get the new number (previous version kept in revisions); URLs never change.
+ */
+export async function syncPublicOperation(user: AuthUser, operationId: string) {
+  if (!canApprove(user)) throw new MissionError("Your account can't publish.");
+  const op = await db.operation.findFirst({ where: { id: operationId, userId: user.id } });
+  if (!op) throw new MissionError("Operation not found.");
+  const start = fromDbDate(op.startDate);
+  const days = await db.publishedDay.findMany({ where: { operationId, revokedAt: null } });
+  let renumbered = 0;
+  for (const d of days) {
+    const n = operationDay(start, fromDbDate(d.localDate));
+    if (n === d.dayNumber) continue;
+    renumbered++;
+    await db.publishedDay.update({ where: { id: d.id }, data: { dayNumber: n } });
+    if (d.articleId) {
+      const a = await db.article.findUnique({ where: { id: d.articleId } });
+      if (a) {
+        const title = /^Day \d+:/.test(a.title) ? a.title.replace(/^Day \d+:/, `Day ${n}:`) : a.title;
+        if (title !== a.title) await db.articleRevision.create({ data: { articleId: a.id, snapshot: { title: a.title, body: a.body, excerpt: a.excerpt } as object, note: "Before renumbering after an operation start-date change", createdById: user.id } });
+        await db.article.update({ where: { id: a.id }, data: { title, dayNumber: n } });
+      }
+    }
+  }
+  await db.publishedOperation.upsert({
+    where: { operationId },
+    create: { operationId, userId: user.id, name: op.name, startDate: op.startDate, startWeightGrams: op.startWeightGrams, goalWeightGrams: op.goalWeightGrams },
+    update: { name: op.name, startDate: op.startDate, startWeightGrams: op.startWeightGrams, goalWeightGrams: op.goalWeightGrams },
+  });
+  await db.publishingApproval.create({ data: { entityType: "Operation", entityId: operationId, action: "sync_public_progress", approvedById: user.id, summary: { renumberedDays: renumbered } } });
+  await audit(user.id, "operation.public_synced", "Operation", operationId, { renumbered });
+  return { renumbered };
 }
 
 // ── Job runner (cron + immediate) ──

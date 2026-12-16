@@ -9,9 +9,10 @@ import { formatWeight, formatVolume, formatMinutes } from "@/shared/units";
 import { signedPrivateUrl } from "@/lib/media";
 import { siteUrl } from "@/lib/env";
 import { DayDetail } from "@/components/app/DayDetail";
+import { DayEditor } from "@/components/app/DayEditor";
 import { Alert, Badge } from "@/components/ui";
 import { SubmitButton, CopyButton, ConfirmButton } from "@/components/ui/client";
-import { completeDayAction, reopenDayAction, saveDraftAction, approveAction, unpublishAction } from "./actions";
+import { completeDayAction, reopenDayAction, saveDraftAction, approveAction, unpublishAction, recaptureStatsAction, moveDateAction, updatePublishedAction } from "./actions";
 
 export const metadata = { title: "Complete Today's Mission" };
 
@@ -20,7 +21,9 @@ export default async function MissionPage({ searchParams }: { searchParams: Prom
   const ctx = await getTrackerContext(u.id);
   const sp = await searchParams;
   const date = sp.date && isLocalDate(sp.date) && sp.date <= ctx.today ? sp.date : ctx.today;
-  const op = ctx.operation;
+  // A past date may belong to an earlier (completed) operation: edit it in that operation's context.
+  const covering = await db.operation.findFirst({ where: { userId: u.id, status: { not: "ARCHIVED" }, startDate: { lte: new Date(`${date}T00:00:00Z`) }, OR: [{ endDate: null }, { endDate: { gte: new Date(`${date}T00:00:00Z`) } }] }, orderBy: { startDate: "desc" } });
+  const op = covering ?? ctx.operation;
   if (!op) {
     return (
       <div className="space-y-4"><h1 className="font-display text-5xl">Today&apos;s Mission</h1>
@@ -38,8 +41,11 @@ export default async function MissionPage({ searchParams }: { searchParams: Prom
   const payload = mission.buildPayload(day, dayNumber, draft);
   const completed = summary?.status === "COMPLETED";
   const art = summary?.article ?? null;
-  const published = await db.publishedDay.findUnique({ where: { userId_localDate: { userId: u.id, localDate: new Date(`${date}T00:00:00Z`) } } });
+  const published = summary ? await mission.publicSnapshotFor(u.id, summary) : await db.publishedDay.findUnique({ where: { userId_localDate: { userId: u.id, localDate: new Date(`${date}T00:00:00Z`) } } });
   const isLive = !!published && !published.revokedAt && art?.status === "PUBLISHED";
+  const staleStats = completed && !!summary?.stats && mission.statsDiffer(summary.stats, day.stats);
+  const changes = isLive ? mission.publicChanges(approved, payload, draft, { weight: (g) => formatWeight(g, ctx.prefs.weightUnit), volume: (ml) => formatVolume(ml, ctx.prefs.volumeUnit) }) : [];
+  const returnTo = `/app/mission?date=${date}`;
   const pendingJob = summary ? await db.publishingJob.findFirst({ where: { entityType: "DailySummary", entityId: summary.id, status: { in: ["PENDING", "RUNNING", "FAILED"] } }, orderBy: { createdAt: "desc" } }) : null;
   const url = art ? siteUrl(`/articles/${art.slug}`) : "";
   const canApprove = mission.canApprove(u);
@@ -71,7 +77,28 @@ export default async function MissionPage({ searchParams }: { searchParams: Prom
       <section id="review" className={stepCls} aria-labelledby="s1">
         <div id="s1">{stepH(1, "Review your day", completed)}</div>
         <p className="mt-1 text-sm text-stone-700">Everything here is private. Fix anything missing before you complete the day.</p>
-        <div className="mt-4"><DayDetail day={day} prefs={ctx.prefs} /></div>
+        {staleStats && (
+          <Alert tone="info" title="Your entries changed since you completed this day">
+            The private stats snapshot is from when you completed it. <form action={recaptureStatsAction} className="inline"><input type="hidden" name="date" value={date} /><SubmitButton className="btn btn-outline btn-sm ml-1">Re-capture stats</SubmitButton></form>
+            {isLive && <span className="mt-1 block">The public version doesn&apos;t change until you choose <a href="#public-changes" className="underline">Update published mission</a>.</span>}
+          </Alert>
+        )}
+        <div className="mt-4"><DayDetail day={day} prefs={ctx.prefs} editable={false} /></div>
+        <details id="edit-day" className="mt-4 scroll-mt-20" open={staleStats || undefined}>
+          <summary className="cursor-pointer font-heading text-lg font-extrabold">Edit this day&apos;s entries</summary>
+          <p className="hint mt-1">Correct weights, meals, water, activity, reflections and photos. Changes are private{isLive ? "; the published mission keeps its current public version until you update it" : ""}.</p>
+          <div className="mt-3"><DayEditor day={day} prefs={ctx.prefs} today={ctx.today} returnTo={returnTo} /></div>
+        </details>
+        <details id="correct-date" className="mt-3 scroll-mt-20">
+          <summary className="cursor-pointer text-sm font-semibold">Correct the mission date</summary>
+          <form action={moveDateAction} className="mt-2 flex flex-wrap items-end gap-2">
+            <input type="hidden" name="date" value={date} />
+            <div className="field"><label className="label" htmlFor="newDate">Correct date</label><input id="newDate" name="newDate" type="date" max={ctx.today} min={fromDbDate(op.startDate)} defaultValue={addDays(date, -1)} className="input w-auto" /></div>
+            <label className="flex items-start gap-2 text-sm"><input type="checkbox" name="confirm" className="mt-1" /> Move this day&apos;s mission and every entry logged on {formatLongDate(date)} to the new date.</label>
+            <SubmitButton className="btn btn-outline btn-sm">Move to this date</SubmitButton>
+          </form>
+          <p className="hint mt-1">Nothing is deleted. The day number is recalculated.{art ? " The article keeps its URL; a published version updates only when you update the published mission." : ""}</p>
+        </details>
         <div className="mt-4 flex flex-wrap gap-2">
           <form action={completeDayAction}><input type="hidden" name="date" value={date} /><SubmitButton className="btn btn-primary">{completed ? "Re-capture today's stats" : "Complete the day"}</SubmitButton></form>
           {completed && <form action={reopenDayAction}><input type="hidden" name="date" value={date} /><SubmitButton className="btn btn-ghost">Reopen day</SubmitButton></form>}
@@ -82,7 +109,8 @@ export default async function MissionPage({ searchParams }: { searchParams: Prom
       {/* 2 + 3. Choose public fields and write the log */}
       <section id="share" className={stepCls} aria-labelledby="s2">
         <div id="s2">{stepH(2, "Choose what goes public & write your log", !!art)}</div>
-        {!completed ? <p className="mt-2 text-sm">Complete the day first.</p> : (
+        {!completed && <p className="mt-2 text-sm">You can write and save your log now. Complete the day to generate the mission log article.</p>}
+        {(
           <form action={saveDraftAction} className="mt-3 space-y-5">
             <input type="hidden" name="date" value={date} />
             <fieldset>
@@ -132,10 +160,12 @@ export default async function MissionPage({ searchParams }: { searchParams: Prom
               })}
             </fieldset>
             <div className="flex flex-wrap gap-2">
-              <SubmitButton className="btn btn-outline">Save draft</SubmitButton>
-              {art?.status !== "PUBLISHED" && art?.status !== "SCHEDULED" && <SubmitButton className="btn btn-primary" name="generate" value="1">{art ? "Save & regenerate mission log" : "Save & generate mission log"}</SubmitButton>}
+              <SubmitButton className="btn btn-outline">{isLive ? "Save private changes" : "Save draft"}</SubmitButton>
+              {isLive && <a href="#public-changes" className="btn btn-ghost">Preview public changes ↓</a>}
+              {completed && art?.status !== "PUBLISHED" && art?.status !== "SCHEDULED" && <SubmitButton className="btn btn-primary" name="generate" value="1">{art ? "Save & regenerate mission log" : "Save & generate mission log"}</SubmitButton>}
             </div>
-            {art && (art.status === "PUBLISHED" || art.status === "SCHEDULED") && <p className="hint">The article is live or scheduled, so it isn&apos;t regenerated. Edit its text in the <Link className="underline" href={`/admin/articles/${art.id}`}>article editor</Link>; stat/photo selection changes apply when you approve again.</p>}
+            {isLive && <p className="hint">Saving keeps changes private. The public mission changes only when you choose <strong>Update published mission</strong> below.</p>}
+            {art?.status === "SCHEDULED" && <p className="hint">The article is scheduled, so it isn&apos;t regenerated. Edit its text in the <Link className="underline" href={`/admin/articles/${art.id}`}>article editor</Link>; stat/photo selection changes apply when you approve again.</p>}
           </form>
         )}
       </section>
@@ -173,8 +203,36 @@ export default async function MissionPage({ searchParams }: { searchParams: Prom
         )}
       </section>
 
+      {/* Published: compare and update */}
+      {isLive && art && (
+        <section id="public-changes" className={stepCls} aria-labelledby="pc-h">
+          <h2 id="pc-h" className="font-heading text-xl font-extrabold">Published mission: public changes</h2>
+          <p className="mt-1 text-sm text-stone-700">What would change on the public site if you update now. Only items you chose to share are compared; private details never appear here.</p>
+          {changes.length ? (
+            <div className="mt-3 overflow-x-auto"><table className="w-full min-w-[420px] text-left text-sm">
+              <thead><tr className="border-b-2 border-charcoal"><th className="py-1 pr-2">Item</th><th className="py-1 pr-2">Public now</th><th className="py-1">After update</th></tr></thead>
+              <tbody>{changes.map((c) => <tr key={c.label} className="border-b border-stone-200 align-top"><th scope="row" className="py-1 pr-2 font-semibold">{c.label}</th><td className="py-1 pr-2 text-stone-700 line-through decoration-stone-400">{c.before}</td><td className="py-1 font-semibold">{c.after}</td></tr>)}</tbody>
+            </table></div>
+          ) : <p className="mt-3 text-sm font-semibold">No public changes. The published mission matches your current selections.</p>}
+          {canApprove && (
+            <form action={updatePublishedAction} className="mt-4 space-y-2">
+              <input type="hidden" name="date" value={date} />
+              <label className="flex items-start gap-2 text-sm"><input type="checkbox" name="refreshArticle" defaultChecked className="mt-1" /> Also refresh the article text from my mission log (the current article is saved in its revision history).</label>
+              <label className="flex items-start gap-2 text-sm font-semibold"><input type="checkbox" name="confirm" className="mt-1" /> I reviewed these changes and approve updating the published mission.</label>
+              <div className="flex flex-wrap gap-2">
+                <SubmitButton className="btn btn-primary">Update published mission</SubmitButton>
+                <Link href={`/admin/articles/${art.id}/preview`} className="btn btn-outline" target="_blank">Preview current article</Link>
+              </div>
+              <p className="hint">The article keeps its URL ({`/articles/${art.slug}`}) and original publish date. Newsletters that were already approved or sent keep their own copy and don&apos;t change.</p>
+            </form>
+          )}
+          <form action={unpublishAction} className="mt-3"><input type="hidden" name="date" value={date} />
+            <ConfirmButton className="btn btn-ghost btn-sm text-danger" message="Unpublish this day? The public snapshot, published photos and the article will be hidden until you publish again at the same URL.">Unpublish mission</ConfirmButton></form>
+        </section>
+      )}
+
       {/* 5. Approve */}
-      <section id="approve" className={stepCls} aria-labelledby="s4">
+      {!isLive && <section id="approve" className={stepCls} aria-labelledby="s4">
         <div id="s4">{stepH(4, "Approve & publish", isLive)}</div>
         {!canApprove ? <p className="mt-2 text-sm">Your account doesn&apos;t have publishing permission. Your day is saved privately.</p>
           : !completed || !art ? <p className="mt-2 text-sm">Complete the day and generate the mission log first.</p> : (
@@ -191,7 +249,7 @@ export default async function MissionPage({ searchParams }: { searchParams: Prom
             <SubmitButton className="btn btn-primary">{isLive ? "Approve changes & republish" : "Approve & publish"}</SubmitButton>
           </form>
         )}
-      </section>
+      </section>}
 
       {/* 6. After publishing */}
       {art && (isLive || art.status === "SCHEDULED") && (
@@ -212,8 +270,7 @@ export default async function MissionPage({ searchParams }: { searchParams: Prom
               <ul className="mt-2 space-y-3">{mission.socialCaptions(dayNumber, draft, url).map((c) => (
                 <li key={c.label}><p className="label">{c.label}</p><pre className="whitespace-pre-wrap border border-stone-200 bg-white p-2 text-sm">{c.text}</pre><CopyButton text={c.text} label="Copy caption" /></li>
               ))}</ul></details>
-            <form action={unpublishAction}><input type="hidden" name="date" value={date} />
-              <ConfirmButton className="btn btn-ghost btn-sm text-danger" message="Unpublish this day? The public snapshot, published photos and the article will be hidden. The URL will stop working until you republish.">Unpublish this day</ConfirmButton></form>
+            {!isLive && <form action={unpublishAction}><input type="hidden" name="date" value={date} /><ConfirmButton className="btn btn-ghost btn-sm text-danger" message="Cancel the scheduled publish and hide this day?">Cancel scheduled publish</ConfirmButton></form>}
           </div>
         </section>
       )}

@@ -14,7 +14,8 @@ import { WaterButtons } from "@/components/app/WaterButtons";
 import { HabitCheck } from "@/components/app/HabitCheck";
 import { DEFAULT_WIDGETS } from "@/shared/widgets";
 import { QUICK_LOG } from "@/shared/app-nav";
-import { bookmarkScriptureAction } from "./actions";
+import { bookmarkScriptureAction, operationStatusAction } from "./actions";
+import { signedPrivateUrl } from "@/lib/media";
 
 export const metadata = { title: "Dashboard" };
 
@@ -149,14 +150,27 @@ export default async function Dashboard() {
 
   return (
     <div className="space-y-4">
+      {op.coverImageId && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={signedPrivateUrl(op.coverImageId)} alt="" className="aspect-[4/1] w-full border border-stone-300 object-cover" />
+      )}
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
           <p className="eyebrow text-mission">{formatLongDate(today)}</p>
           <h1 className="font-display mt-1 text-5xl">Day {ctx.dayNumber && ctx.dayNumber > 0 ? ctx.dayNumber : "—"}</h1>
           <p className="text-sm text-stone-700">{op.name}{ctx.dayNumber != null && ctx.dayNumber <= 0 ? ` · starts ${fromDbDate(op.startDate)}` : ""}</p>
         </div>
-        <Link href="/app/settings#widgets" className="text-sm font-semibold text-mission underline">Customize dashboard</Link>
+        <div className="flex flex-wrap items-center gap-3">
+          <Link href={`/app/operations/${op.id}`} className="btn btn-outline btn-sm">Edit operation</Link>
+          <Link href="/app/settings#widgets" className="text-sm font-semibold text-mission underline">Customize dashboard</Link>
+        </div>
       </div>
+      {op.status === "PAUSED" && (
+        <div role="status" className="flex flex-wrap items-center justify-between gap-2 border-2 border-signal bg-[#fff5e8] p-3 text-sm">
+          <span><strong>Operation paused.</strong> You can still log anything; resume whenever you&apos;re ready.</span>
+          <form action={operationStatusAction}><input type="hidden" name="id" value={op.id} /><input type="hidden" name="action" value="resume" /><input type="hidden" name="returnTo" value="/app" /><button className="btn btn-primary btn-sm">Resume operation</button></form>
+        </div>
+      )}
       {widgets.map((w) => W[w])}
       {!widgets.length && <EmptyState title="Your dashboard is empty">Turn widgets back on in Settings.</EmptyState>}
     </div>

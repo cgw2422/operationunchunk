@@ -81,3 +81,33 @@ export async function unpublishAction(fd: FormData) {
   const date = dateOf(fd);
   await guard(date, () => mission.unpublishDay(u, date), "Unpublished. The public snapshot, photos and article are no longer visible.");
 }
+
+export async function recaptureStatsAction(fd: FormData) {
+  const u = await assertTracker();
+  const date = dateOf(fd);
+  await guard(date, () => mission.recaptureStats(u.id, date), "Stats re-captured from your corrected entries. Nothing public changed.", "review");
+}
+
+export async function moveDateAction(fd: FormData) {
+  const u = await assertTracker();
+  const date = dateOf(fd);
+  const to = String(fd.get("newDate") || "");
+  if (!isLocalDate(to)) back(date, "⚠️ Choose the correct date.", "correct-date");
+  if (fd.get("confirm") !== "on") back(date, "⚠️ Tick the box to confirm moving this day's entries.", "correct-date");
+  const ctx = await getTrackerContext(u.id);
+  try {
+    await mission.moveMissionDate(u.id, date, to, ctx.today);
+  } catch (e) {
+    if (e instanceof mission.MissionError) back(date, `⚠️ ${e.message}`, "correct-date");
+    throw e;
+  }
+  refresh();
+  back(to, "Mission moved to this date. If it was published, the public version stays as it was until you update the published mission.");
+}
+
+export async function updatePublishedAction(fd: FormData) {
+  const u = await assertTracker();
+  const date = dateOf(fd);
+  if (fd.get("confirm") !== "on") back(date, "⚠️ Check the box to confirm you reviewed the public changes.", "public-changes");
+  await guard(date, () => mission.updatePublishedMission(u, date, { refreshArticle: fd.get("refreshArticle") === "on" }), "Published mission updated. The article kept its URL and the previous version is in its revision history.", "published");
+}

@@ -11,8 +11,11 @@ import * as nutrition from "@/lib/tracking/nutrition";
 import { saveWorkout, deleteWorkout } from "@/lib/tracking/workouts";
 import { saveHabit, toggleHabit, archiveHabit, addDefaultHabits } from "@/lib/tracking/habits";
 import { addProgressPhoto, deleteProgressPhoto, uploadPrivateImage } from "@/lib/tracking/photos";
-import { saveOperation, savePreferences, saveDashboardWidgets, reactivateOperation } from "@/lib/tracking/operations";
-import { publishPrivateMedia, revokePublicCopies, MediaError } from "@/lib/media";
+import { saveOperation, savePreferences, saveDashboardWidgets, reactivateOperation, changeOperationStatus, deleteOperation, TRACKED_FIELDS, type OperationAction } from "@/lib/tracking/operations";
+import { publishPrivateMedia, revokePublicCopies, MediaError, storeImage, deleteMedia } from "@/lib/media";
+import { syncPublicOperation } from "@/lib/mission";
+import { verifyPassword } from "@/lib/auth/password";
+import { toGrams } from "@/shared/units";
 import { audit } from "@/lib/audit";
 
 export type FormState = { errors?: Record<string, string>; ok?: boolean; message?: string };
@@ -190,7 +193,7 @@ export async function deleteWorkoutAction(fd: FormData) {
   const u = await assertTracker();
   await deleteWorkout(u.id, String(fd.get("id")));
   revalidatePath("/app", "layout");
-  redirect("/app/workouts");
+  redirect(safeReturn(fd.get("returnTo"), "/app/workouts"));
 }
 export async function deleteWorkoutTemplateAction(fd: FormData) {
   const u = await assertTracker();
@@ -270,18 +273,130 @@ export async function attachMomentPhotoAction(fd: FormData) {
 // ── Operation & settings ──
 export async function saveOperationAction(_: FormState, fd: FormData): Promise<FormState> {
   const u = await assertTracker();
+  const id = (fd.get("id") as string) || null;
+  let res: Awaited<ReturnType<typeof saveOperation>>;
   try {
-    await saveOperation(u.id, rec(fd), (fd.get("id") as string) || null);
+    res = await saveOperation(u.id, rec(fd), id);
   } catch (e) {
     return fail(e);
   }
   revalidatePath("/app", "layout");
-  redirect("/app");
+  if (!id) redirect("/app");
+  const bits = [res.changed.length ? `Saved. Updated: ${res.changed.map((k) => TRACKED_FIELDS[k] ?? k).join(", ")}.` : "Saved."];
+  if (res.renumbered) bits.push(`Day numbers recalculated for ${res.renumbered} daily mission${res.renumbered === 1 ? "" : "s"}.`);
+  return { ok: true, message: bits.join(" ") };
 }
 export async function reactivateOperationAction(fd: FormData) {
   const u = await assertTracker();
-  await reactivateOperation(u.id, String(fd.get("id")));
+  const ctx = await getTrackerContext(u.id);
+  await reactivateOperation(u.id, String(fd.get("id")), ctx.today);
   revalidatePath("/app", "layout");
+}
+const OP_ACTIONS = ["pause", "resume", "complete", "reopen", "archive", "unarchive"] as const;
+export async function operationStatusAction(fd: FormData) {
+  const u = await assertTracker();
+  const ctx = await getTrackerContext(u.id);
+  const action = String(fd.get("action")) as OperationAction;
+  const id = String(fd.get("id"));
+  const back = safeReturn(fd.get("returnTo"), "/app/operations");
+  let msg = "";
+  if (!(OP_ACTIONS as readonly string[]).includes(action)) msg = "⚠️ Unknown action.";
+  else {
+    try {
+      await changeOperationStatus(u.id, id, action, { today: ctx.today, endDate: String(fd.get("endDate") || ""), note: String(fd.get("note") || "").slice(0, 500) });
+      msg = { pause: "Operation paused. Your history and logging stay available.", resume: "Welcome back — operation resumed.", complete: "Operation completed. Everything stays in your history.", reopen: "Operation reopened.", archive: "Operation archived.", unarchive: "Operation restored from the archive." }[action];
+    } catch (e) {
+      msg = `⚠️ ${e instanceof Error ? e.message : "Couldn't change the operation."}`;
+    }
+  }
+  revalidatePath("/app", "layout");
+  const [path, hash] = back.split("#");
+  redirect(`${path}${path.includes("?") ? "&" : "?"}msg=${encodeURIComponent(msg)}${hash ? `#${hash}` : ""}`);
+}
+export async function deleteOperationAction(_: FormState, fd: FormData): Promise<FormState> {
+  const u = await assertTracker();
+  if (fd.get("ack") !== "on") return { errors: { ack: "Tick the box to confirm you understand this can't be undone." } };
+  const rec2 = await db.user.findUnique({ where: { id: u.id }, select: { passwordHash: true } });
+  if (!(await verifyPassword(rec2?.passwordHash, String(fd.get("password") || "")))) return { errors: { password: "Password incorrect." } };
+  let r: { missions: number; articles: number };
+  try {
+    r = await deleteOperation(u.id, String(fd.get("id")), String(fd.get("confirm") || ""));
+  } catch (e) {
+    return fail(e);
+  }
+  revalidatePath("/", "layout");
+  redirect(`/app/operations?msg=${encodeURIComponent(`Operation deleted (${r.missions} daily mission${r.missions === 1 ? "" : "s"}${r.articles ? `, ${r.articles} mission log${r.articles === 1 ? "" : "s"} unpublished` : ""}). Your weigh-ins and other entries are still in your history.`)}`);
+}
+export async function syncPublicOperationAction(fd: FormData) {
+  const u = await assertTracker();
+  const id = String(fd.get("id"));
+  let msg: string;
+  if (fd.get("confirm") !== "on") msg = "⚠️ Tick the box to approve updating the public progress page.";
+  else {
+    try {
+      const r = await syncPublicOperation(u, id);
+      msg = `Public progress updated${r.renumbered ? `; ${r.renumbered} published day${r.renumbered === 1 ? "" : "s"} renumbered` : ""}. Article URLs are unchanged.`;
+    } catch (e) {
+      msg = `⚠️ ${e instanceof Error ? e.message : "Couldn't update public progress."}`;
+    }
+  }
+  revalidatePath("/", "layout");
+  redirect(`/app/operations/${id}?msg=${encodeURIComponent(msg)}#public`);
+}
+export async function uploadOperationCoverAction(fd: FormData) {
+  const u = await assertTracker();
+  const id = String(fd.get("id"));
+  const op = await db.operation.findFirst({ where: { id, userId: u.id } });
+  if (!op) return;
+  let msg = "Cover image updated.";
+  if (fd.get("remove") === "1") {
+    await db.operation.update({ where: { id }, data: { coverImageId: null } });
+    await removeOwnMedia(op.coverImageId, u.id);
+    msg = "Cover image removed.";
+  } else {
+    const file = fd.get("cover");
+    if (!(file instanceof File) || !file.size) msg = "⚠️ Choose an image first.";
+    else {
+      try {
+        const media = await storeImage(Buffer.from(await file.arrayBuffer()), file.type, { ownerId: u.id, visibility: "PRIVATE", kind: "operation_cover" });
+        await db.operation.update({ where: { id }, data: { coverImageId: media.id } });
+        await removeOwnMedia(op.coverImageId, u.id);
+      } catch (e) {
+        msg = `⚠️ ${e instanceof Error ? e.message : "Upload failed."}`;
+      }
+    }
+  }
+  revalidatePath("/app", "layout");
+  redirect(`/app/operations/${id}?msg=${encodeURIComponent(msg)}#cover`);
+}
+async function removeOwnMedia(id: string | null, ownerId: string) {
+  if (!id) return;
+  const m = await db.mediaAsset.findFirst({ where: { id, ownerId } });
+  if (m) await deleteMedia(m);
+}
+export async function saveOperationMilestoneAction(fd: FormData) {
+  const u = await assertTracker();
+  const opId = String(fd.get("operationId"));
+  const op = await db.operation.findFirst({ where: { id: opId, userId: u.id } });
+  if (!op) return;
+  const id = String(fd.get("id") || "");
+  let msg = "Milestone saved.";
+  if (fd.get("delete") === "1") {
+    await db.milestone.deleteMany({ where: { id, userId: u.id } });
+    msg = "Milestone removed.";
+  } else {
+    const title = String(fd.get("title") || "").trim().slice(0, 120);
+    const prefs = await getTrackerContext(u.id);
+    const tw = Number(fd.get("targetWeight"));
+    const target = fd.get("targetWeight") && Number.isFinite(tw) && tw > 20 && tw < 1500 ? toGrams(tw, prefs.prefs.weightUnit) : null;
+    const achieved = String(fd.get("achievedOn") || "");
+    const data = { title, description: String(fd.get("description") || "").trim().slice(0, 500) || null, targetWeightGrams: target, kind: (target != null ? "WEIGHT" : "NON_SCALE") as "WEIGHT" | "NON_SCALE", achievedOn: isLocalDate(achieved) ? dbDate(achieved) : null, operationId: opId };
+    if (!title) msg = "⚠️ Give the milestone a name.";
+    else if (id) await db.milestone.updateMany({ where: { id, userId: u.id }, data });
+    else await db.milestone.create({ data: { ...data, userId: u.id } });
+  }
+  revalidatePath("/app", "layout");
+  redirect(`/app/operations/${opId}?msg=${encodeURIComponent(msg)}#milestones`);
 }
 export async function savePreferencesAction(_: FormState, fd: FormData): Promise<FormState> {
   const u = await assertTracker();

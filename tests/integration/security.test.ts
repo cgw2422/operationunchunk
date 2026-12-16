@@ -12,14 +12,16 @@ import { exportUserData } from "@/lib/account";
 import { loadUser, can, canAccessAdmin } from "@/lib/auth/core";
 import { signedPrivateUrl, verifySignedPrivate } from "@/lib/media";
 import { PUBLIC_ARTICLE_WHERE } from "@/lib/public/content";
+import { todayIn, addDays } from "@/shared/dates";
 import { resetDb } from "./helpers";
 import type { EntryKind } from "@/shared/tracking";
 
 let founderId: string;
 let memberId: string;
 let adminId: string;
-const today = new Date().toISOString().slice(0, 10);
-const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+// The app's "today" is in the account time zone (default America/Chicago), not UTC.
+const today = todayIn("America/Chicago");
+const yesterday = addDays(today, -1);
 
 const SAMPLES: [EntryKind, Record<string, string>][] = [
   ["weight", { weight: "250", date: yesterday, time: "07:00" }],

@@ -59,7 +59,7 @@ test("daily mission workflow publishes only approved data", async ({ page }, inf
   await expect(page.getByText(/Day completed/)).toBeVisible();
 
   // Choose fields + write log (weight + calories on; sleep stays off)
-  await page.getByLabel("Grilled chicken salad", { exact: false }).check();
+  await page.getByRole("checkbox", { name: /Grilled chicken salad/ }).check();
   await page.getByLabel("Headline for today").fill("Rain Can't Stop the Mission");
   await page.getByLabel("Biggest win").fill("Walked with the kids after dinner.");
   await page.getByRole("button", { name: /generate mission log/i }).click();
@@ -97,10 +97,25 @@ test("daily mission workflow publishes only approved data", async ({ page }, inf
   expect(api.status()).toBe(401);
   await anon.close();
 
+  // Editing a published mission stays private until "Update published mission" is approved
+  await page.goto("/app/mission");
+  await page.getByLabel("Biggest win").fill("Walked two miles with the kids after dinner.");
+  await page.getByRole("button", { name: "Save private changes" }).click();
+  await expect(page.getByText("Draft saved.")).toBeVisible();
+  await page.goto(path);
+  await expect(page.getByText("Walked with the kids after dinner.")).toBeVisible();
+  await page.goto("/app/mission#public-changes");
+  await expect(page.locator("#public-changes table")).toContainText("Walked two miles");
+  await page.getByLabel(/I reviewed these changes/).check();
+  await page.getByRole("button", { name: "Update published mission" }).click();
+  await expect(page.getByText(/Published mission updated/)).toBeVisible();
+  await page.goto(path); // same URL
+  await expect(page.getByText("Walked two miles with the kids after dinner.")).toBeVisible();
+
   // Unpublish hides everything again
   await page.goto("/app/mission");
   page.once("dialog", (d) => d.accept());
-  await page.getByRole("button", { name: "Unpublish this day" }).click();
+  await page.getByRole("button", { name: "Unpublish mission" }).click();
   await expect(page.getByText(/Unpublished\./)).toBeVisible();
   const gone = await page.goto(path);
   expect(gone?.status()).toBe(404);

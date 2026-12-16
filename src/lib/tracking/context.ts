@@ -33,7 +33,8 @@ export async function getPrefs(userId: string): Promise<TrackerPrefs> {
 }
 
 export async function getActiveOperation(userId: string) {
-  return db.operation.findFirst({ where: { userId, status: "ACTIVE" }, orderBy: { startDate: "desc" } });
+  // The current operation is the active one, or the paused one (paused keeps its dashboard).
+  return db.operation.findFirst({ where: { userId, status: { in: ["ACTIVE", "PAUSED"] } }, orderBy: [{ status: "asc" }, { startDate: "desc" }] });
 }
 
 export interface TrackerContext {

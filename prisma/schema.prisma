@@ -191,6 +191,7 @@ model FeatureFlag {
 
 enum OperationStatus {
   ACTIVE
+  PAUSED
   COMPLETED
   ARCHIVED
 }
@@ -210,14 +211,46 @@ model Operation {
   goalSteps          Int?
   goalSleepMinutes   Int?
   goalActiveMinutes  Int?
+  goalCarbsG         Int?
+  goalFatG           Int?
+  goalFiberG         Int?
+  goalExerciseMinutes Int?
+  goalWorkoutsPerWeek Int?
+  // Private by default; never published automatically.
+  description        String?
+  motivation         String?
+  faithGoals         String?
+  familyGoals        String?
+  targetDate         DateTime?       @db.Date
+  // Private MediaAsset (owner-only) shown in the tracking app.
+  coverImageId       String?
+  pausedAt           DateTime?
+  completedAt        DateTime?
+  archivedAt         DateTime?
   createdAt          DateTime        @default(now())
   updatedAt          DateTime        @updatedAt
   user               User            @relation(fields: [userId], references: [id], onDelete: Cascade)
   milestones         Milestone[]
   dailySummaries     DailySummary[]
   publishedDays      PublishedDay[]
+  changes            OperationChange[]
 
   @@index([userId, status])
+}
+
+// History of goal and setting adjustments to an operation (start date, weights, goals, status).
+model OperationChange {
+  id          String    @id @default(cuid())
+  operationId String
+  userId      String
+  field       String
+  fromValue   Json?
+  toValue     Json?
+  note        String?
+  createdAt   DateTime  @default(now())
+  operation   Operation @relation(fields: [operationId], references: [id], onDelete: Cascade)
+
+  @@index([operationId, createdAt])
 }
 
 model WeightEntry {

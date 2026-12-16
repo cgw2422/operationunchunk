@@ -8,6 +8,7 @@ import { fromGrams, round, formatWeight } from "@/shared/units";
 import { reactivateOperationAction } from "../actions";
 import { Badge } from "@/components/ui";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 
 export const metadata = { title: "Operation setup" };
 
@@ -15,7 +16,8 @@ export default async function SetupOperation({ searchParams }: { searchParams: P
   const u = await requireTrackerPage();
   const ctx = await getTrackerContext(u.id);
   const { new: isNew } = await searchParams;
-  const op = isNew ? null : ctx.operation;
+  if (!isNew && ctx.operation) redirect(`/app/operations/${ctx.operation.id}`);
+  const op = null as typeof ctx.operation;
   const wu = ctx.prefs.weightUnit;
   const ml2 = (ml: number | null) => (ml == null ? "" : String(Math.round(ctx.prefs.volumeUnit === "OZ" ? ml / 29.5735 : ml)));
   const d: Record<string, string> = op
