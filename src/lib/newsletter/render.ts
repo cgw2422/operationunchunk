@@ -9,6 +9,7 @@ import { svgDataUri } from "@/shared/artwork";
 import type { WeightPoint } from "@/shared/calculations";
 import { escapeHtml as esc, sanitizeEmailHtml, sanitizeRich } from "../sanitize";
 import { siteUrl } from "../env";
+import { isMissionReport } from "@/shared/mission-report";
 
 export interface IssueMeta {
   issueNumber: number | null;
@@ -240,6 +241,24 @@ function renderOne(b: NewsletterBlock, ctx: Ctx): string {
       for (let i = 0; i < urls.length; i += 2) rows.push(`<tr><td width="50%" style="padding:4px;">${img(urls[i], "", 264)}</td><td width="50%" style="padding:4px;">${urls[i + 1] ? img(urls[i + 1], "", 264) : ""}</td></tr>`);
       if (P(p, "caption")) T.push(`[Photos] ${P(p, "caption")}`);
       return wrap(s, `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${rows.join("")}</table>${P(p, "caption") ? `<p style="margin:8px 0 0 0;font-size:13px;color:#6B6557;">${esc(P(p, "caption"))}</p>` : ""}`);
+    }
+    case "missionReport": {
+      const r = p.report;
+      if (!isMissionReport(r)) return "";
+      const NR = "Not recorded";
+      const title = `${r.day && r.day > 0 ? `Day ${r.day} · ` : ""}${r.dateLabel}`;
+      T.push(`${P(p, "heading") || "Today's Mission Report"}\n${title}`);
+      const cells = r.headline.map((h) => [h.label, h.value ?? NR] as [string, string]);
+      for (const h of r.headline) T.push(`${h.label}: ${h.value ?? NR}${h.note ? ` (${h.note})` : ""}`);
+      const notes = r.headline.filter((h) => h.note && h.value).map((h) => `${h.label}: ${h.note}`);
+      const metricRows = r.metrics.map((m) => `<tr><td style="padding:6px 0;border-bottom:1px solid #e7e1d4;font-family:${SUB};font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;">${esc(m.label)}</td><td align="right" style="padding:6px 0;border-bottom:1px solid #e7e1d4;font-size:16px;${m.value ? "font-weight:700;" : "color:#7a7365;font-style:italic;"}">${esc(m.value ?? "Not recorded on this date")}</td></tr>`).join("");
+      for (const m of r.metrics) T.push(`${m.label}: ${m.value ?? "Not recorded on this date"}`);
+      const ms = r.milestones.length ? `<p style="margin:16px 0 6px 0;font-family:${SUB};font-weight:800;text-transform:uppercase;font-size:13px;letter-spacing:1px;">Milestones</p><ul style="margin:0 0 8px 20px;padding:0;">${r.milestones.map((m) => `<li>🏆 ${esc(m.title)} <span style="color:#7a7365;">(${esc(m.date)})</span></li>`).join("")}</ul>` : "";
+      for (const m of r.milestones) T.push(`Milestone: ${m.title} (${m.date})`);
+      const journal = r.journal.map((j) => `${j.title ? `<p style="margin:16px 0 6px 0;font-family:${SUB};font-weight:800;font-size:15px;">${esc(j.title)}</p>` : ""}${j.sections.map((x) => `<p style="margin:10px 0 2px 0;font-family:${SUB};font-weight:800;text-transform:uppercase;font-size:12px;letter-spacing:1px;color:${accent};">${esc(x.label)}</p>${x.text.split(/\n{2,}/).map((t) => `<p style="margin:0 0 10px 0;">${esc(t).replace(/\n/g, "<br>")}</p>`).join("")}`).join("")}`).join("");
+      for (const j of r.journal) for (const x of j.sections) T.push(`${x.label}: ${x.text}`);
+      const photos = r.photos.length ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:12px;"><tr>${r.photos.slice(0, 2).map((ph) => `<td width="50%" valign="top" style="padding:4px;text-align:center;">${img(ph.url, ph.caption, 264)}<div style="font-size:12px;margin-top:4px;">${esc(ph.caption)}</div></td>`).join("")}</tr></table>` : "";
+      return wrap(s, `${h2(P(p, "heading") || "Today's Mission Report", accent, color)}<p style="margin:0 0 10px 0;font-family:${SUB};font-weight:700;">${esc(title)}</p>${statGrid(cells, 3)}${notes.length ? `<p style="margin:6px 0 0 0;font-size:12px;color:#7a7365;">${notes.map(esc).join(" · ")}</p>` : ""}${metricRows ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:14px;">${metricRows}</table>` : ""}${ms}${journal}${photos}<p style="margin:14px 0 0 0;font-size:11px;color:#7a7365;">Personal tracking, shared for encouragement. Not medical advice.</p>`);
     }
     case "beforeAfter": {
       const u = (d.urls as Record<string, string> | undefined) ?? {};

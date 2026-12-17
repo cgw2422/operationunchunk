@@ -40,7 +40,7 @@ export interface BlockDef {
   label: string;
   group: "Layout" | "Text" | "Articles" | "Progress" | "Life" | "Faith" | "Media" | "Future";
   description: string;
-  renderer: "header" | "issueMeta" | "section" | "articles" | "glance" | "singleStat" | "progressBar" | "chart" | "statGrid" | "foodDiary" | "image" | "gallery" | "beforeAfter" | "scripture" | "video" | "button" | "divider" | "spacer" | "social" | "html" | "footer" | "sponsor";
+  renderer: "header" | "issueMeta" | "section" | "articles" | "glance" | "singleStat" | "progressBar" | "chart" | "statGrid" | "foodDiary" | "image" | "gallery" | "beforeAfter" | "scripture" | "video" | "button" | "divider" | "spacer" | "social" | "html" | "footer" | "sponsor" | "missionReport";
   source: DataSource;
   fields: FieldDef[];
   defaults: Record<string, unknown>;
@@ -102,6 +102,7 @@ export const BLOCKS: BlockDef[] = [
   { type: "devotional", label: "Devotional article", group: "Faith", description: "Feature a published Faith for the Journey devotional.", renderer: "articles", source: "articles", fields: [{ key: "heading", label: "Section heading", kind: "text" }, ...articleSourceFields(["DEVOTIONAL"])], defaults: { heading: "Faith for the Journey", articleIds: [], buttonLabel: "Read the Devotional", showImage: true, showExcerpt: true, layout: "featured" } },
 
   // Progress
+  { type: "missionReport", label: "Today's Mission Report", group: "Progress", description: "Day, weights, progress and the health stats you choose for a date, filled from your own tracking data. Unrecorded stats are marked.", renderer: "missionReport", source: null, fields: [{ key: "heading", label: "Heading", kind: "text" }], defaults: { heading: "Today's Mission Report", report: null } },
   { type: "missionGlance", label: "Mission at a Glance", group: "Progress", description: "Starting, current, total lost, goal progress and operation day.", renderer: "glance", source: "glance", fields: [{ key: "heading", label: "Heading", kind: "text" }, dateField], defaults: { heading: "Mission at a Glance", date: null }, style: { bg: C.charcoal, color: C.bone } },
   { type: "statStart", label: "Starting weight", group: "Progress", description: "Single stat.", renderer: "singleStat", source: "glance", fields: [{ key: "label", label: "Label", kind: "text" }], defaults: { label: "Starting weight", stat: "start" }, style: { align: "center" } },
   { type: "statCurrent", label: "Current weight", group: "Progress", description: "Single stat.", renderer: "singleStat", source: "glance", fields: [{ key: "label", label: "Label", kind: "text" }, dateField], defaults: { label: "Current weight", stat: "current", date: null }, style: { align: "center" } },

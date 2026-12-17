@@ -38,6 +38,7 @@ export default async function ProgressPage({ searchParams }: { searchParams: Pro
     k,
     points: (await publicSeries(k, r.from, r.to)).map((p) => ({ date: p.localDate, value: displayNumber(k, p.value, vis.units), value2: isBp(p.value) ? p.value.diastolic : null })),
   })))).filter((c) => c.points.length > 0);
+  const lostPoints = op?.showWeights && op.startWeightGrams != null && vis.metrics.weight.chart ? points.map((p) => ({ date: p.date, value: round(fromGrams(op.startWeightGrams! - p.grams, wu), 1) })) : [];
   const settings = await getSettings();
   const photoIds = op && settings.progress.showPhotos ? days.flatMap((d) => d.photoIds).slice(-60) : [];
   const photos = photoIds.length
@@ -70,8 +71,14 @@ export default async function ProgressPage({ searchParams }: { searchParams: Pro
                 <div className="mt-4 border-2 border-charcoal bg-white p-3"><WeightChart data={chart} unit={weightLabel(wu)} height={320} goal={op.goalWeightGrams ? round(fromGrams(op.goalWeightGrams, wu), 1) : null} /></div>
               </section>
             )}
-            {charts.length > 0 && (
+            {(charts.length > 0 || lostPoints.length > 0) && (
               <div className="grid gap-8 md:grid-cols-2">
+                {lostPoints.length > 0 && (
+                  <section aria-labelledby="c-lost">
+                    <h2 id="c-lost" className="font-heading text-xl font-extrabold">Total lost</h2>
+                    <div className="mt-2 border-2 border-charcoal bg-white p-3"><MetricChart data={lostPoints} label="Total lost" unit={weightLabel(wu)} /></div>
+                  </section>
+                )}
                 {charts.map(({ k, points }) => (
                   <section key={k} aria-labelledby={`c-${k}`}>
                     <h2 id={`c-${k}`} className="font-heading text-xl font-extrabold">{METRICS[k].label}</h2>

@@ -9,12 +9,35 @@ import { fromGrams, round, weightLabel, formatWeight, formatVolume, formatMinute
 import { WeightChart } from "@/components/charts/WeightChart";
 import { ProgressBar, StatTile } from "@/components/ui";
 import { db } from "@/lib/db";
+import { metricSeries } from "@/lib/tracking/metrics";
+import { resolveRange } from "@/lib/public/progress";
+import { MetricChart } from "@/components/charts/MetricChart";
+import { RangeNav, parseRange } from "@/components/charts/RangeNav";
+import { METRIC_KEYS, METRICS, displayNumber, metricUnit, isBp } from "@/shared/metrics";
+import { isLocalDate } from "@/shared/dates";
 
 export const metadata = { title: "Progress" };
 
-export default async function ProgressPage() {
+export default async function ProgressPage({ searchParams }: { searchParams: Promise<{ range?: string; from?: string; to?: string }> }) {
   const u = await requireTrackerPage();
   const ctx = await getTrackerContext(u.id);
+  const sp = await searchParams;
+  const range = parseRange(sp.range, "90");
+  const custom = { from: sp.from && isLocalDate(sp.from) ? sp.from : undefined, to: sp.to && isLocalDate(sp.to) ? sp.to : undefined };
+  const r = resolveRange(range, ctx.prefs.timezone, custom);
+  const units = { weightUnit: ctx.prefs.weightUnit, lengthUnit: ctx.prefs.lengthUnit, volumeUnit: ctx.prefs.volumeUnit };
+  const tz = ctx.prefs.timezone;
+  const series = await Promise.all(METRIC_KEYS.map(async (k) => ({ k, rows: await metricSeries(u.id, k, r, ctx.prefs.heightCm) })));
+  const charts = series.filter((x) => x.rows.length).map(({ k, rows }) => ({
+    k, label: METRICS[k].label, unit: metricUnit(k, units) || "BMI",
+    points: rows.map((x) => ({ date: x.localDate, time: x.measuredAt && k !== "weight" && k !== "bmi" ? x.measuredAt.toLocaleTimeString("en-US", { timeZone: tz, hour: "numeric", minute: "2-digit" }) : null, value: displayNumber(k, x.value, units), value2: isBp(x.value) ? x.value.diastolic : null })),
+  }));
+  const startW = ctx.operation?.startWeightGrams ?? null;
+  const weightRows = series.find((x) => x.k === "weight")!.rows;
+  if (startW != null && weightRows.length) {
+    charts.splice(1, 0, { k: "weight", label: "Total lost", unit: weightLabel(ctx.prefs.weightUnit), points: weightRows.map((x) => ({ date: x.localDate, time: null, value: round(fromGrams(startW - (x.value as number), ctx.prefs.weightUnit), 1), value2: null })) });
+  }
+  const csv = (k: string) => `/api/app/export?${new URLSearchParams({ metric: k, ...(r.from ? { from: r.from } : {}), ...(r.to ? { to: r.to } : {}) })}`;
   const op = ctx.operation;
   const wu = ctx.prefs.weightUnit;
   const start = op ? fromDbDate(op.startDate) : addDays(ctx.today, -89);
@@ -38,6 +61,24 @@ export default async function ProgressPage() {
       </div>
       {sum.goalProgress != null && <ProgressBar value={sum.goalProgress} label="Progress toward goal weight" />}
       <section className="panel p-4"><h2 className="font-heading text-lg font-extrabold">Since the start</h2><div className="mt-3"><WeightChart data={chart} unit={weightLabel(wu)} goal={op?.goalWeightGrams ? round(fromGrams(op.goalWeightGrams, wu), 1) : null} /></div></section>
+      <section className="space-y-3" aria-labelledby="charts">
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <h2 id="charts" className="font-heading text-xl font-extrabold">Charts</h2>
+          <a href={csv("all")} className="btn btn-outline btn-sm" download>Export CSV</a>
+        </div>
+        <RangeNav range={range} from={custom.from} to={custom.to} />
+        <p className="text-xs text-stone-700">Only readings you actually recorded. Days without one are left out, never estimated. Each chart has a table view.</p>
+        {charts.length ? (
+          <div className="grid gap-4 md:grid-cols-2">
+            {charts.map((c) => (
+              <section key={c.label} className="panel p-3" aria-label={c.label}>
+                <div className="flex items-center justify-between"><h3 className="font-heading font-extrabold">{c.label}</h3>{c.label !== "Total lost" && <a href={csv(c.k)} className="text-xs font-semibold text-mission underline" download>CSV</a>}</div>
+                <MetricChart data={c.points} unit={c.unit} label={c.k === "bloodPressure" ? "Systolic" : c.label} series2Label={c.k === "bloodPressure" ? "Diastolic" : undefined} height={200} />
+              </section>
+            ))}
+          </div>
+        ) : <p className="text-sm text-stone-700">Nothing recorded in this range yet.</p>}
+      </section>
       <section className="panel p-4">
         <h2 className="font-heading text-lg font-extrabold">Last 30 days</h2>
         <dl className="mt-2 grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
@@ -52,7 +93,7 @@ export default async function ProgressPage() {
         </dl>
       </section>
       <section className="panel p-4">
-        <div className="flex items-center justify-between"><h2 className="font-heading text-lg font-extrabold">Milestones</h2><Link href="/app/log/milestone?returnTo=/app/progress" className="text-sm font-semibold text-mission underline">+ Add</Link></div>
+        <div className="flex items-center justify-between"><h2 className="font-heading text-lg font-extrabold">Milestones</h2><Link href="/app/milestones" className="text-sm font-semibold text-mission underline">Manage</Link></div>
         {milestones.length ? <ul className="mt-2 space-y-1 text-sm">{milestones.map((x) => <li key={x.id} className="flex justify-between border-b border-stone-200 py-1"><span>{x.achievedOn ? "🏆" : "⛰️"} {x.title}</span><span className="text-stone-700">{x.achievedOn ? fromDbDate(x.achievedOn) : x.targetWeightGrams ? `target ${formatWeight(x.targetWeightGrams, wu)}` : "ahead"}</span></li>)}</ul> : <p className="mt-1 text-sm text-stone-700">Set milestones you want to celebrate — first 10 lb, a hike with the kids, a smaller belt notch.</p>}
       </section>
     </div>

@@ -246,3 +246,35 @@ export async function previewTemplateAction(data: { subject: string; previewText
     return { ok: false, error: fail(e).error };
   }
 }
+
+// ── Today's Mission Report block (owner's own tracking data only) ──
+export async function missionReportOptionsAction(date: string) {
+  const u = await assertPermission("newsletters.manage");
+  const { reportOptions, ReportError } = await import("@/lib/newsletter/mission-report");
+  try {
+    return { ok: true as const, options: await reportOptions(u, date) };
+  } catch (e) {
+    if (e instanceof ReportError) return { ok: false as const, error: e.message };
+    throw e;
+  }
+}
+
+const reportSel = z.object({
+  metrics: z.array(z.string().max(40)).max(20).default([]),
+  milestoneIds: z.array(z.string().max(40)).max(20).default([]),
+  journal: z.array(z.object({ id: z.string().max(40), sections: z.array(z.string().max(40)).max(10) })).max(10).default([]),
+  photoIds: z.array(z.string().max(40)).max(10).default([]),
+});
+
+export async function fillMissionReportAction(date: string, selection: unknown) {
+  const u = await assertPermission("newsletters.manage");
+  const { buildMissionReport, ReportError } = await import("@/lib/newsletter/mission-report");
+  const sel = reportSel.safeParse(selection);
+  if (!sel.success) return { ok: false as const, error: "Invalid selection." };
+  try {
+    return { ok: true as const, report: await buildMissionReport(u, date, sel.data) };
+  } catch (e) {
+    if (e instanceof ReportError) return { ok: false as const, error: e.message };
+    throw e;
+  }
+}

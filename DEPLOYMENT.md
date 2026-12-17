@@ -103,6 +103,11 @@ The usual fix is to add the variables in the table above, then redeploy. For the
 4. Sign in, open **Settings → Security**, and **turn on two-factor authentication**.
 5. Remove `SETUP_TOKEN`. `/setup` refuses to run once a founder exists, regardless.
 
+### Health tracking release (migrations `20261217010000_health_tracking`, `20261217020000_water_presets`)
+Both run automatically on start (`prisma migrate deploy`) and only add things: ketones, the public-readings table, fasting, sync receipts, structured journal fields and milestone rule keys. The first migration copies the numbers from missions you've **already published** into the public dashboard, so nothing that was public disappears and nothing private is added. The second changes the water quick-add defaults to 8/12/16/20/32 oz only for anyone who never changed them. No new environment variables are needed.
+
+After deploying: enter the operation numbers (Operation → Edit), height (Settings), then choose visibility and approve readings at `/app/share`. The installed app's start page changed to `/launch`; on phones that installed it earlier, remove and re-add the home-screen icon to pick up the new start page and splash screen.
+
 **Never** run `npm run db:seed:dev` in production. It refuses `NODE_ENV=production` and non-local databases, and its content is hidden publicly in production anyway.
 
 ## 4. Scheduled jobs (required for scheduled publishing)

@@ -1,5 +1,6 @@
 // Resolve newsletter blocks against PUBLIC data only (published articles, PublishedDay,
 // PublishedOperation, public media, published videos). Produces warnings and send-blockers.
+import { isMissionReport } from "@/shared/mission-report";
 import { db } from "../db";
 import { siteUrl } from "../env";
 import { getSettings, isFeatureEnabled } from "../settings";
@@ -48,6 +49,8 @@ export async function resolveBlocks(blocks: NewsletterBlock[], ctx: ResolveConte
     if (!def) { problems.push({ blockId: b.id, level: "blocker", message: `Unknown block type ${b.type}.` }); continue; }
     if (b.style?.hidden) { out.push({ ...b, data: null }); continue; }
     if (def.gatedBy && !(await isFeatureEnabled(def.gatedBy))) problems.push({ blockId: b.id, level: "blocker", message: `${def.label} is a future feature and is disabled.` });
+
+    if (b.type === "missionReport" && !isMissionReport(p.report)) problems.push({ blockId: b.id, level: "warning", message: "Mission Report: not filled in yet (block will be skipped). Choose a date and click Fill report." });
 
     switch (def.source) {
       case "articles": {

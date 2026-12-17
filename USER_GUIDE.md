@@ -10,10 +10,23 @@ A practical guide for Cody, and for anyone helping run Operation Unchunk.
 
 ## 1. Your tracking app (`/app`, or app.operationunchunk.com)
 
-Install it on your phone: open the site in Safari or Chrome, then **Share → Add to Home Screen**.
+Install it on your phone (step-by-step for iPhone and Android: **More → Install the app**). The installed app opens straight to Mission Control while you're signed in, and visitors who aren't signed in see the public site.
+
+### First-time setup
+1. **Operation → Edit operation:** start date **December 16, 2026**, starting weight **324 lb**, goal **180 lb** (the 144 lb total is calculated).
+2. **Settings → Preferences:** height **67 in** (5′7″). BMI is calculated from your height and your recorded weight.
+3. **Public dashboard & privacy (`/app/share`):** choose which metrics can be public, whether their charts and dates show, and whether unrecorded metrics say "Not yet recorded" or are hidden.
 
 ### Daily logging
-* **Dashboard.** Today's numbers, quick-log buttons and your widgets. Choose and reorder widgets in **Settings → Dashboard**.
+* **Mission Control (Home).** Day number, start/current/goal/lost/to go, progress, today's check-in status, big quick-action buttons, your latest measurements (each with its own date) and recent milestones. Extra widgets can be chosen in **Settings → Dashboard**.
+* **Daily check-in (`/app/check-in`).** One screen for weight, waist, blood pressure (both numbers), glucose (mg/dL), ketones (mmol/L), resting heart rate, sleep, steps, water, calories, protein, energy, mood and notes. Every field is optional and empty; the last value and its date are shown underneath but never copied in. Save one section or the whole check-in; change the date and time to log something from earlier. Each item becomes its own entry you can edit or delete in History. A weight far from your recent weigh-ins asks you to confirm.
+* **Offline.** With no signal, a check-in is kept on that phone and a yellow banner shows it's waiting. It syncs automatically when you're back online (it can't be saved twice). If the app can't load at all, the offline page offers a quick check-in.
+* **Water.** Quick-add +8, +12, +16, +20 and +32 oz (change sizes in Settings), or a custom amount. Set an optional daily goal on your operation.
+* **Fasting (`/app/fasting`).** Start and end a fast, see elapsed time, add notes, edit history. There are no streaks, targets or records on purpose; read the safety notes on that page.
+* **Journal (`/app/journal`).** Energy, mood, victories, challenges, lessons, faith reflection, notes. Private. *Turn into an article* copies only the sections you tick into a draft article.
+* **Milestones (`/app/milestones`).** First 5, first 10, under 300, 25, 50, under 250, 75, 100, under 200 and goal weight are dated automatically from the weigh-ins you record (a corrected weigh-in moves the date). Add personal milestones. Each can be made public separately.
+* **Progress photos.** Take a photo or choose from your library; leave weight blank to link that day's weigh-in. Location data is removed. Compare any two side by side. Private until you make one public.
+* **Progress (`/app/progress`).** Charts for every metric (7 days to all time, or custom), each with a table, plus CSV export.
 * **Weight.** Log as often as you like. The *daily weight* is your first weigh-in of the day, and the trend line is a 7-day average of the days you actually weighed in.
 * **Nutrition.** Add foods to breakfast, lunch, dinner, snack or drinks. Save foods you eat often and build recipes. Numbers you estimate are marked as estimates.
 * **Water, activity, workouts, sleep, health, mood, habits, photos, faith, family moments, journal, milestones.** Each has its own page. Hide the categories you don't use in **Settings → Preferences**.
@@ -21,6 +34,7 @@ Install it on your phone: open the site in Safari or Chrome, then **Share → Ad
 * **Progress and Reports.** Weekly, monthly, annual and custom reports. A report can also start a *Weekly Debrief* or *Monthly Recap* article draft for you to edit.
 
 ### Privacy controls
+* **Health numbers never go public on their own.** The public UnChunk Dashboard shows only readings you approve: either on **Public dashboard & privacy** (tick the latest readings to share) or in *Complete Today's Mission*. Blood pressure, glucose, ketones, heart rate, sleep and BMI are private until you make them public there. Making a metric private hides it everywhere immediately; *Remove* takes a single reading down.
 * Progress photos are private files. Only short-lived signed links can open them, and only for you.
 * **Settings → Your data** lets you download everything as JSON, or delete your account.
 * **Settings → Security** covers your password, two-factor authentication and signing out everywhere.
@@ -64,6 +78,8 @@ The bridge between your private log and the public site:
 ---
 
 ## 4. The Daily Unchunk newsletter (Admin → Newsletter)
+
+**Today's Mission Report block.** Add it from the Progress group, pick a date, click *Choose what to include*, tick the stats, milestones, journal sections and public photos you want, then *Fill report*. Values come from your own records for that date; anything not recorded that day says "Not recorded on this date". The values are frozen until you refill. Only the tracking account owner can fill it.
 
 1. **Start an issue.** Pick a template, and optionally import a published mission log. Importing fills in the featured log, the day's approved numbers, and matching sections such as Biggest Win, Gratitude and Scripture.
 2. **Design.**

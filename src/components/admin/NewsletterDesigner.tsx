@@ -10,6 +10,7 @@ import { BLOCKS, BLOCK_MAP, PALETTE_SWATCHES, STYLE_FIELDS, makeBlock, type Bloc
 import { newBlockId } from "@/shared/blocks";
 import { saveIssueAction, previewIssueAction, beehiivSyncAction, publishWebAction, beehiivEditorLinkAction, unpublishWebAction, reopenIssueAction, saveTemplateFromIssueAction, saveReusableBlockAction, saveTemplateAction, previewTemplateAction } from "@/app/admin/newsletters/actions";
 import { RichText } from "./RichText";
+import { MissionReportPanel } from "./MissionReportPanel";
 import { ImageField } from "./MediaPicker";
 import { Alert, Badge, cx } from "@/components/ui";
 import { ConfirmButton, CopyButton, Modal, SubmitButton } from "@/components/ui/client";
@@ -374,6 +375,7 @@ function BlockSettings({ b, refs, setRefs, onProps, onStyle }: { b: NewsletterBl
       </div>
       {def.gatedBy && <Alert tone="warning">This is a future feature. It stays disabled (and blocks approval) until the matching feature flag is turned on.</Alert>}
       {def.fields.map((f) => <FieldInput key={f.key} f={f} id={`${b.id}-${f.key}`} value={b.props[f.key]} refs={refs} setRefs={setRefs} onChange={(v) => onProps({ [f.key]: v }, `${b.id}:${f.key}`)} />)}
+      {b.type === "missionReport" && <MissionReportPanel props={b.props} onProps={(p) => onProps(p)} />}
       <details className="border-t border-stone-200 pt-2">
         <summary className="cursor-pointer text-sm font-semibold">Style</summary>
         <div className="mt-2 space-y-2">
