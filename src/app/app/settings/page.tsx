@@ -71,7 +71,7 @@ export default async function SettingsPage() {
       </section>
       <section id="data" className="panel scroll-mt-20 space-y-4 p-4">
         <h2 className="font-heading text-xl font-extrabold">Your data</h2>
-        <p className="text-sm">Your tracking data is private to your account. Nothing becomes public unless you approve it through Complete Today&apos;s Mission or by making a specific photo public.</p>
+        <p className="text-sm">Your tracking data is private to your account. Nothing becomes public unless you approve it through Complete Today&apos;s Mission, the <Link href="/app/share" className="underline">Public dashboard</Link> page, or by making a specific photo public.</p>
         <a href="/api/account/export" className="btn btn-outline btn-sm" download>Download all my data (JSON)</a>
         <details><summary className="cursor-pointer text-sm font-semibold text-danger">Delete account…</summary><div className="mt-2 space-y-2"><p className="text-sm">This permanently removes your account, tracking entries, photos and files. It can&apos;t be undone. Download your data first.</p><DeleteAccountForm /></div></details>
       </section>

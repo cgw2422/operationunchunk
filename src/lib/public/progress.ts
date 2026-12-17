@@ -5,6 +5,7 @@ import { db } from "../db";
 import { getSettings } from "../settings";
 import { addDays, fromDbDate, todayIn, type LocalDate, daysBetween } from "@/shared/dates";
 import { progressSummary, rollingAverage, type WeightPoint } from "@/shared/calculations";
+import { filterDayStats, getPublicVisibility, publicLatest, publicWeightPoints } from "./readings";
 
 export interface PublicDay {
   date: LocalDate;
@@ -49,6 +50,7 @@ function toDay(d: { localDate: Date; dayNumber: number; weightGrams: number | nu
 }
 
 export async function getPublishedDays(operationId: string, from?: LocalDate, to?: LocalDate): Promise<PublicDay[]> {
+  const vis = await getPublicVisibility();
   const rows = await db.publishedDay.findMany({
     where: {
       operationId,
@@ -57,17 +59,19 @@ export async function getPublishedDays(operationId: string, from?: LocalDate, to
     },
     orderBy: { localDate: "asc" },
   });
-  return rows.map(toDay);
+  return rows.map((r) => toDay(filterDayStats(r, vis)));
 }
 
 export async function latestPublishedDay(operationId: string) {
+  const vis = await getPublicVisibility();
   const r = await db.publishedDay.findFirst({ where: { operationId, revokedAt: null }, orderBy: { localDate: "desc" } });
-  return r ? toDay(r) : null;
+  return r ? toDay(filterDayStats(r, vis)) : null;
 }
 
 export async function getPublishedDay(operationId: string, date: LocalDate) {
+  const vis = await getPublicVisibility();
   const r = await db.publishedDay.findFirst({ where: { operationId, revokedAt: null, localDate: new Date(`${date}T00:00:00Z`) } });
-  return r ? toDay(r) : null;
+  return r ? toDay(filterDayStats(r, vis)) : null;
 }
 
 export interface MissionAtAGlance {
@@ -90,25 +94,25 @@ export interface MissionAtAGlance {
 export const getMissionAtAGlance = cache(async (): Promise<MissionAtAGlance | null> => {
   const op = await getPublicOperation();
   if (!op) return null;
-  const latestWeighed = await db.publishedDay.findFirst({
-    where: { operationId: op.operationId, revokedAt: null, weightGrams: { not: null } },
-    orderBy: { localDate: "desc" },
-  });
+  // Current weight = the latest owner-approved public weight reading (same source as the dashboard).
+  const vis = await getPublicVisibility();
+  const latest = await publicLatest();
+  const showWeights = op.showWeights && vis.metrics.weight.public;
+  const cur = showWeights && latest.weight && typeof latest.weight.value === "number" ? latest.weight.value : null;
   const latestAny = await db.publishedDay.findFirst({ where: { operationId: op.operationId, revokedAt: null }, orderBy: { updatedAt: "desc" } });
   const start = fromDbDate(op.startDate);
   let avg7Grams: number | null = null;
-  if (op.showWeights && latestWeighed?.weightGrams != null) {
-    const from = new Date(latestWeighed.localDate.getTime() - 6 * 86_400_000);
-    const week = await db.publishedDay.findMany({ where: { operationId: op.operationId, revokedAt: null, weightGrams: { not: null }, localDate: { gte: from, lte: latestWeighed.localDate } }, select: { weightGrams: true } });
-    if (week.length) avg7Grams = Math.round(week.reduce((a, d) => a + (d.weightGrams ?? 0), 0) / week.length);
+  if (cur != null && latest.weight?.localDate) {
+    const week = await publicWeightPoints(addDays(latest.weight.localDate, -6), latest.weight.localDate);
+    if (week.length) avg7Grams = Math.round(week.reduce((a, d) => a + d.grams, 0) / week.length);
   }
-  const s = progressSummary(op.startWeightGrams, latestWeighed?.weightGrams ?? null, op.goalWeightGrams);
+  const s = progressSummary(op.startWeightGrams, cur, op.goalWeightGrams);
   return {
     operationName: op.name,
     startDate: start,
-    startGrams: op.showWeights ? op.startWeightGrams : null,
-    currentGrams: op.showWeights ? latestWeighed?.weightGrams ?? null : null,
-    goalGrams: op.showWeights ? op.goalWeightGrams : null,
+    startGrams: showWeights ? op.startWeightGrams : null,
+    currentGrams: cur,
+    goalGrams: showWeights ? op.goalWeightGrams : null,
     avg7Grams,
     lostGrams: s.lostGrams,
     goalProgress: s.goalProgress,
@@ -116,11 +120,11 @@ export const getMissionAtAGlance = cache(async (): Promise<MissionAtAGlance | nu
     lastUpdated: latestAny?.updatedAt ?? null,
     latestDayNumber: latestAny?.dayNumber ?? null,
     weightUnit: op.weightUnit as "LB" | "KG",
-    showWeights: op.showWeights,
+    showWeights,
   };
 });
 
-export type RangeKey = "7" | "30" | "90" | "year" | "all" | "custom";
+export type RangeKey = "7" | "30" | "90" | "180" | "365" | "year" | "all" | "custom";
 
 export function resolveRange(range: RangeKey, tz: string, custom?: { from?: string; to?: string }): { from?: LocalDate; to?: LocalDate } {
   const today = todayIn(tz);
@@ -128,14 +132,17 @@ export function resolveRange(range: RangeKey, tz: string, custom?: { from?: stri
     case "7": return { from: addDays(today, -6), to: today };
     case "30": return { from: addDays(today, -29), to: today };
     case "90": return { from: addDays(today, -89), to: today };
+    case "180": return { from: addDays(today, -182), to: today };
+    case "365": return { from: addDays(today, -364), to: today };
     case "year": return { from: `${today.slice(0, 4)}-01-01`, to: today };
     case "custom": return { from: custom?.from, to: custom?.to };
     default: return {};
   }
 }
 
-export function weightSeries(days: PublicDay[]): { points: WeightPoint[]; avg: WeightPoint[] } {
-  const points = days.filter((d) => d.weightGrams != null).map((d) => ({ date: d.date, grams: d.weightGrams! }));
+/** Public weight chart data from approved weight readings (the single public weight source). */
+export async function weightSeries(from?: LocalDate, to?: LocalDate): Promise<{ points: WeightPoint[]; avg: WeightPoint[] }> {
+  const points = await publicWeightPoints(from, to);
   return { points, avg: rollingAverage(points, 7) };
 }
 

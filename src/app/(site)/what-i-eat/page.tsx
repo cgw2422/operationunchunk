@@ -3,6 +3,7 @@ import Link from "next/link";
 import { db } from "@/lib/db";
 import { getPublicOperation, type PublicMeal } from "@/lib/public/progress";
 import { latestArticles } from "@/lib/public/content";
+import { filterDayStats, getPublicVisibility } from "@/lib/public/readings";
 import { PageHero, Container, ArticleGrid, NewsletterCta } from "@/components/site/PageParts";
 import { EmptyState } from "@/components/ui";
 import { formatLongDate, fromDbDate } from "@/shared/dates";
@@ -11,7 +12,8 @@ export const metadata: Metadata = { title: "What I Eat", description: "Real meal
 
 export default async function WhatIEat() {
   const op = await getPublicOperation();
-  const days = op ? await db.publishedDay.findMany({ where: { operationId: op.operationId, revokedAt: null }, orderBy: { localDate: "desc" }, take: 14, select: { localDate: true, dayNumber: true, meals: true, stats: true, articleId: true } }) : [];
+  const vis = await getPublicVisibility();
+  const days = (op ? await db.publishedDay.findMany({ where: { operationId: op.operationId, revokedAt: null }, orderBy: { localDate: "desc" }, take: 14, select: { localDate: true, dayNumber: true, meals: true, stats: true, articleId: true } }) : []).map((d) => filterDayStats(d, vis));
   const withMeals = days.filter((d) => Array.isArray(d.meals) && d.meals.length > 0);
   const slugs = new Map((await db.article.findMany({ where: { id: { in: withMeals.map((d) => d.articleId).filter((x): x is string => !!x) }, status: "PUBLISHED", publishedAt: { lte: new Date() } }, select: { id: true, slug: true } })).map((a) => [a.id, a.slug]));
   const recipes = await latestArticles({ type: "RECIPE", take: 6 });

@@ -9,7 +9,8 @@ import { MediaImg } from "@/components/site/MediaImg";
 import { mediaSrcSet } from "@/shared/media-url";
 import { getSettings } from "@/lib/settings";
 import { latestArticles } from "@/lib/public/content";
-import { MissionGlance } from "@/components/site/MissionGlance";
+import { UnchunkDashboard } from "@/components/site/UnchunkDashboard";
+import { getUnchunkDashboard } from "@/lib/public/readings";
 import { ArticleCard, PLATFORM_NAME, fmtDate } from "@/components/site/cards";
 import { PillarIcon } from "@/components/site/PillarIcon";
 import { NewsletterForm } from "@/components/site/NewsletterForm";
@@ -116,7 +117,7 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {h.sections.mission ? <MissionGlance /> : <div className="h-6" />}
+      {h.sections.mission ? <UnchunkDashboard data={await getUnchunkDashboard()} emptyText={h.glanceEmpty} joinCta={h.joinCta} /> : <div className="h-6" />}
 
       {/* PILLARS */}
       {h.sections.pillars && (

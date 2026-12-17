@@ -174,7 +174,7 @@ async function ChartBlock({ range }: { range: RangeKey }) {
   if (!op || !op.showWeights) return null;
   const r = resolveRange(range, op.timezone);
   const days = await getPublishedDays(op.operationId, r.from, r.to);
-  const { points, avg } = weightSeries(days);
+  const { points, avg } = await weightSeries(r.from, r.to);
   if (!points.length) return null;
   const wu = op.weightUnit as "LB" | "KG";
   const m = new Map(points.map((p, i) => [p.date, [p.grams, avg[i].grams]]));

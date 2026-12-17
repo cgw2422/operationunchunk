@@ -6,7 +6,11 @@ import { MissionGlance } from "@/components/site/MissionGlance";
 import { PageHero, Container, ArticleGrid, NewsletterCta } from "@/components/site/PageParts";
 import { getSettings } from "@/lib/settings";
 import { latestArticles } from "@/lib/public/content";
-import { WeightChart, SimpleBarChart } from "@/components/charts/WeightChart";
+import { WeightChart } from "@/components/charts/WeightChart";
+import { MetricChart } from "@/components/charts/MetricChart";
+import { HEALTH_DISCLAIMER } from "@/components/site/UnchunkDashboard";
+import { getPublicVisibility, publicSeries, filterDayStats } from "@/lib/public/readings";
+import { METRICS, METRIC_KEYS, displayNumber, metricUnit, isBp } from "@/shared/metrics";
 import { EmptyState, cx } from "@/components/ui";
 import { db } from "@/lib/db";
 import { eachDay, isLocalDate, formatShortDate } from "@/shared/dates";
@@ -14,7 +18,7 @@ import { fromGrams, round, weightLabel, formatWeight, formatMinutes } from "@/sh
 
 export const metadata: Metadata = { title: "Progress", description: "Follow Operation Unchunk from day one: weight trend, seven-day averages, milestones, progress photos and non-scale victories.", alternates: { canonical: "/progress" } };
 
-const RANGES: [RangeKey, string][] = [["7", "7 days"], ["30", "30 days"], ["90", "90 days"], ["year", "This year"], ["all", "All time"], ["custom", "Custom"]];
+const RANGES: [RangeKey, string][] = [["7", "7 days"], ["30", "30 days"], ["90", "90 days"], ["180", "6 months"], ["365", "1 year"], ["all", "All time"], ["custom", "Custom"]];
 
 export default async function ProgressPage({ searchParams }: { searchParams: Promise<{ range?: string; from?: string; to?: string }> }) {
   const sp = await searchParams;
@@ -24,13 +28,16 @@ export default async function ProgressPage({ searchParams }: { searchParams: Pro
   const r = op ? resolveRange(range, op.timezone, custom) : {};
   const days = op ? await getPublishedDays(op.operationId, r.from, r.to) : [];
   const wu = (op?.weightUnit ?? "LB") as "LB" | "KG";
-  const { points, avg } = weightSeries(days);
+  const { points, avg } = await weightSeries(r.from, r.to);
   const am = new Map(points.map((p, i) => [p.date, [p.grams, avg[i].grams]]));
   const chart = points.length ? eachDay(points[0].date, points.at(-1)!.date).map((d) => ({ date: d, weight: am.has(d) ? round(fromGrams(am.get(d)![0], wu), 1) : null, avg: am.has(d) ? round(fromGrams(am.get(d)![1], wu), 1) : null })) : [];
   const months = op?.showWeights ? monthlySummary(days) : [];
-  const num = (k: string) => days.map((d) => ({ date: d.date, value: typeof d.stats[k] === "number" ? (d.stats[k] as number) : null }));
-  const hasSteps = days.some((d) => typeof d.stats.steps === "number");
-  const hasCalories = days.some((d) => typeof d.stats.calories === "number");
+  const vis = await getPublicVisibility();
+  const chartMetrics = METRIC_KEYS.filter((k) => k !== "weight" && vis.metrics[k].public && vis.metrics[k].chart);
+  const charts = (await Promise.all(chartMetrics.map(async (k) => ({
+    k,
+    points: (await publicSeries(k, r.from, r.to)).map((p) => ({ date: p.localDate, value: displayNumber(k, p.value, vis.units), value2: isBp(p.value) ? p.value.diastolic : null })),
+  })))).filter((c) => c.points.length > 0);
   const settings = await getSettings();
   const photoIds = op && settings.progress.showPhotos ? days.flatMap((d) => d.photoIds).slice(-60) : [];
   const photos = photoIds.length
@@ -63,12 +70,19 @@ export default async function ProgressPage({ searchParams }: { searchParams: Pro
                 <div className="mt-4 border-2 border-charcoal bg-white p-3"><WeightChart data={chart} unit={weightLabel(wu)} height={320} goal={op.goalWeightGrams ? round(fromGrams(op.goalWeightGrams, wu), 1) : null} /></div>
               </section>
             )}
-            {(hasSteps || hasCalories) && (
+            {charts.length > 0 && (
               <div className="grid gap-8 md:grid-cols-2">
-                {hasCalories && <section aria-labelledby="cal"><h2 id="cal" className="font-heading text-xl font-extrabold">Calories</h2><div className="mt-2 border-2 border-charcoal bg-white p-3"><SimpleBarChart data={num("calories")} unit="cal" label="Daily calories" /></div></section>}
-                {hasSteps && <section aria-labelledby="st"><h2 id="st" className="font-heading text-xl font-extrabold">Steps</h2><div className="mt-2 border-2 border-charcoal bg-white p-3"><SimpleBarChart data={num("steps")} unit="steps" label="Daily steps" color="#F28C28" /></div></section>}
+                {charts.map(({ k, points }) => (
+                  <section key={k} aria-labelledby={`c-${k}`}>
+                    <h2 id={`c-${k}`} className="font-heading text-xl font-extrabold">{METRICS[k].label}</h2>
+                    <div className="mt-2 border-2 border-charcoal bg-white p-3">
+                      <MetricChart data={points} label={k === "bloodPressure" ? "Systolic" : METRICS[k].label} series2Label={k === "bloodPressure" ? "Diastolic" : undefined} unit={metricUnit(k, vis.units) || "BMI"} />
+                    </div>
+                  </section>
+                ))}
               </div>
             )}
+            <p className="text-xs text-stone-700">Only readings that were actually recorded and approved for sharing are shown. Days without a reading are left out, never estimated. {HEALTH_DISCLAIMER}</p>
             {months.length > 0 && (
               <section aria-labelledby="ms"><h2 id="ms" className="font-heading text-2xl font-extrabold">Monthly Summary</h2>
                 <div className="mt-3 overflow-x-auto"><table className="w-full text-sm"><thead><tr className="border-b-2 border-charcoal text-left font-heading"><th scope="col" className="p-2">Month</th><th scope="col" className="p-2">Start</th><th scope="col" className="p-2">End</th><th scope="col" className="p-2">Change</th><th scope="col" className="p-2">Average</th><th scope="col" className="p-2">Weigh-ins</th></tr></thead>
@@ -77,7 +91,7 @@ export default async function ProgressPage({ searchParams }: { searchParams: Pro
             )}
             <section aria-labelledby="dl"><h2 id="dl" className="font-heading text-2xl font-extrabold">Day by Day</h2>
               {dayRows.length ? (
-                <ul className="mt-3 divide-y divide-stone-200 border-y-2 border-charcoal">{dayRows.map((d) => { const s = d.stats as Record<string, number>; const slug = d.articleId ? articleSlugs.get(d.articleId) : null; return (
+                <ul className="mt-3 divide-y divide-stone-200 border-y-2 border-charcoal">{dayRows.map((raw) => { const d = filterDayStats(raw, vis); const s = d.stats as Record<string, number>; const slug = d.articleId ? articleSlugs.get(d.articleId) : null; return (
                   <li key={d.dayNumber} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm">
                     <span><strong className="font-heading">Day {d.dayNumber}</strong> · {formatShortDate(d.localDate.toISOString().slice(0, 10))}</span>
                     <span className="text-stone-700">{[op.showWeights && d.weightGrams != null && formatWeight(d.weightGrams, wu), s.steps != null && `${s.steps.toLocaleString()} steps`, s.exerciseMinutes != null && formatMinutes(s.exerciseMinutes)].filter(Boolean).join(" · ")}</span>

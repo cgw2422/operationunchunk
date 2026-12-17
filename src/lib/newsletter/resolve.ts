@@ -111,7 +111,7 @@ export async function resolveBlocks(blocks: NewsletterBlock[], ctx: ResolveConte
         const range = String(p.range || "90");
         const to = todayIn(op.timezone);
         const days = await getPublishedDays(op.operationId, range === "all" ? undefined : addDays(to, -(Number(range) - 1)), to);
-        const { points, avg } = weightSeries(days);
+        const { points, avg } = await weightSeries(range === "all" ? undefined : addDays(to, -(Number(range) - 1)), to);
         if (points.length < 2) { problems.push({ blockId: b.id, level: "warning", message: "Weight chart: fewer than two published weigh-ins (block will be skipped)." }); break; }
         data = { points, avg, unit: op.weightUnit, goalGrams: op.goalWeightGrams, imageUrl: (b.data as { imageUrl?: string } | null)?.imageUrl ?? null };
         break;

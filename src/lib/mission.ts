@@ -322,6 +322,7 @@ export async function executePublish(summaryId: string) {
     }),
   ];
   await db.$transaction(ops);
+  await syncDayReadings(s.id, s.userId, ap);
 
   for (const mid of ap.milestoneIds) {
     const m = await db.milestone.findFirst({ where: { id: mid, userId: s.userId } });
@@ -347,6 +348,26 @@ export async function executePublish(summaryId: string) {
   await audit(ap.approvedById, "mission.published", "DailySummary", s.id, { date: ap.date });
 }
 
+/** Approved daily totals become public dashboard readings (linked to the summary so unpublishing revokes them). */
+async function syncDayReadings(summaryId: string, userId: string, ap: ApprovedPayload & { approvedAt: string; approvedById: string }) {
+  const st = ap.stats as Record<string, unknown>;
+  const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
+  const vals: [string, number | null][] = [
+    ["weight", ap.weightGrams], ["calories", num(st.calories)], ["protein", num(st.proteinG)],
+    ["water", num(st.waterMl)], ["steps", num(st.steps)], ["sleep", num(st.sleepMinutes)],
+  ];
+  const keys: string[] = [];
+  for (const [metric, v] of vals) {
+    if (v == null) continue;
+    const sourceKey = `day:${ap.date}:${metric}`;
+    keys.push(sourceKey);
+    const data = { metric, localDate: dbDate(ap.date), measuredAt: null, value: { v }, summaryId, approvedAt: new Date(ap.approvedAt), approvedById: ap.approvedById, revokedAt: null };
+    await db.publicReading.upsert({ where: { userId_sourceKey: { userId, sourceKey } }, create: { userId, sourceKey, ...data }, update: data });
+  }
+  // Stats the owner un-selected (or left at an old, corrected date) stop being public.
+  await db.publicReading.updateMany({ where: { userId, summaryId, revokedAt: null, sourceKey: { notIn: keys } }, data: { revokedAt: new Date() } });
+}
+
 /** Unpublish a day: revoke the public snapshot, photo copies, milestones and the article. */
 export async function unpublishDay(user: AuthUser, date: LocalDate) {
   const s = await getSummary(user.id, date);
@@ -358,6 +379,7 @@ export async function unpublishDay(user: AuthUser, date: LocalDate) {
     await db.publishedDay.update({ where: { id: pd.id }, data: { revokedAt: new Date(), photoIds: [] } });
   }
   const ap = readApproved(s.publishDraft);
+  await db.publicReading.updateMany({ where: { userId: user.id, summaryId: s.id, revokedAt: null }, data: { revokedAt: new Date() } });
   if (ap?.milestoneIds.length) await db.publicMilestone.updateMany({ where: { sourceId: { in: ap.milestoneIds } }, data: { revokedAt: new Date() } });
   await db.publishingJob.updateMany({ where: { entityType: "DailySummary", entityId: s.id, status: "PENDING" }, data: { status: "CANCELLED" } });
   if (s.articleId) await db.article.update({ where: { id: s.articleId }, data: { status: "UNPUBLISHED", scheduledAt: null } });
