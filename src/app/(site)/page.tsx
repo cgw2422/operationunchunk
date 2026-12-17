@@ -144,41 +144,38 @@ export default async function HomePage() {
         </section>
       )}
 
-      {/* WHY BEHIND THE WEIGHT */}
+      {/* WHY BEHIND THE WEIGHT — two balanced columns in a ~1200px container, text centred on the photo */}
       {h.sections.why && (
-        <section aria-labelledby="why-title" className="mt-6 sm:mt-8">
-          <div className="canvas-green relative overflow-hidden text-bone md:grid md:grid-cols-[1fr_1.05fr]">
+        <section aria-labelledby="why-title" className="canvas-green mt-6 text-bone sm:mt-8">
+          <div className={`mx-auto grid max-w-[1200px] items-center gap-8 px-5 py-10 sm:px-8 sm:py-12 md:gap-10 lg:gap-14 lg:py-14 ${h.whyImageId ? "md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]" : "md:grid-cols-[minmax(0,4fr)_minmax(0,7fr)]"}`}>
             {h.whyImageId ? (
-              <div className="relative flex items-center justify-center px-8 pb-4 pt-10 sm:px-10 md:min-h-[460px] md:py-12 lg:py-14">
-                <figure className="polaroid relative w-[78%] max-w-[360px] rotate-[-2deg] !pb-5 md:w-full">
+              <div className="flex justify-center md:justify-end">
+                <figure className="polaroid relative w-[60%] max-w-[240px] rotate-[-2deg] !pb-5 sm:w-[45%] sm:max-w-[280px] md:w-full md:max-w-[340px]">
                   <span aria-hidden className="tape -top-3 left-1/2 -translate-x-1/2 rotate-[2deg]" />
-                  <MediaImg id={h.whyImageId} alt={h.whyImageAlt} focus={h.whyImageFocus} sizes="(min-width: 768px) 360px, 78vw" max={1080} className="aspect-[3/4] w-full object-cover" />
+                  <MediaImg id={h.whyImageId} alt={h.whyImageAlt} focus={h.whyImageFocus} sizes="(min-width: 768px) 340px, 60vw" max={1080} className="aspect-[3/4] w-full object-cover" />
                 </figure>
               </div>
             ) : (
-            <div className="relative h-44 sm:h-60 md:h-auto md:min-h-[340px]">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/brand/art/cross-landscape.svg" alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
-              <div aria-hidden className="absolute inset-0 bg-[linear-gradient(180deg,rgba(85,107,47,0)_55%,rgba(85,107,47,1)_100%)] md:bg-[linear-gradient(90deg,rgba(85,107,47,0)_70%,rgba(85,107,47,1)_100%)]" />
-            </div>
+              <div className="relative h-44 overflow-hidden rounded-xl sm:h-56 md:h-full md:min-h-[300px]">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/brand/art/cross-landscape.svg" alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
+              </div>
             )}
-            <div className="relative px-5 pb-10 pt-2 text-center sm:px-10 md:py-12 md:pr-12 md:text-left lg:pl-4">
+            <div className="text-center md:text-left">
               <h2 id="why-title" className="font-display text-[2.1rem] leading-none sm:text-5xl lg:text-[3.3rem]">
-                <span className="swoosh inline-block pb-[0.2em] [background-size:55%_0.2em]">{h.whyTitle}</span>
+                <span className="swoosh inline-block pb-[0.2em] [background-size:55%_0.2em] max-md:[background-position:center_bottom]">{h.whyTitle}</span>
               </h2>
-              <p className="mx-auto mt-4 max-w-xl text-[1.02rem] leading-relaxed text-bone/95 md:mx-0 md:border-l md:border-bone/40 md:pl-5 sm:text-lg">{h.whyText}</p>
-              <figure className="mx-auto mt-6 max-w-xl md:mx-0">
-                <blockquote className="rounded-lg border-2 border-bone/90 px-5 py-4 text-center font-heading text-[1.05rem] font-bold italic leading-snug sm:text-xl">
-                  “{s.scripture.text}”
-                </blockquote>
-                <figcaption className="relative -mt-3 text-center">
+              <p className="mx-auto mt-4 max-w-xl text-[1.02rem] leading-relaxed text-bone/95 sm:text-lg md:mx-0 md:border-l md:border-bone/40 md:pl-5">{h.whyText}</p>
+              <figure className="mx-auto mt-6 max-w-xl rounded-lg border-2 border-bone/90 px-5 pb-4 pt-4 text-center md:mx-0">
+                <blockquote className="font-heading text-[1.05rem] font-bold italic leading-snug sm:text-xl">“{s.scripture.text}”</blockquote>
+                <figcaption className="mt-3">
                   <span className="font-nav inline-block rounded bg-signal px-4 py-1 text-[0.95rem] text-charcoal">
                     {s.scripture.reference} {s.scripture.translation ?? "KJV"}
                   </span>
                 </figcaption>
               </figure>
-              <Link href="/my-why" className="font-nav mt-6 inline-block text-base text-bone underline decoration-signal decoration-2 underline-offset-4 hover:text-signal">
-                Read My Why →
+              <Link href="/my-why" className="btn btn-primary mt-7 w-full gap-2 rounded-md sm:w-auto">
+                Read My Why <span aria-hidden>→</span>
               </Link>
             </div>
           </div>

@@ -3,7 +3,7 @@
 // and faith data. Only immutable build assets and icons are cached, plus an offline page whose quick
 // check-in writes to the on-device queue (IndexedDB) that the app syncs later.
 // Bump VERSION whenever icons or brand assets change so installed apps pick up the new files.
-const VERSION = "ou-static-v3";
+const VERSION = "ou-static-v4";
 const OFFLINE_URL = "/offline.html";
 
 self.addEventListener("install", (event) => {

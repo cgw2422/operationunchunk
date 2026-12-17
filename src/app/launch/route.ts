@@ -1,14 +1,17 @@
-import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
 import { can } from "@/lib/auth/core";
 
 export const dynamic = "force-dynamic";
 
-/** Home-screen app start: signed-in trackers open Mission Control; everyone else sees the public site. */
-export async function GET(req: Request) {
+/**
+ * Kept for home-screen apps installed before the manifest's start_url became /app (iOS keeps the start URL it
+ * was installed with). Signed-in trackers go to Mission Control; anyone else signs in first.
+ *
+ * The Location header is relative on purpose: behind Railway's proxy `req.url` is the container's internal
+ * address (http://0.0.0.0:8080), so an absolute URL built from it sends the phone somewhere it can't reach.
+ */
+export async function GET() {
   const u = await getCurrentUser();
-  const to = u && can(u, "tracking.own") ? "/app" : "/";
-  const res = NextResponse.redirect(new URL(to, req.url), 307);
-  res.headers.set("Cache-Control", "no-store");
-  return res;
+  const to = u && can(u, "tracking.own") ? "/app" : "/login?next=%2Fapp";
+  return new Response(null, { status: 307, headers: { Location: to, "Cache-Control": "no-store" } });
 }

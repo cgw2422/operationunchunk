@@ -29,7 +29,12 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["sharp", "@node-rs/argon2", "pg"],
   experimental: { serverActions: { bodySizeLimit: "15mb" } },
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      // The installed app must always see the newest service worker and manifest (an old one would keep stale settings).
+      { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache, max-age=0, must-revalidate" }, { key: "Service-Worker-Allowed", value: "/" }] },
+      { source: "/manifest.webmanifest", headers: [{ key: "Cache-Control", value: "no-cache, max-age=0, must-revalidate" }] },
+    ];
   },
 };
 

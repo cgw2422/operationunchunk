@@ -14,9 +14,21 @@ const noOverflow = (page: Page) => page.evaluate(() => document.documentElement.
 
 test.describe.configure({ mode: "serial" });
 
-test("launch sends visitors to the public site and signed-in owners to Mission Control", async ({ page }) => {
+test("the installed app opens Mission Control, or sign-in first, without leaving the site", async ({ page, request, baseURL }) => {
+  const m = await (await request.get("/manifest.webmanifest")).json();
+  expect(m.start_url).toBe("/app");
+  expect(m.scope).toBe("/");
+  // Redirects must be relative so a proxy's internal address never reaches the phone.
+  for (const path of ["/launch", "/app"]) {
+    const r = await request.get(path, { maxRedirects: 0 });
+    expect(r.status()).toBe(307);
+    expect(r.headers().location).toMatch(/^\/login\?next=%2Fapp$/);
+  }
+  await page.goto("/app");
+  await expect(page).toHaveURL(/\/login\?next=%2Fapp$/);
+  expect(new URL(page.url()).origin).toBe(new URL(baseURL!).origin);
   await page.goto("/launch");
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/login\?next=%2Fapp$/);
   await login(page);
   await page.goto("/launch");
   await expect(page).toHaveURL(/\/app$/);

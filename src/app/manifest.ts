@@ -2,12 +2,14 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
+    // id stays "/launch" so already-installed apps are recognised as the same app; it is only an identifier.
     id: "/launch",
     name: "Operation UnChunk",
     short_name: "Unchunk",
     description: "Faith. Family. One mission. Private daily tracking for Operation UnChunk.",
     orientation: "portrait",
-    start_url: "/launch",
+    // Mission Control. Signed-out visitors are sent to /login?next=/app by the app itself.
+    start_url: "/app",
     scope: "/",
     display: "standalone",
     background_color: "#F5F0E6",
