@@ -29,7 +29,7 @@ export function summarize(kind: EntryKind, r: Record<string, unknown>, p: Tracke
     case "sleep": return { title: formatMinutes(Number(r.durationMin)), detail: [r.quality ? `Quality ${r.quality}/5` : null, r.cpapUsed ? `CPAP${r.cpapHours ? ` ${r.cpapHours}h` : ""}` : null, s(r.notes)].filter(Boolean).join(" · "), when };
     case "health": {
       const k = String(r.kind);
-      const title = k === "BLOOD_PRESSURE" ? `${r.systolic}/${r.diastolic} mmHg${r.pulse ? ` · ${r.pulse} bpm` : ""}` : k === "RESTING_HEART_RATE" ? `${r.pulse} bpm` : k === "BLOOD_GLUCOSE" ? `${Number(r.value)} ${s(r.unit)}` : HEALTH_LABELS[k];
+      const title = k === "BLOOD_PRESSURE" ? `${r.systolic}/${r.diastolic} mmHg${r.pulse ? ` · ${r.pulse} bpm` : ""}` : k === "RESTING_HEART_RATE" ? `${r.pulse} bpm` : k === "BLOOD_GLUCOSE" ? `${Number(r.value)} ${s(r.unit)}` : k === "BLOOD_KETONES" ? `${Number(r.value)} mmol/L ketones` : HEALTH_LABELS[k];
       return { title: `${HEALTH_LABELS[k]}${k.endsWith("_NOTE") ? "" : `: ${title}`}`, detail: s(r.text), when };
     }
     case "mood": return { title: ["mood", "energy", "hunger", "stress", "motivation", "wellbeing"].filter((x) => r[x] != null).map((x) => `${x[0].toUpperCase()}${x.slice(1)} ${r[x]}/5`).join(" · ") || "Check-in", detail: s(r.notes), when };

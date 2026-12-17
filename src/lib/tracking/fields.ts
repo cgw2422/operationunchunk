@@ -125,8 +125,9 @@ export function toData(kind: EntryKind, v: ParsedValues, when: { localDate: stri
       if (kind2 === "BLOOD_PRESSURE" && (num(v.systolic) == null || num(v.diastolic) == null)) throw new ValidationError({ systolic: "Enter both systolic and diastolic." });
       if (kind2 === "RESTING_HEART_RATE" && num(v.pulse) == null) throw new ValidationError({ pulse: "Enter your heart rate." });
       if (kind2 === "BLOOD_GLUCOSE" && num(v.value) == null) throw new ValidationError({ value: "Enter the glucose reading." });
+      if (kind2 === "BLOOD_KETONES" && num(v.ketones) == null) throw new ValidationError({ ketones: "Enter the ketone reading." });
       if (kind2.endsWith("_NOTE") && !str(v.text)) throw new ValidationError({ text: "Add a note." });
-      return { localDate: d, occurredAt: when.occurredAt, kind: kind2, systolic: num(v.systolic), diastolic: num(v.diastolic), pulse: num(v.pulse), value: num(v.value), unit: kind2 === "BLOOD_GLUCOSE" ? str(v.unit) ?? "mg/dL" : null, text: str(v.text) };
+      return { localDate: d, occurredAt: when.occurredAt, kind: kind2, systolic: num(v.systolic), diastolic: num(v.diastolic), pulse: num(v.pulse), value: kind2 === "BLOOD_KETONES" ? num(v.ketones) : num(v.value), unit: kind2 === "BLOOD_GLUCOSE" ? str(v.unit) ?? "mg/dL" : kind2 === "BLOOD_KETONES" ? "mmol/L" : null, text: str(v.text) };
     }
     case "mood":
       if (["mood", "energy", "hunger", "stress", "motivation", "wellbeing"].every((k) => v[k] == null) && !str(v.notes)) throw new ValidationError({ mood: "Rate at least one item." });
@@ -167,7 +168,7 @@ export function toFormDefaults(kind: EntryKind, row: Record<string, unknown>, pr
     case "water": return { ...base, amount: s(Math.round(fromMl(Number(row.amountMl), prefs.volumeUnit))) };
     case "activity": return { ...base, activityType: s(row.activityType), title: s(row.title), steps: s(row.steps), distance: s(metersToDisplay(row.distanceM as number | null, prefs)), durationMin: s(row.durationMin), activeMinutes: s(row.activeMinutes), isFamily: row.isFamily ? "on" : "", notes: s(row.notes) };
     case "sleep": return { ...base, bedtime: row.bedtime instanceof Date ? localTimeOf(row.bedtime, prefs.timezone) : "", wakeTime: row.wakeTime instanceof Date ? localTimeOf(row.wakeTime, prefs.timezone) : "", durationMin: s(row.durationMin), quality: s(row.quality), cpapUsed: row.cpapUsed ? "on" : "", cpapHours: s(row.cpapHours), notes: s(row.notes) };
-    case "health": return { ...base, kind: s(row.kind), systolic: s(row.systolic), diastolic: s(row.diastolic), pulse: s(row.pulse), value: s(row.value), unit: s(row.unit), text: s(row.text) };
+    case "health": return { ...base, kind: s(row.kind), systolic: s(row.systolic), diastolic: s(row.diastolic), pulse: s(row.pulse), value: row.kind === "BLOOD_KETONES" ? "" : s(row.value), ketones: row.kind === "BLOOD_KETONES" ? s(row.value) : "", unit: s(row.unit), text: s(row.text) };
     case "mood": return { ...base, mood: s(row.mood), energy: s(row.energy), hunger: s(row.hunger), stress: s(row.stress), motivation: s(row.motivation), wellbeing: s(row.wellbeing), notes: s(row.notes) };
     case "gratitude": return { ...base, content: s(row.content) };
     case "prayer": return { ...base, content: s(row.content), category: s(row.category), isRequest: row.isRequest ? "on" : "", answered: row.answeredAt ? "on" : "", answerNote: s(row.answerNote) };

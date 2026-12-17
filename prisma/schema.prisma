@@ -64,6 +64,9 @@ model User {
   milestones         Milestone[]
   moments            Moment[]
   journalEntries     JournalEntry[]
+  fastingPeriods     FastingPeriod[]
+  syncReceipts       SyncReceipt[]
+  publicReadings     PublicReading[]
   prayerEntries      PrayerEntry[]
   bibleReadings      BibleReading[]
   gratitudeEntries   GratitudeEntry[]
@@ -152,6 +155,9 @@ model UserPreference {
   waterPresetsMl    Int[]      @default([237, 473, 591, 946])
   showBmi           Boolean    @default(false)
   heightCm          Decimal?   @db.Decimal(5, 1)
+  // Per-metric public visibility { [metric]: { public, chart, date } } plus { _empty: "show" | "hide" }.
+  // Enforced server-side by the public data layer. Sensitive health metrics default to private.
+  publicMetrics     Json       @default("{}")
   updatedAt         DateTime   @updatedAt
   user              User       @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
@@ -519,6 +525,7 @@ enum HealthKind {
   BLOOD_PRESSURE
   RESTING_HEART_RATE
   BLOOD_GLUCOSE
+  BLOOD_KETONES
   MEDICATION_NOTE
   APPOINTMENT_NOTE
   GENERAL_NOTE
@@ -634,11 +641,14 @@ model Milestone {
   description       String?
   targetWeightGrams Int?
   achievedOn        DateTime?     @db.Date
+  // Built-in weight milestones ("lost:5", "under:300", "goal") detected from recorded weigh-ins.
+  ruleKey           String?
   createdAt         DateTime      @default(now())
   user              User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   operation         Operation?    @relation(fields: [operationId], references: [id], onDelete: SetNull)
   moments           Moment[]
 
+  @@unique([userId, operationId, ruleKey])
   @@index([userId])
 }
 
@@ -682,13 +692,52 @@ model JournalEntry {
   kind       JournalKind @default(DAILY)
   prompt     String?
   title      String?
-  content    String
+  content    String      @default("")
   scriptureRef String?
+  // Structured reflections (all optional, private unless explicitly published).
+  mood            Int?
+  energy          Int?
+  feeling         String?
+  victories       String?
+  challenges      String?
+  lessons         String?
+  faithReflection String?
+  notes           String?
+  // Draft article created from this entry ("Publish as article"); the entry itself stays private.
+  articleId       String?
   createdAt  DateTime    @default(now())
   updatedAt  DateTime    @updatedAt
   user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, localDate])
+}
+
+// Fasting periods. Private. No targets, streaks or rewards for longer fasts.
+model FastingPeriod {
+  id        String    @id @default(cuid())
+  userId    String
+  startedAt DateTime
+  endedAt   DateTime?
+  notes     String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, startedAt])
+}
+
+// Idempotency for check-ins submitted from the app (including offline replays): one row per
+// client-generated id, so a retried or duplicated submission never creates entries twice.
+model SyncReceipt {
+  id        String   @id @default(cuid())
+  userId    String
+  clientId  String
+  kind      String
+  result    Json     @default("{}")
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, clientId])
 }
 
 // ───────────────────────────── Faith (PRIVATE except Scripture library) ─────────────────────────────
@@ -860,6 +909,31 @@ model PublishedOperation {
   goalWeightGrams  Int?
   showWeights      Boolean  @default(true)
   updatedAt        DateTime @updatedAt
+}
+
+// Public, owner-approved measurements. The ONLY source of public metric values (dashboard, charts,
+// newsletter stats). Rows are written only by an explicit approval (Complete Today's Mission or
+// "Share on public dashboard"), never automatically. Daily totals use sourceKey "day:<date>:<metric>";
+// point readings use "<metric>:<entryId>". Revoked rows are never shown.
+model PublicReading {
+  id           String    @id @default(cuid())
+  userId       String
+  metric       String
+  localDate    DateTime  @db.Date
+  measuredAt   DateTime?
+  // { v } for single values, { systolic, diastolic, pulse? } for blood pressure
+  value        Json
+  sourceKey    String
+  summaryId    String?
+  approvedAt   DateTime  @default(now())
+  approvedById String
+  revokedAt    DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, sourceKey])
+  @@index([userId, metric, localDate])
 }
 
 model PublicMilestone {

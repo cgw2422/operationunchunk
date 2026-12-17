@@ -27,7 +27,7 @@ export function PreferencesForm({ d, timezones }: { d: PrefsDefaults; timezones:
         <div className="field"><label className="label" htmlFor="vu">Volume unit</label><select id="vu" name="volumeUnit" defaultValue={d.volumeUnit} className="input"><option value="OZ">Fluid ounces</option><option value="ML">Milliliters</option></select></div>
         <div className="field"><label className="label" htmlFor="mc">Meal categories</label><input id="mc" name="mealCategories" defaultValue={d.mealCategories} className="input" /><p className="hint">Comma-separated.</p></div>
         <div className="field"><label className="label" htmlFor="wp">Water quick-add amounts</label><input id="wp" name="waterPresets" defaultValue={d.waterPresets} className="input" inputMode="decimal" /><p className="hint">Comma-separated, in your volume unit (saved after you pick the unit above).</p></div>
-        <div className="field"><label className="label" htmlFor="ht">Height (optional)</label><input id="ht" name="height" defaultValue={d.height} className="input" inputMode="decimal" /><p className="hint">In your length unit. Only used if you turn BMI on.</p></div>
+        <div className="field"><label className="label" htmlFor="ht">Height (optional)</label><input id="ht" name="height" defaultValue={d.height} className="input" inputMode="decimal" /><p className="hint">In your length unit (5′7″ = 67 in). Used to calculate BMI from your recorded weight.</p></div>
         <label className="flex items-center gap-2 self-end pb-3 text-sm font-semibold"><input type="checkbox" name="showBmi" defaultChecked={d.showBmi} /> Show BMI (off by default — it&apos;s one limited number)</label>
       </div>
       <fieldset>

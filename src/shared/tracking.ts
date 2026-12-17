@@ -66,7 +66,7 @@ export const ACTIVITY_TYPES = [
 export const ACTIVITY_LABELS: Record<string, string> = Object.fromEntries(ACTIVITY_TYPES);
 
 export const HEALTH_KINDS = [
-  ["BLOOD_PRESSURE", "Blood pressure"], ["RESTING_HEART_RATE", "Resting heart rate"], ["BLOOD_GLUCOSE", "Blood glucose"],
+  ["BLOOD_PRESSURE", "Blood pressure"], ["RESTING_HEART_RATE", "Resting heart rate"], ["BLOOD_GLUCOSE", "Blood glucose"], ["BLOOD_KETONES", "Blood ketones"],
   ["MEDICATION_NOTE", "Medication note"], ["APPOINTMENT_NOTE", "Medical appointment note"], ["GENERAL_NOTE", "General health note"],
 ] as const;
 export const HEALTH_LABELS: Record<string, string> = Object.fromEntries(HEALTH_KINDS);
@@ -135,7 +135,8 @@ export const ENTRY_TYPES: Record<EntryKind, EntryTypeDef> = {
       { name: "systolic", label: "Systolic", type: "number", min: 40, max: 300, showIf: { field: "kind", in: ["BLOOD_PRESSURE"] } },
       { name: "diastolic", label: "Diastolic", type: "number", min: 20, max: 200, showIf: { field: "kind", in: ["BLOOD_PRESSURE"] } },
       { name: "pulse", label: "Pulse / heart rate (bpm)", type: "number", min: 20, max: 250, showIf: { field: "kind", in: ["BLOOD_PRESSURE", "RESTING_HEART_RATE"] } },
-      { name: "value", label: "Glucose", type: "number", min: 10, max: 800, step: 0.1, showIf: { field: "kind", in: ["BLOOD_GLUCOSE"] } },
+      { name: "value", label: "Glucose", type: "number", min: 1, max: 1000, step: 0.1, hint: "mg/dL (typical) or mmol/L — choose the unit below.", showIf: { field: "kind", in: ["BLOOD_GLUCOSE"] } },
+      { name: "ketones", label: "Ketones (mmol/L)", type: "number", min: 0, max: 20, step: 0.1, showIf: { field: "kind", in: ["BLOOD_KETONES"] } },
       { name: "unit", label: "Glucose unit", type: "select", options: [{ value: "mg/dL", label: "mg/dL" }, { value: "mmol/L", label: "mmol/L" }], showIf: { field: "kind", in: ["BLOOD_GLUCOSE"] } },
       { name: "text", label: "Notes", type: "textarea" },
     ],
