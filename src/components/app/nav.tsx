@@ -9,37 +9,29 @@ const ICON: Record<string, string> = {
   home: "M3 11 12 3l9 8v10h-6v-6H9v6H3z",
   food: "M7 2v9a3 3 0 0 0 2 2.8V22h2v-8.2A3 3 0 0 0 13 11V2h-2v7h-1V2H9v7H8V2zm9 0c-1.7 0-3 2.2-3 5v6h2v9h2V2z",
   progress: "M3 20h18v2H3zM5 17l4-6 4 3 6-9 1.6 1.2-7.2 10.8-4-3-2.8 4.2z",
+  checkin: "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1.2 14.2-4.3-4.3 1.4-1.4 2.9 2.9 6-6 1.4 1.4z",
+  journal: "M6 2h11a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm1 4v2h9V6zm0 4v2h9v-2zm0 4v2h6v-2z",
   more: "M5 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm7 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm7 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4z",
 };
 
 export function BottomNav() {
   const p = usePathname();
-  const [open, setOpen] = useState(false);
-  useEffect(() => setOpen(false), [p]);
   const item = (href: string, label: string, icon: string, match: (p: string) => boolean) => (
-    <Link href={href} aria-current={match(p) ? "page" : undefined} className="flex flex-1 flex-col items-center justify-center gap-0.5 py-1.5 text-[0.68rem] font-bold uppercase tracking-wider text-bone/75 aria-[current=page]:text-signal">
+    <Link href={href} aria-current={match(p) ? "page" : undefined} className="flex min-h-12 flex-1 flex-col items-center justify-center gap-0.5 py-1.5 text-[0.68rem] font-bold uppercase tracking-wider text-bone/75 aria-[current=page]:text-signal">
       <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden><path d={ICON[icon]} /></svg>
       {label}
     </Link>
   );
   return (
-    <>
-      <nav aria-label="App" className="fixed inset-x-0 bottom-0 z-40 border-t-2 border-charcoal bg-charcoal pb-[env(safe-area-inset-bottom)] lg:hidden">
-        <div className="mx-auto flex h-16 max-w-lg items-stretch">
-          {item("/app", "Home", "home", (x) => x === "/app")}
-          {item("/app/nutrition", "Nutrition", "food", (x) => x.startsWith("/app/nutrition"))}
-          <div className="flex flex-1 items-center justify-center">
-            <button type="button" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-expanded={open} className="-mt-6 flex h-16 w-16 flex-col items-center justify-center rounded-full border-4 border-charcoal bg-signal text-charcoal shadow-lg">
-              <span aria-hidden className="text-3xl font-black leading-none">+</span>
-              <span className="text-[0.58rem] font-extrabold uppercase">Log</span>
-            </button>
-          </div>
-          {item("/app/progress", "Progress", "progress", (x) => x.startsWith("/app/progress"))}
-          {item("/app/more", "More", "more", (x) => x.startsWith("/app/more"))}
-        </div>
-      </nav>
-      <QuickLogSheet open={open} onClose={() => setOpen(false)} />
-    </>
+    <nav aria-label="App" className="fixed inset-x-0 bottom-0 z-40 border-t-2 border-charcoal bg-charcoal pb-[env(safe-area-inset-bottom)] lg:hidden">
+      <div className="mx-auto flex h-16 max-w-lg items-stretch">
+        {item("/app", "Home", "home", (x) => x === "/app")}
+        {item("/app/check-in", "Check-In", "checkin", (x) => x.startsWith("/app/check-in"))}
+        {item("/app/progress", "Progress", "progress", (x) => x.startsWith("/app/progress"))}
+        {item("/app/journal", "Journal", "journal", (x) => x.startsWith("/app/journal"))}
+        {item("/app/more", "More", "more", (x) => x.startsWith("/app/more") || !["/app", "/app/check-in", "/app/progress", "/app/journal"].some((h) => h === "/app" ? x === h : x.startsWith(h)))}
+      </div>
+    </nav>
   );
 }
 
@@ -91,9 +83,9 @@ export function QuickLogSheet({ open, onClose }: { open: boolean; onClose: () =>
   );
 }
 
-export function SideNav({ disabled }: { disabled: string[] }) {
+export function SideNav({ disabled, manage = [] }: { disabled: string[]; manage?: [string, string][] }) {
   const p = usePathname();
-  const groups = APP_NAV_GROUPS;
+  const groups = manage.length ? [...APP_NAV_GROUPS, { title: "Manage", items: manage.map(([h, l]) => [h, l] as [string, string]) }] : APP_NAV_GROUPS;
   return (
     <nav aria-label="App sections" className="hidden w-56 shrink-0 lg:block">
       <div className="sticky top-20 space-y-5 pb-10">

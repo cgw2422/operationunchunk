@@ -7,6 +7,7 @@ import { formatMetric, isBp } from "@/shared/metrics";
 import { formatLongDate, localTimeOf, fromDbDate } from "@/shared/dates";
 import { round, fromCm } from "@/shared/units";
 import { CheckInForm } from "@/components/app/CheckInForm";
+import { QueueReview } from "@/components/app/QueueReview";
 
 export const metadata = { title: "Daily check-in" };
 
@@ -49,6 +50,7 @@ export default async function CheckInPage() {
       <h1 className="font-display mt-1 text-5xl">Daily check-in</h1>
       <p className="mt-1 text-sm text-stone-700">🔒 Private. Fill in only what you measured. Nothing is pre-filled or copied from earlier days. Daily totals like steps and water add to anything already logged that day.</p>
       <div className="mt-4">
+        <QueueReview userId={u.id} />
         <CheckInForm userId={u.id} today={today} nowTime={localTimeOf(new Date(), prefs.timezone)} units={{ weight: prefs.weightUnit === "LB" ? "lb" : "kg", length: prefs.lengthUnit === "IN" ? "in" : "cm", volume: prefs.volumeUnit === "OZ" ? "oz" : "ml" }} last={last} />
       </div>
       <p className="mt-2 text-xs text-stone-700">For your own records: this app doesn&apos;t diagnose anything or give medical advice. <Link href="/app/history" className="underline">History</Link> lists every entry so you can edit or delete it.</p>

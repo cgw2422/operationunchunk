@@ -12,8 +12,10 @@ export async function addProgressPhoto(userId: string, file: File, meta: { date:
   const pose = ["FRONT", "SIDE", "BACK", "CUSTOM"].includes(meta.pose) ? (meta.pose as "FRONT") : "FRONT";
   const media = await storeImage(Buffer.from(await file.arrayBuffer()), file.type, { ownerId: userId, visibility: "PRIVATE", kind: "progress_photo" });
   const w = meta.weight ? Number(meta.weight) : NaN;
+  // No weight typed: link the actual weigh-in recorded that day (never one from another day).
+  const recorded = Number.isFinite(w) && w > 0 ? null : await db.weightEntry.findFirst({ where: { userId, localDate: dbDate(date) }, orderBy: { occurredAt: "asc" }, select: { weightGrams: true } });
   return db.progressPhoto.create({
-    data: { userId, mediaId: media.id, localDate: dbDate(date), pose, label: meta.label?.slice(0, 60) || null, weightGrams: Number.isFinite(w) && w > 0 ? toGrams(w, ctx.prefs.weightUnit) : null, notes: meta.notes?.slice(0, 2000) || null },
+    data: { userId, mediaId: media.id, localDate: dbDate(date), pose, label: meta.label?.slice(0, 200) || null, weightGrams: Number.isFinite(w) && w > 0 ? toGrams(w, ctx.prefs.weightUnit) : recorded?.weightGrams ?? null, notes: meta.notes?.slice(0, 2000) || null },
   });
 }
 

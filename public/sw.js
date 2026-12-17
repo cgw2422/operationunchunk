@@ -1,12 +1,13 @@
 // Operation Unchunk service worker.
 // Privacy rule: never cache pages, API responses or media — those can contain private health
-// and faith data. Only immutable build assets and icons are cached, plus an offline notice.
+// and faith data. Only immutable build assets and icons are cached, plus an offline page whose quick
+// check-in writes to the on-device queue (IndexedDB) that the app syncs later.
 // Bump VERSION whenever icons or brand assets change so installed apps pick up the new files.
-const VERSION = "ou-static-v2";
+const VERSION = "ou-static-v3";
 const OFFLINE_URL = "/offline.html";
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(VERSION).then((c) => c.addAll([OFFLINE_URL, "/icons/icon-192.png", "/brand/logo-primary-240.png"])).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(VERSION).then((c) => c.addAll([OFFLINE_URL, "/offline-checkin.js", "/icons/icon-192.png", "/brand/logo-primary-240.png"])).then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (event) => {
@@ -22,6 +23,10 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
 
   // Immutable hashed build assets and public brand artwork: cache-first.
+  if (url.pathname === "/offline-checkin.js") {
+    event.respondWith(fetch(req).catch(() => caches.match(req)));
+    return;
+  }
   if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/icons/") || url.pathname.startsWith("/brand/")) {
     event.respondWith(
       caches.match(req).then((hit) => hit || fetch(req).then((res) => {

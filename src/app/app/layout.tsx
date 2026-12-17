@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
+import { SignOutForm } from "@/components/app/SignOutForm";
 import Link from "next/link";
 import { requireTrackerPage } from "@/lib/auth/session";
 import { getTrackerContext } from "@/lib/tracking/context";
 import { BottomNav, QuickLogButton, SideNav } from "@/components/app/nav";
 import { BrandImage } from "@/components/brand/BrandImage";
-import { canAccessAdmin } from "@/lib/auth/core";
+import { canAccessAdmin, can } from "@/lib/auth/core";
+import { MANAGE_LINKS } from "@/shared/app-nav";
+import { SyncStatus } from "@/components/app/SyncStatus";
 import { ServiceWorker } from "@/components/app/ServiceWorker";
 
 export const metadata: Metadata = { title: { default: "My Operation", template: "%s · My Operation" }, robots: { index: false, follow: false } };
@@ -13,6 +16,7 @@ export const dynamic = "force-dynamic";
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const user = await requireTrackerPage("/app");
   const ctx = await getTrackerContext(user.id);
+  const manage = MANAGE_LINKS.filter(([, , perm]) => can(user, perm as never)).map(([h, l]) => [h, l] as [string, string]);
   return (
     <div className="min-h-screen bg-bone">
       <div id="tracker-prefs" hidden data-disabled={JSON.stringify(ctx.prefs.disabledCategories)} />
@@ -29,13 +33,13 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             {ctx.dayNumber != null && ctx.dayNumber > 0 && <span className="hidden rounded-[2px] bg-mission px-2 py-1 text-xs font-bold uppercase tracking-wider text-white sm:inline">Day {ctx.dayNumber}</span>}
             <div className="hidden lg:block"><QuickLogButton /></div>
             {canAccessAdmin(user) && <Link href="/admin" className="btn btn-ghost btn-sm hidden sm:inline-flex">Admin</Link>}
-            <form action="/logout" method="post"><button className="btn btn-ghost btn-sm" type="submit">Sign out</button></form>
+            <SignOutForm className="btn btn-ghost btn-sm" />
           </div>
         </div>
       </header>
       <div className="mx-auto flex max-w-7xl gap-8 px-4 pt-5">
-        <SideNav disabled={ctx.prefs.disabledCategories} />
-        <main id="app-main" className="min-w-0 flex-1 pb-28 lg:pb-12">{children}</main>
+        <SideNav disabled={ctx.prefs.disabledCategories} manage={manage} />
+        <main id="app-main" className="min-w-0 flex-1 pb-28 lg:pb-12"><SyncStatus userId={user.id} units={{ weight: ctx.prefs.weightUnit === "LB" ? "lb" : "kg", volume: ctx.prefs.volumeUnit === "OZ" ? "oz" : "ml" }} />{children}</main>
       </div>
       <BottomNav />
       <ServiceWorker />

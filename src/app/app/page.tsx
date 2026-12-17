@@ -6,18 +6,19 @@ import { scriptureOfTheDay } from "@/lib/faith";
 import { db } from "@/lib/db";
 import { addDays, dbDate, formatLongDate, fromDbDate } from "@/shared/dates";
 import { progressSummary, rollingAverage } from "@/shared/calculations";
-import { formatWeight, formatVolume, formatMinutes, fromGrams, round, weightLabel, bmi } from "@/shared/units";
-import { ProgressBar, StatTile, Badge, EmptyState } from "@/components/ui";
+import { formatWeight, formatVolume, formatMinutes, fromGrams, round, weightLabel } from "@/shared/units";
+import { ProgressBar, Badge, EmptyState } from "@/components/ui";
 import { WeightChart } from "@/components/charts/WeightChart";
-import { QuickWeight } from "@/components/app/QuickWeight";
 import { WaterButtons } from "@/components/app/WaterButtons";
 import { HabitCheck } from "@/components/app/HabitCheck";
 import { DEFAULT_WIDGETS } from "@/shared/widgets";
-import { QUICK_LOG } from "@/shared/app-nav";
+import { latestReadings, readingWhen } from "@/lib/tracking/metrics";
+import { activeFast, formatDuration } from "@/lib/tracking/fasting";
+import { detectWeightMilestones } from "@/lib/tracking/milestones";
+import { DASHBOARD_HEALTH, METRICS, formatMetric } from "@/shared/metrics";
 import { bookmarkScriptureAction, operationStatusAction } from "./actions";
-import { signedPrivateUrl } from "@/lib/media";
 
-export const metadata = { title: "Dashboard" };
+export const metadata = { title: "Mission Control" };
 
 export default async function Dashboard() {
   const u = await requireTrackerPage();
@@ -50,6 +51,28 @@ export default async function Dashboard() {
     return !map[w] || enabled(prefs, map[w] as never);
   });
   const lost = sum.lostGrams != null ? round(fromGrams(sum.lostGrams, wu), 1) : null;
+  const units = { weightUnit: wu, lengthUnit: prefs.lengthUnit, volumeUnit: prefs.volumeUnit };
+  await detectWeightMilestones(u.id);
+  const [latest, fast, milestones, receipts] = await Promise.all([
+    latestReadings(u.id, prefs.heightCm),
+    activeFast(u.id),
+    db.milestone.findMany({ where: { userId: u.id, achievedOn: { not: null } }, orderBy: { achievedOn: "desc" }, take: 3, select: { id: true, title: true, achievedOn: true } }),
+    db.syncReceipt.count({ where: { userId: u.id, kind: "checkin", createdAt: { gte: new Date(Date.now() - 36 * 3600_000) } } }),
+  ]);
+  const todayLogged = (Object.values(latest).filter((r) => r && r.localDate === today && r.metric !== "bmi")).map((r) => METRICS[r!.metric].label);
+  const actions: [href: string, label: string, emoji: string][] = [
+    ["/app/check-in", "Daily check-in", "✅"],
+    ["/app/log/weight", "Weight", "⚖️"],
+    ["/app/log/health?kind=BLOOD_PRESSURE", "Blood pressure", "❤️"],
+    ["/app/log/health?kind=BLOOD_GLUCOSE", "Glucose", "🩸"],
+    ["/app/log/health?kind=BLOOD_KETONES", "Ketones", "🧪"],
+    ["/app/water", "Water", "💧"],
+    ["/app/nutrition/add", "Food", "🍽️"],
+    ["/app/log/sleep", "Sleep", "😴"],
+    ["/app/photos#add", "Progress photo", "📸"],
+    ["/app/journal/new", "Journal", "📝"],
+    ["/app/fasting", fast ? "End fast" : "Start fast", "⏱️"],
+  ];
 
   const W: Record<string, React.ReactNode> = {
     mission: (
@@ -63,24 +86,6 @@ export default async function Dashboard() {
           </div>
           <Link href="/app/mission" className="btn btn-primary">{summary?.status === "COMPLETED" ? "Review / publish" : "Complete Today's Mission"}</Link>
         </div>
-      </section>
-    ),
-    weight: (
-      <section key="weight" className="panel p-4" aria-labelledby="w-weight">
-        <h2 id="w-weight" className="font-heading text-lg font-extrabold">Weight</h2>
-        <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <StatTile label="Start" value={formatWeight(op.startWeightGrams, wu)} />
-          <StatTile label="Current" value={formatWeight(lw?.weightGrams, wu)} sub={lw ? `as of ${fromDbDate(lw.localDate) === today ? "today" : fromDbDate(lw.localDate)}` : "No weigh-in yet"} />
-          <StatTile accent label={lost != null && lost < 0 ? "Change" : "Lost"} value={lost == null ? "—" : `${Math.abs(lost).toFixed(1)} ${weightLabel(wu)}`} sub={sum.percentChange != null ? `${Math.abs(round(sum.percentChange, 1))}% ${sum.percentChange <= 0 ? "down" : "up"}` : undefined} />
-          <StatTile label="Goal" value={formatWeight(op.goalWeightGrams, wu)} sub={prefs.showBmi && prefs.heightCm && lw ? `BMI ${bmi(lw.weightGrams, prefs.heightCm)}` : undefined} />
-        </div>
-        {sum.goalProgress != null && (
-          <div className="mt-3">
-            <div className="mb-1 flex justify-between text-sm font-semibold"><span>Mission progress</span><span>{Math.round(sum.goalProgress * 100)}%</span></div>
-            <ProgressBar value={sum.goalProgress} label="Progress toward goal weight" />
-          </div>
-        )}
-        <div className="mt-4"><QuickWeight unit={weightLabel(wu)} today={today} hasToday={s.weighIns > 0} /></div>
       </section>
     ),
     trend: (
@@ -136,35 +141,79 @@ export default async function Dashboard() {
         <Link href="/app/log/journal" className="btn btn-outline btn-sm mt-3">Write a reflection</Link>
       </section>
     ),
-    quicklog: (
-      <section key="quicklog" aria-labelledby="w-ql">
-        <h2 id="w-ql" className="sr-only">Quick log</h2>
-        <ul className="grid grid-cols-4 gap-2 sm:grid-cols-8">
-          {QUICK_LOG.filter((q) => !q.cat || enabled(prefs, q.cat as never)).slice(0, 8).map((q) => (
-            <li key={q.href}><Link href={q.href} className="flex min-h-[72px] flex-col items-center justify-center rounded-[4px] border-2 border-charcoal bg-[#fffdf8] p-1 text-center text-[0.7rem] font-bold hover:bg-bone-200"><span aria-hidden className="text-xl">{q.emoji}</span>{q.label}</Link></li>
-          ))}
-        </ul>
-      </section>
-    ),
   };
 
   return (
     <div className="space-y-4">
-      {op.coverImageId && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={signedPrivateUrl(op.coverImageId)} alt="" className="aspect-[4/1] w-full border border-stone-300 object-cover" />
-      )}
-      <div className="flex flex-wrap items-end justify-between gap-2">
+      <section aria-labelledby="mc-title" className="canvas-dark rounded-xl p-4 text-bone sm:p-5">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <p className="eyebrow !text-[0.7rem] text-signal">{formatLongDate(today)}</p>
+            <h1 id="mc-title" className="font-display mt-1 text-5xl leading-none">Day {ctx.dayNumber && ctx.dayNumber > 0 ? ctx.dayNumber : "—"}</h1>
+            <p className="mt-1 text-sm text-bone/80">{op.name}{ctx.dayNumber != null && ctx.dayNumber <= 0 ? ` · starts ${fromDbDate(op.startDate)}` : ""}</p>
+          </div>
+          <Link href={`/app/operations/${op.id}`} className="btn btn-ghost btn-sm text-bone">Edit operation</Link>
+        </div>
+        <dl className="mt-4 grid grid-cols-3 gap-2 text-center sm:grid-cols-5">
+          {([
+            ["Start", formatWeight(op.startWeightGrams, wu)],
+            ["Current", lw ? formatWeight(lw.weightGrams, wu) : "—"],
+            ["Goal", op.goalWeightGrams ? formatWeight(op.goalWeightGrams, wu) : "—"],
+            [lost != null && lost < 0 ? "Change" : "Lost", lost == null ? "—" : `${Math.abs(lost).toFixed(1)} ${weightLabel(wu)}`],
+            ["To go", sum.remainingGrams != null ? formatWeight(sum.remainingGrams, wu) : "—"],
+          ] as const).map(([l, v]) => (
+            <div key={l} className="rounded-lg bg-white/10 px-2 py-2">
+              <dt className="text-[0.66rem] font-bold uppercase tracking-wider text-bone/70">{l}</dt>
+              <dd className="font-display text-2xl leading-tight sm:text-3xl">{v}</dd>
+            </div>
+          ))}
+        </dl>
+        {lw && <p className="mt-2 text-xs text-bone/70">Current weight from {fromDbDate(lw.localDate) === today ? "today" : formatLongDate(fromDbDate(lw.localDate))}.</p>}
+        {sum.goalProgress != null && (
+          <div className="mt-3">
+            <div className="mb-1 flex justify-between text-sm font-semibold"><span>Mission progress</span><span>{Math.round(sum.goalProgress * 100)}%{sum.percentChange != null && sum.percentChange < 0 ? ` · ${Math.abs(round(sum.percentChange, 1))}% of body weight` : ""}</span></div>
+            <ProgressBar value={sum.goalProgress} label="Progress toward goal weight" />
+          </div>
+        )}
+      </section>
+
+      <section aria-labelledby="mc-checkin" className="panel flex flex-wrap items-center justify-between gap-3 p-4">
         <div>
-          <p className="eyebrow text-mission">{formatLongDate(today)}</p>
-          <h1 className="font-display mt-1 text-5xl">Day {ctx.dayNumber && ctx.dayNumber > 0 ? ctx.dayNumber : "—"}</h1>
-          <p className="text-sm text-stone-700">{op.name}{ctx.dayNumber != null && ctx.dayNumber <= 0 ? ` · starts ${fromDbDate(op.startDate)}` : ""}</p>
+          <h2 id="mc-checkin" className="font-heading text-lg font-extrabold">Today&apos;s check-in</h2>
+          <p className="text-sm text-stone-700">{todayLogged.length ? `Logged today: ${todayLogged.join(", ")}.` : receipts ? "Checked in recently. Nothing measured yet today." : "Not checked in yet today."}</p>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <Link href={`/app/operations/${op.id}`} className="btn btn-outline btn-sm">Edit operation</Link>
-          <Link href="/app/settings#widgets" className="text-sm font-semibold text-mission underline">Customize dashboard</Link>
-        </div>
+        <Link href="/app/check-in" className="btn btn-primary min-h-12">{todayLogged.length ? "Add more" : "Check in now"}</Link>
+      </section>
+
+      <section aria-labelledby="mc-actions">
+        <h2 id="mc-actions" className="sr-only">Quick actions</h2>
+        <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6">
+          {actions.map(([href, label, emoji]) => (
+            <li key={href}><Link href={href} className="flex min-h-[84px] flex-col items-center justify-center gap-1 rounded-lg border-2 border-charcoal bg-[#fffdf8] p-2 text-center text-xs font-bold hover:bg-bone-200"><span aria-hidden className="text-2xl">{emoji}</span>{label}</Link></li>
+          ))}
+        </ul>
+        {fast && <p className="mt-2 text-sm text-stone-700">Fast in progress: {formatDuration(Date.now() - fast.startedAt.getTime())}. <Link href="/app/fasting" className="font-semibold text-mission underline">Details</Link></p>}
+      </section>
+
+      <div className="grid gap-4 md:grid-cols-2">
+        <section aria-labelledby="mc-recent" className="panel p-4">
+          <div className="flex items-center justify-between"><h2 id="mc-recent" className="font-heading text-lg font-extrabold">Recent measurements</h2><Link href="/app/progress" className="text-sm font-semibold text-mission underline">Charts</Link></div>
+          <ul className="mt-2 divide-y divide-stone-200">
+            {(["weight", ...DASHBOARD_HEALTH] as const).map((k) => { const r = latest[k]; return (
+              <li key={k} className="flex items-baseline justify-between gap-2 py-1.5 text-sm">
+                <span className="font-semibold">{METRICS[k].label}</span>
+                {r ? <span className="text-right"><b>{formatMetric(k, r.value, units)}</b> <span className="block text-xs text-stone-700 sm:inline">{readingWhen(r, prefs.timezone, today)}</span></span> : <span className="text-stone-500">Not yet recorded</span>}
+              </li>); })}
+          </ul>
+        </section>
+        <section aria-labelledby="mc-ms" className="panel p-4">
+          <div className="flex items-center justify-between"><h2 id="mc-ms" className="font-heading text-lg font-extrabold">Recent milestones</h2><Link href="/app/milestones" className="text-sm font-semibold text-mission underline">All</Link></div>
+          {milestones.length ? (
+            <ul className="mt-2 space-y-1.5">{milestones.map((m) => <li key={m.id} className="text-sm"><b>{m.title}</b> <span className="text-stone-700">· {formatLongDate(fromDbDate(m.achievedOn!))}</span></li>)}</ul>
+          ) : <p className="mt-2 text-sm text-stone-700">Milestones appear here as your weigh-ins reach them.</p>}
+        </section>
       </div>
+
       {op.status === "PAUSED" && (
         <div role="status" className="flex flex-wrap items-center justify-between gap-2 border-2 border-signal bg-[#fff5e8] p-3 text-sm">
           <span><strong>Operation paused.</strong> You can still log anything; resume whenever you&apos;re ready.</span>
@@ -172,7 +221,8 @@ export default async function Dashboard() {
         </div>
       )}
       {widgets.map((w) => W[w])}
-      {!widgets.length && <EmptyState title="Your dashboard is empty">Turn widgets back on in Settings.</EmptyState>}
+      {!widgets.length && <EmptyState title="More widgets available">Turn widgets on in Settings.</EmptyState>}
+      <p className="text-right"><Link href="/app/settings#widgets" className="text-sm font-semibold text-mission underline">Customize widgets</Link></p>
     </div>
   );
 }

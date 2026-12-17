@@ -8,6 +8,7 @@ import { sameOrigin } from "@/lib/request";
 import { rateLimit } from "@/lib/rate-limit";
 import { checkInSchema, saveCheckIn } from "@/lib/tracking/checkin";
 import { revalidatePath } from "next/cache";
+import { detectWeightMilestones } from "@/lib/tracking/milestones";
 
 export const dynamic = "force-dynamic";
 const noStore = { "cache-control": "no-store" };
@@ -23,6 +24,9 @@ export async function POST(req: Request) {
   const p = checkInSchema.safeParse(body);
   if (!p.success) return NextResponse.json({ ok: false, errors: { _: p.error.issues[0]?.message ?? "Invalid check-in." } }, { status: 400, headers: noStore });
   const result = await saveCheckIn(u.id, p.data);
-  if (result.ok) revalidatePath("/app", "layout");
+  if (result.ok && !result.duplicate) {
+    if (result.saved?.some((x) => x.field === "weight")) await detectWeightMilestones(u.id).catch(() => {});
+    revalidatePath("/app", "layout");
+  }
   return NextResponse.json(result, { status: result.ok || result.confirm ? 200 : 422, headers: noStore });
 }

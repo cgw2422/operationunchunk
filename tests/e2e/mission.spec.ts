@@ -15,7 +15,7 @@ test.describe.configure({ mode: "serial" });
 
 test("public site renders without private data before anything is published", async ({ page }, info) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: /Mission at a Glance/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /The UnChunk Dashboard/i })).toBeVisible();
   // The database is only empty for the first project (desktop runs first and publishes).
   if (info.project.name === "desktop") {
     await expect(page.getByText(/Every mission has a starting point/i).first()).toBeVisible();

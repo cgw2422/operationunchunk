@@ -152,7 +152,7 @@ model UserPreference {
   // Ordered dashboard widget keys; hidden widgets are omitted.
   dashboardWidgets  String[]   @default([])
   mealCategories    String[]   @default(["Breakfast", "Lunch", "Dinner", "Snacks", "Drinks"])
-  waterPresetsMl    Int[]      @default([237, 473, 591, 946])
+  waterPresetsMl    Int[]      @default([237, 355, 473, 591, 946])
   showBmi           Boolean    @default(false)
   heightCm          Decimal?   @db.Decimal(5, 1)
   // Per-metric public visibility { [metric]: { public, chart, date } } plus { _empty: "show" | "hide" }.

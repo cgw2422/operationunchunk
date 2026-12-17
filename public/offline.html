@@ -1,4 +1,26 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Offline · Operation Unchunk</title>
-<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#F5F0E6;color:#20231E;font-family:system-ui,sans-serif;text-align:center;padding:24px}h1{font-style:italic;font-weight:900;text-transform:uppercase;letter-spacing:.02em}p{max-width:32rem;line-height:1.5}a{color:#556B2F;font-weight:700}</style></head>
-<body><main><img src="/brand/logo-primary-240.png" alt="Operation Unchunk" width="240" style="max-width:70vw;height:auto"><h1>You're offline</h1><p>Operation Unchunk needs a connection to load and save your entries. For your privacy, tracking data isn't stored on this device. Reconnect and <a href="/app">try again</a>.</p></main></body></html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#20231E"><title>Offline · Operation UnChunk</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#F5F0E6;color:#20231E;font-family:system-ui,sans-serif;padding:20px 16px calc(24px + env(safe-area-inset-bottom))}
+main{max-width:32rem;margin:0 auto}h1{font-style:italic;font-weight:900;text-transform:uppercase;letter-spacing:.02em;margin:.5rem 0}p{line-height:1.5}a{color:#556B2F;font-weight:700}
+.c{text-align:center}form{display:none;margin-top:1rem;background:#fffdf8;border:2px solid #20231E;border-radius:10px;padding:16px}
+label{display:block;font-weight:700;font-size:.85rem;margin:.75rem 0 .25rem}input,textarea{width:100%;font-size:1.1rem;min-height:48px;padding:.5rem .75rem;border:1.5px solid #8b8475;border-radius:6px;background:#fff}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:.75rem}button{margin-top:1rem;width:100%;min-height:52px;font-size:1.05rem;font-weight:800;border:0;border-radius:8px;background:#F28C28;color:#20231E}
+.ok{display:none;margin-top:1rem;padding:12px;border:2px solid #556B2F;border-radius:8px;background:#eef3e4}.err{color:#a3261b;font-weight:700}
+</style></head>
+<body><main>
+<div class="c"><img src="/brand/logo-primary-240.png" alt="Operation UnChunk" width="200" style="max-width:60vw;height:auto"><h1>You're offline</h1>
+<p id="msg">Operation UnChunk needs a connection to load your pages. Reconnect and <a href="/app">try again</a>.</p></div>
+<form id="f" novalidate>
+<p style="margin:0">Quick check-in. It stays on this phone only and syncs to your account the next time you open the app online. Fill in only what you measured.</p>
+<div class="row"><div><label for="date">Date</label><input id="date" type="date" required></div><div><label for="time">Time</label><input id="time" type="time" required></div></div>
+<label for="weight">Weight (<span class="wu">lb</span>)</label><input id="weight" inputmode="decimal" autocomplete="off">
+<div class="row"><div><label for="systolic">Systolic</label><input id="systolic" inputmode="numeric" autocomplete="off"></div><div><label for="diastolic">Diastolic</label><input id="diastolic" inputmode="numeric" autocomplete="off"></div></div>
+<div class="row"><div><label for="glucose">Glucose (mg/dL)</label><input id="glucose" inputmode="decimal" autocomplete="off"></div><div><label for="ketones">Ketones (mmol/L)</label><input id="ketones" inputmode="decimal" autocomplete="off"></div></div>
+<label for="water">Water (<span class="vu">oz</span>)</label><input id="water" inputmode="decimal" autocomplete="off">
+<label for="notes">Notes</label><textarea id="notes" rows="3"></textarea>
+<p id="e" class="err" role="alert"></p>
+<button type="submit">Save on this phone</button>
+</form>
+<p id="ok" class="ok" role="status">Saved on this phone. Not synced yet. It will sync when you're back online and open the app.</p>
+</main><script src="/offline-checkin.js" defer></script></body></html>

@@ -35,7 +35,7 @@ export default async function WaterPage({ searchParams }: { searchParams: Promis
         <p className="font-display text-4xl">{formatVolume(total, vu)}{goal && <span className="text-xl text-stone-700"> / {formatVolume(goal, vu)}</span>}</p>
         {goal && <ProgressBar value={total / goal} label="Water toward daily goal" tone="mission" className="mt-2" />}
         <div className="mt-4"><WaterButtons presetsMl={ctx.prefs.waterPresetsMl} unit={vu} date={date} /></div>
-        <p className="mt-2 text-xs text-stone-700">Change your favorite container sizes in Settings.</p>
+        <p className="mt-2 text-xs text-stone-700">Change the quick-add sizes in <a href="/app/settings#prefs" className="underline">Settings</a>.{ctx.operation ? <> {goal ? "Change" : "Set"} an optional daily goal in <a href={`/app/operations/${ctx.operation.id}`} className="underline">your operation</a>.</> : null}</p>
       </section>
       <section className="panel p-4">
         <h2 className="font-heading text-lg font-extrabold">Last 30 days</h2>

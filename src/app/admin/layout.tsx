@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SignOutForm } from "@/components/app/SignOutForm";
 import Link from "next/link";
 import { requireAdminPage } from "@/lib/auth/session";
 import { can } from "@/lib/auth/core";
@@ -21,7 +22,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         <div className="flex items-center gap-2 text-sm">
           <Link href="/" className="btn btn-ghost btn-sm text-bone" target="_blank">View site</Link>
           {can(u, "tracking.own") && <Link href="/app" className="btn btn-ghost btn-sm hidden text-bone sm:inline-flex">My Operation</Link>}
-          <form action="/logout" method="post"><button className="btn btn-ghost btn-sm text-bone">Sign out</button></form>
+          <SignOutForm className="btn btn-ghost btn-sm text-bone" />
         </div>
       </header>
       <div className="flex">
