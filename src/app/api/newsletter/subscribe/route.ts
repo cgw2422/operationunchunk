@@ -35,5 +35,5 @@ export async function POST(req: Request) {
     utmCampaign: parsed.data.utm_campaign,
   });
   await recordEvent(req, { type: "signup", path: `/signup/${parsed.data.source}`, utmSource: parsed.data.utm_source, utmMedium: parsed.data.utm_medium, utmCampaign: parsed.data.utm_campaign });
-  return Response.json({ ok: true, message: "Thanks for joining! Keep an eye on your inbox for The Daily Unchunk." });
+  return Response.json({ ok: true, message: "Thanks for joining! Keep an eye on your inbox for The Daily UnChunk." });
 }

@@ -31,19 +31,22 @@ export const DEFAULT_SETTINGS = {
     intro:
       "I'm Cody, a husband, dad, follower of Jesus Christ, and a guy with a whole lot of chunk.\n\nI'm on a mission to reclaim my health, honor God with the life He's given me, and make more memories with my family.\n\nI'm documenting everything from day one. The victories, the struggles, the laughs, and everything in between.\n\nYou're not watching a finished transformation. You're watching one happen.",
     /** Primary call to action: jumps to the newsletter signup form on the homepage. */
-    joinCta: "Join the Mission — Free",
+    joinCta: "Get The Daily UnChunk",
+    /** Heading and text right above the hero buttons. */
+    followTitle: "Follow along with The Daily UnChunk.",
+    followText: "Get my daily progress, honest updates, lessons learned, and encouragement delivered straight to your inbox.",
     /** Secondary call to action: links to My Journey. */
     exploreCta: "Explore My Journey",
-    ctaSupport: "Real progress. Real life. Delivered daily.",
-    glanceEmpty: "Every mission has a starting point. Mine starts here. Subscribe to follow my progress from day one.",
-    logTitle: "Latest Mission Log",
+    ctaSupport: "",
+    glanceEmpty: "Every mission has a starting point. Progress numbers will appear here once they're recorded and approved.",
+    logTitle: "Latest Mission Update",
     logEmpty: "Day one is coming. Subscribe and the first Mission Log will land in your inbox the morning it's posted.",
     videosTitle: "Latest Videos",
     videosEmpty: "The camera's rolling. Follow along on TikTok for the latest videos.",
     articlesTitle: "Latest Field Notes",
     articlesEmpty: "The first Field Notes are being written right now. Subscribe and you'll be the first to read them.",
-    signupTitle: "Join the Mission",
-    signupText: "Real progress. Real life. Delivered daily. Get The Daily Unchunk free in your inbox: the day's progress, what I ate, the wins, the struggles, and a little encouragement for your own journey.",
+    signupTitle: "The Daily UnChunk",
+    signupText: "The Daily UnChunk is a free daily email newsletter documenting my personal weight-loss journey: the day's progress, what I ate, the wins, the struggles, lessons learned, and a little encouragement for your own journey.",
     /** Legacy fields (pre-2026-12 hero). Kept so older saved settings still load. */
     supporting: "",
     primaryCta: "",
@@ -92,24 +95,24 @@ export const DEFAULT_SETTINGS = {
   },
   contact: { email: "", note: "Have a question, a story, or just want to say hi? Send me a note." },
   newsletter: {
-    title: "The Daily Unchunk",
+    title: "The Daily UnChunk",
     copy: "Get my daily progress, meals, victories, struggles, faith-based encouragement, and everything in between delivered straight to your inbox.",
-    buttonLabel: "Join the Mission",
-    consentText: "I agree to receive The Daily Unchunk by email. It's free, and I can unsubscribe at any time.",
+    buttonLabel: "Subscribe for Free",
+    consentText: "I agree to receive The Daily UnChunk by email. It's free, and I can unsubscribe at any time.",
     description:
-      "The Daily Unchunk is my free email newsletter: daily progress, what I ate, the wins, the struggles, faith for the journey, and plenty of father-son shenanigans.",
+      "The Daily UnChunk is my free email newsletter: daily progress, what I ate, the wins, the struggles, faith for the journey, and plenty of father-son shenanigans.",
     tagline: "Real progress. Real life. Delivered daily.",
     introTitle: "A note from Cody",
     /** Personal introduction on the newsletter page. Blank lines separate paragraphs. */
     personalIntro:
-      "I started Operation Unchunk because I needed to change, and I didn't want to do it quietly.\n\nThe Daily Unchunk is where I share the whole thing with you: the numbers, the meals, the good days and the hard ones, and what God is teaching me along the way. If you're working on your own health, I hope it reminds you that you're not alone.",
+      "I started Operation Unchunk because I needed to change, and I didn't want to do it quietly.\n\nThe Daily UnChunk is where I share the whole thing with you: the numbers, the meals, the good days and the hard ones, and what God is teaching me along the way. If you're working on your own health, I hope it reminds you that you're not alone.",
     /** One benefit per line. */
     benefits:
       "Today's progress and what's next\nWhat I ate, and what I learned from it\nThe wins, the struggles, and the family moments\nKJV scripture and encouragement for your own journey",
     freeNote: "Always free. No spam. Unsubscribe anytime with one click.",
     lifestyleTitle: "Real life, every day",
     lifestyleText:
-      "Not a highlight reel. The Daily Unchunk follows our ordinary days: the car rides, the meals, the busy weeknights, and the small choices that add up. Pull up a seat and come along for the ride.",
+      "Not a highlight reel. The Daily UnChunk follows our ordinary days: the car rides, the meals, the busy weeknights, and the small choices that add up. Pull up a seat and come along for the ride.",
   },
   footer: { tagline: "Faith first. Family always. Progress every day." },
   seo: {
@@ -131,7 +134,7 @@ export const DEFAULT_SETTINGS = {
     /** Used on article cards and pages when an article has no featured image. */
     defaultArticleImageId: null as string | null,
     defaultArticleImageFocus: "50% 50%",
-    /** Newsletter artwork. The official Daily Unchunk thumbnail is used when empty. */
+    /** Newsletter artwork. The official Daily UnChunk thumbnail is used when empty. */
     newsletterArtworkId: null as string | null,
     newsletterArtworkAlt: "",
     /** Prominent photo on My Journey (portrait works best). */
@@ -184,8 +187,9 @@ export const DEFAULT_SETTINGS = {
         ],
       },
       { label: "Videos", href: "/videos", children: [] },
+      { label: "The Daily UnChunk", href: "/newsletter", children: [] },
     ] as MenuItem[],
-    joinLabel: "Join Free",
+    joinLabel: "Subscribe Free",
   },
   navigation: {
     items: [
@@ -222,7 +226,7 @@ export const NAVIGABLE_ROUTES = [
 export const PAGE_HEADER_ROUTES: [string, string][] = [
   ["/my-journey", "My Journey"], ["/my-why", "My Why"], ["/progress", "Progress"], ["/milestones", "Milestones"],
   ["/articles", "Articles"], ["/daily-logs", "Daily Mission Logs"], ["/faith", "Faith for the Journey"], ["/family", "Family and Life"],
-  ["/what-i-eat", "What I Eat"], ["/recipes", "Recipes"], ["/videos", "Videos"], ["/newsletter", "The Daily Unchunk"], ["/contact", "Contact"],
+  ["/what-i-eat", "What I Eat"], ["/recipes", "Recipes"], ["/videos", "Videos"], ["/newsletter", "The Daily UnChunk"], ["/contact", "Contact"],
 ];
 
 function merge<T>(base: T, over: unknown): T {
@@ -234,10 +238,49 @@ function merge<T>(base: T, over: unknown): T {
   return out as T;
 }
 
+/**
+ * Saved settings that still hold an earlier built-in default are moved to the current default, so a wording change
+ * reaches the live site. Anything the owner actually typed is left alone.
+ */
+const LEGACY_DEFAULTS: Record<string, Record<string, string[]>> = {
+  homepage: {
+    joinCta: ["Join the Mission — Free", "Join the Mission"],
+    ctaSupport: ["Real progress. Real life. Delivered daily."],
+    glanceEmpty: ["Every mission has a starting point. Mine starts here. Subscribe to follow my progress from day one."],
+    logTitle: ["Latest Mission Log"],
+    signupTitle: ["Join the Mission"],
+    signupText: ["Real progress. Real life. Delivered daily. Get The Daily Unchunk free in your inbox: the day's progress, what I ate, the wins, the struggles, and a little encouragement for your own journey."],
+  },
+  newsletter: { buttonLabel: ["Join the Mission"] },
+  menu: { joinLabel: ["Join Free", "Join the Mission"] },
+};
+
+export function upgradeLegacySettings(key: string, value: Record<string, unknown>): Record<string, unknown> {
+  const out = { ...value };
+  const defaults = (DEFAULT_SETTINGS as Record<string, Record<string, unknown>>)[key];
+  for (const [field, olds] of Object.entries(LEGACY_DEFAULTS[key] ?? {})) {
+    if (typeof out[field] === "string" && olds.includes(out[field] as string)) out[field] = defaults[field];
+  }
+  // "The Daily Unchunk" → "The Daily UnChunk" in any saved text.
+  for (const [field, v] of Object.entries(out)) if (typeof v === "string" && v.includes("Daily Unchunk")) out[field] = v.replaceAll("Daily Unchunk", "Daily UnChunk");
+  if (key === "menu" && Array.isArray(out.items)) {
+    const items = out.items as MenuItem[];
+    out.items = items.map((i) => (i.label === "The Daily Unchunk" ? { ...i, label: "The Daily UnChunk" } : i));
+    if (!items.some((i) => i.href === "/newsletter" || i.children?.some((c) => c.href === "/newsletter")) && items.length < 8) {
+      out.items = [...(out.items as MenuItem[]), { label: "The Daily UnChunk", href: "/newsletter", children: [] }];
+    }
+  }
+  return out;
+}
+
 export const getSettings = cache(async (): Promise<SiteSettings> => {
   const rows = await db.siteSetting.findMany();
   const out = { ...DEFAULT_SETTINGS } as Record<string, unknown>;
-  for (const r of rows) if (r.key in out) out[r.key] = merge((DEFAULT_SETTINGS as Record<string, unknown>)[r.key], r.value);
+  for (const r of rows) {
+    if (!(r.key in out)) continue;
+    const v = r.value && typeof r.value === "object" && !Array.isArray(r.value) ? upgradeLegacySettings(r.key, r.value as Record<string, unknown>) : r.value;
+    out[r.key] = merge((DEFAULT_SETTINGS as Record<string, unknown>)[r.key], v);
+  }
   return out as SiteSettings;
 });
 

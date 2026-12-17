@@ -198,14 +198,14 @@ export function Container({ children, narrow, className }: { children: ReactNode
  * Contextual newsletter signup with the form inline (no popups). `title` speaks to the page it's on,
  * e.g. "Follow my progress by email." on the progress page.
  */
-export async function NewsletterCta({ title = "Follow the mission in your inbox.", text, source = "other", className }: { title?: string; text?: string; source?: string; className?: string }) {
+export async function NewsletterCta({ title = "Follow along with The Daily UnChunk.", text, source = "other", className }: { title?: string; text?: string; source?: string; className?: string }) {
   const s = await getSettings();
   return (
     <aside aria-label={`Subscribe to ${s.newsletter.title}`} className={cx("canvas-green mt-16 grid gap-5 rounded-xl p-6 text-bone shadow-[0_10px_30px_-14px_rgba(32,35,30,.7)] sm:p-8 md:grid-cols-[1fr_1.1fr] md:items-center md:gap-8", className)}>
       <div>
         <p className="font-display text-xl text-signal">{s.newsletter.title} · Free</p>
         <p className="mt-1 font-display text-3xl leading-[0.95] sm:text-4xl">{title}</p>
-        <p className="mt-2 text-[0.98rem] text-bone/90">{text ?? s.homepage.ctaSupport}</p>
+        <p className="mt-2 text-[0.98rem] text-bone/90">{text || s.newsletter.tagline}</p>
       </div>
       <NewsletterForm source={source} dark consentText={s.newsletter.consentText} buttonLabel={`${s.newsletter.buttonLabel} →`} />
     </aside>

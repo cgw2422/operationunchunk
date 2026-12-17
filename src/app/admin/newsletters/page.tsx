@@ -19,7 +19,7 @@ export default async function NewslettersAdmin({ searchParams }: { searchParams:
   ]);
   return (
     <div className="space-y-6">
-      <AdminHeader title="The Daily Unchunk" description="Design, approve and export newsletter issues. Issue numbers are sequential and separate from operation day numbers. Nothing is ever marked sent until you confirm it." />
+      <AdminHeader title="The Daily UnChunk" description="Design, approve and export newsletter issues. Issue numbers are sequential and separate from operation day numbers. Nothing is ever marked sent until you confirm it." />
       <Flash msg={msg} />
       <Card title="Start a new issue">
         <form action={newIssueAction} className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">

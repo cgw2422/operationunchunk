@@ -16,8 +16,8 @@ export async function Header() {
           <NavLinks items={items} />
         </nav>
         <div className="flex items-center gap-2">
-          <Link href="/newsletter#join" className="btn btn-primary hidden gap-2 rounded-md sm:inline-flex">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden><rect x="3" y="5" width="18" height="14" rx="1.5" /><path d="m3.5 6 8.5 7 8.5-7" /></svg>
+          <Link href="/newsletter#join" className="btn btn-primary gap-2 rounded-md max-sm:min-h-10 max-sm:px-3 max-sm:text-[0.8rem]">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden className="max-[380px]:hidden"><rect x="3" y="5" width="18" height="14" rx="1.5" /><path d="m3.5 6 8.5 7 8.5-7" /></svg>
             {joinLabel}
           </Link>
           <MobileMenu items={items} joinLabel={joinLabel} />

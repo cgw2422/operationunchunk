@@ -92,7 +92,7 @@ export async function seedBaseline(db: PrismaClient) {
   await db.siteSetting.upsert({ where: { key: "pageTemplateVersions" }, create: { key: "pageTemplateVersions", value: versions }, update: { value: versions } });
   const tpl = await db.newsletterTemplate.findFirst({ where: { isDefault: true, kind: "issue" } });
   if (!tpl) {
-    await db.newsletterTemplate.create({ data: { name: "The Daily Unchunk — Default", description: "Branded default issue structure. Every section is optional and rearrangeable.", isDefault: true, blocks: defaultDailyUnchunkTemplate() as never } });
+    await db.newsletterTemplate.create({ data: { name: "The Daily UnChunk — Default", description: "Branded default issue structure. Every section is optional and rearrangeable.", isDefault: true, blocks: defaultDailyUnchunkTemplate() as never } });
   }
   // Welcome email content (editable in Admin → Newsletter → Welcome email; Beehiiv sends it once configured there).
   if (!(await db.newsletterTemplate.findFirst({ where: { kind: "welcome" } }))) {

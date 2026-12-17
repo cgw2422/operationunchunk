@@ -85,8 +85,8 @@ export async function createIssue(userId: string, opts: { templateId?: string | 
   let blocks = cleanBlocks(tpl?.blocks ?? defaultDailyUnchunkTemplate());
   // fresh ids so templates and issues never share block ids
   blocks = blocks.map((b) => ({ ...makeBlock(b.type), props: b.props, style: b.style }));
-  let title = "The Daily Unchunk";
-  let subject = tpl?.subject || "The Daily Unchunk";
+  let title = "The Daily UnChunk";
+  let subject = tpl?.subject || "The Daily UnChunk";
   let previewText = tpl?.previewText ?? null;
   let missionLogId: string | null = null;
   if (opts.missionLogId) {
@@ -95,7 +95,7 @@ export async function createIssue(userId: string, opts: { templateId?: string | 
     if (a.isDevSeed) throw new IssueError("Development seed content can't be used in a real issue.");
     blocks = importFromMissionLog(blocks, a);
     title = a.title;
-    subject = `The Daily Unchunk: ${a.title}`;
+    subject = `The Daily UnChunk: ${a.title}`;
     previewText = a.excerpt ?? previewText;
     missionLogId = a.id;
   }
@@ -106,7 +106,7 @@ export async function createIssue(userId: string, opts: { templateId?: string | 
     try {
       const issue = await db.newsletterIssue.create({
         data: {
-          issueNumber, title, subject: subject.replace("The Daily Unchunk", `The Daily Unchunk #${String(issueNumber).padStart(3, "0")}`), previewText,
+          issueNumber, title, subject: subject.replace("The Daily UnChunk", `The Daily UnChunk #${String(issueNumber).padStart(3, "0")}`), previewText,
           issueDate: dbDate(issueDate), templateId: tpl?.id ?? null, blocks: blocks as never, utmCampaign: issueCampaign(issueNumber), missionLogId,
         },
       });

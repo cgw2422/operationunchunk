@@ -112,7 +112,7 @@ export function SocialStudio({ initial, sizes, templates, themes, logos, backdro
           <h2 className="font-heading font-extrabold">Save this look as a template</h2>
           <div className="flex flex-wrap gap-2">
             <label className="sr-only" htmlFor="g-pn">Template name</label>
-            <input id="g-pn" className="input max-w-xs" maxLength={80} placeholder="e.g. Daily Unchunk — dark" value={presetName} onChange={(e) => setPresetName(e.target.value)} />
+            <input id="g-pn" className="input max-w-xs" maxLength={80} placeholder="e.g. Daily UnChunk — dark" value={presetName} onChange={(e) => setPresetName(e.target.value)} />
             <button type="button" className="btn btn-outline" disabled={pending} onClick={() => start(async () => { const r = await saveGraphicPresetAction(s, presetName); setPresetMsg(r.ok ? { ok: "Template saved." } : { error: r.error }); if (r.ok) setPresetName(""); })}>Save template</button>
           </div>
           {presetMsg.ok && <Alert tone="success">{presetMsg.ok}</Alert>}

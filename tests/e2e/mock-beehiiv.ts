@@ -24,7 +24,7 @@ http.createServer((req, res) => {
     const body = raw ? JSON.parse(raw) : null;
     requests.push({ method: req.method!, path, body });
     if (req.headers.authorization !== "Bearer e2e-beehiiv-key") return send(401, { errors: [{ message: "Unauthorized" }] });
-    if (req.method === "GET" && /^\/publications\/[^/]+$/.test(path.split("?")[0])) return send(200, { data: { name: "The Daily Unchunk (mock)" } });
+    if (req.method === "GET" && /^\/publications\/[^/]+$/.test(path.split("?")[0])) return send(200, { data: { name: "The Daily UnChunk (mock)" } });
     if (req.method === "GET" && /\/posts\?/.test(path)) return send(200, { data: [] });
     if (req.method === "POST" && /\/posts$/.test(path)) { const id = `post_${uuid(++n)}`; posts.set(id, { status: body.status === "draft" ? "draft" : "confirmed", body }); return send(201, { data: { id } }); }
     const pm = /\/posts\/([^/?]+)$/.exec(path);

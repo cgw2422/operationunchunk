@@ -102,7 +102,13 @@ export default async function HomePage() {
                 ))}
               </div>
             )}
-            <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap [&>a]:whitespace-nowrap">
+            {(h.followTitle || h.followText) && (
+              <div className="mt-7 max-w-xl border-l-4 border-signal pl-4">
+                {h.followTitle && <p className="font-heading text-xl font-extrabold text-bone sm:text-2xl">{h.followTitle}</p>}
+                {h.followText && <p className="mt-1 text-[0.98rem] leading-relaxed text-bone/90 sm:text-[1.05rem]">{h.followText}</p>}
+              </div>
+            )}
+            <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:flex-wrap [&>a]:whitespace-nowrap">
               <Link href="#join" className="btn btn-primary w-full gap-2.5 rounded-md text-[0.95rem] sm:w-auto">
                 <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden><rect x="3" y="5" width="18" height="14" rx="1.5" /><path d="m3.5 6 8.5 7 8.5-7" /></svg>
                 {h.joinCta}
@@ -117,7 +123,7 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {h.sections.mission ? <UnchunkDashboard data={await getUnchunkDashboard()} emptyText={h.glanceEmpty} joinCta={h.joinCta} /> : <div className="h-6" />}
+      {h.sections.mission ? <UnchunkDashboard data={await getUnchunkDashboard()} emptyText={h.glanceEmpty} /> : <div className="h-6" />}
 
       {/* PILLARS */}
       {h.sections.pillars && (
@@ -179,16 +185,16 @@ export default async function HomePage() {
         </section>
       )}
 
-      {/* LATEST MISSION LOG + LATEST VIDEOS */}
-      {(h.sections.latestLog || h.sections.videos) && (
+      {/* LATEST MISSION UPDATE + LATEST VIDEOS (the update column is left out until one is published) */}
+      {((h.sections.latestLog && log) || h.sections.videos) && (
         <section className="mx-auto max-w-[1240px] px-4 py-10 sm:px-6 sm:py-14">
-          <div className={`grid gap-10 ${h.sections.latestLog && h.sections.videos ? "lg:grid-cols-[1fr_1fr] lg:gap-0 lg:divide-x lg:divide-stone/60" : ""}`}>
-            {h.sections.latestLog && (
+          <div className={`grid gap-10 ${h.sections.latestLog && log && h.sections.videos ? "lg:grid-cols-[1fr_1fr] lg:gap-0 lg:divide-x lg:divide-stone/60" : ""}`}>
+            {h.sections.latestLog && log && (
               <div aria-labelledby="log-title" role="region" className="lg:pr-8">
                 <h2 id="log-title" className="font-display text-[1.9rem] sm:text-[2.3rem]">
                   <span className="brush-plate"><BrushTitle text={h.logTitle} /></span>
                 </h2>
-                {log ? (
+                {(
                   <article className="mt-5 grid items-center gap-5 sm:grid-cols-[1fr_auto] sm:gap-6">
                     <div className="sm:order-2">
                       <Link href={`/articles/${log.slug}`} tabIndex={-1} aria-hidden className="relative mx-auto block w-[170px] rotate-[3deg] sm:w-[220px] lg:w-[230px]">
@@ -222,16 +228,14 @@ export default async function HomePage() {
                           {typeof logDay.stats.steps === "number" && <MiniStat label="Steps" value={(logDay.stats.steps as number).toLocaleString()} />}
                         </dl>
                       )}
-                      <Link href={`/articles/${log.slug}`} className="btn btn-outline mt-5 w-full gap-2 rounded-md border-charcoal sm:w-auto">
-                        Read Today&apos;s Full Log <span aria-hidden>→</span>
-                      </Link>
+                      <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+                        <Link href={`/articles/${log.slug}`} className="btn btn-primary gap-2 rounded-md">
+                          Read Mission Update <span aria-hidden>→</span>
+                        </Link>
+                        <Link href="/daily-logs" className="btn btn-outline gap-2 rounded-md border-charcoal">View All Mission Logs</Link>
+                      </div>
                     </div>
                   </article>
-                ) : (
-                  <div className="mt-5 rounded-lg border-2 border-dashed border-stone px-6 py-7 text-center">
-                    <p className="text-charcoal/85">{h.logEmpty}</p>
-                    <Link className="btn btn-primary btn-sm mt-4 rounded-md" href="#join">{h.joinCta}</Link>
-                  </div>
                 )}
               </div>
             )}
@@ -261,28 +265,23 @@ export default async function HomePage() {
       )}
 
       {/* LATEST FIELD NOTES — published articles from the CMS */}
-      {h.sections.articles && (
+      {h.sections.articles && articles.length > 0 && (
         <section aria-labelledby="articles-title" className="mx-auto max-w-[1240px] px-4 pb-12 sm:px-6">
           <div className="flex items-end justify-between gap-3">
             <h2 id="articles-title" className="font-display text-[1.9rem] sm:text-[2.3rem]">
               <span className="swoosh inline-block pb-[0.2em] [background-size:100%_0.2em]">{h.articlesTitle}</span>
             </h2>
-            <Link href="/articles" className="font-nav mb-2 shrink-0 text-[0.95rem] hover:text-mission">View all articles <span aria-hidden>→</span></Link>
           </div>
-          {articles.length > 0 ? (
-            <div className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {articles.map((a) => <ArticleCard key={a.id} a={a} />)}
-            </div>
-          ) : (
-            <div className="mt-5 rounded-lg border-2 border-dashed border-stone px-6 py-7 text-center">
-              <p className="text-charcoal/85">{h.articlesEmpty}</p>
-              <Link className="btn btn-primary btn-sm mt-4 rounded-md" href="#join">{h.joinCta}</Link>
-            </div>
-          )}
+          <div className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {articles.map((a) => <ArticleCard key={a.id} a={a} />)}
+          </div>
+          <div className="mt-6 flex justify-center sm:justify-start">
+            <Link href="/articles" className="btn btn-outline gap-2 rounded-md border-charcoal">View All Articles <span aria-hidden>→</span></Link>
+          </div>
         </section>
       )}
 
-      {/* THE DAILY UNCHUNK */}
+      {/* THE DAILY UNCHUNK — newsletter signup (Beehiiv) */}
       {h.sections.newsletter && (
         <section id="join" aria-labelledby="nl-title" className="mx-auto max-w-[1240px] scroll-mt-28 px-3 pb-10 sm:px-6 sm:pb-14">
           <div className="canvas-green grid items-center gap-5 rounded-xl px-5 py-6 text-bone shadow-[0_10px_30px_-14px_rgba(32,35,30,.7)] sm:px-8 sm:py-8 md:grid-cols-[auto_1fr] xl:grid-cols-[auto_minmax(14rem,1fr)_minmax(0,1.3fr)] xl:gap-8">
@@ -295,7 +294,7 @@ export default async function HomePage() {
               </h2>
             </div>
             <div className="text-[0.98rem] leading-relaxed text-bone/95 md:border-l md:border-bone/40 md:pl-6">
-              <p className="font-display text-xl text-signal">{s.newsletter.title} · Free</p>
+              <p className="font-display text-xl text-signal">{s.newsletter.tagline}</p>
               <p className="mt-1">{h.signupText}</p>
             </div>
             <div className="md:col-span-2 xl:col-span-1">
@@ -308,7 +307,7 @@ export default async function HomePage() {
   );
 }
 
-/** "Latest Mission Log" → "Latest" in bone, the rest in orange, as in the brand mockup. */
+/** "Latest Mission Update" → "Latest" in bone, the rest in orange, as in the brand mockup. */
 function BrushTitle({ text }: { text: string }) {
   const [first, ...rest] = text.split(" ");
   return rest.length ? <>{first} <span className="text-signal">{rest.join(" ")}</span></> : <>{text}</>;

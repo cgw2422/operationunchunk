@@ -78,15 +78,15 @@ const S = (heading: string, importRole?: string, accent = C.green, extra: Partia
 
 export const BLOCKS: BlockDef[] = [
   // Layout
-  { type: "header", label: "Branded header", group: "Layout", description: "Logo, The Daily Unchunk, issue number, date and slogan.", renderer: "header", source: null, fields: [
+  { type: "header", label: "Branded header", group: "Layout", description: "Logo, The Daily UnChunk, issue number, date and slogan.", renderer: "header", source: null, fields: [
       { key: "title", label: "Newsletter name", kind: "text" }, { key: "tagline", label: "Tagline", kind: "text" }, { key: "showIssue", label: "Show issue number & date", kind: "toggle" }, { key: "showArt", label: "Show mountain artwork", kind: "toggle" } ],
-    defaults: { title: "The Daily Unchunk", tagline: "Less Chunk. More Life.", showIssue: true, showArt: true }, style: { bg: C.charcoal, color: C.bone, align: "center" } },
+    defaults: { title: "The Daily UnChunk", tagline: "Less Chunk. More Life.", showIssue: true, showArt: true }, style: { bg: C.charcoal, color: C.bone, align: "center" } },
   { type: "issueMeta", label: "Issue number & date", group: "Layout", description: "A slim line with the issue number and publication date.", renderer: "issueMeta", source: null, fields: [{ key: "prefix", label: "Prefix", kind: "text" }], defaults: { prefix: "Issue" }, style: { align: "center" } },
   { type: "divider", label: "Divider", group: "Layout", description: "Horizontal rule.", renderer: "divider", source: null, fields: [], defaults: {}, style: { paddingY: 8 } },
   { type: "spacer", label: "Spacer", group: "Layout", description: "Vertical space.", renderer: "spacer", source: null, fields: [{ key: "height", label: "Height (px)", kind: "number" }], defaults: { height: 24 } },
   { type: "button", label: "Button", group: "Layout", description: "Email-safe call-to-action button.", renderer: "button", source: null, fields: [{ key: "label", label: "Button text", kind: "text" }, { key: "href", label: "Link", kind: "url" }], defaults: { label: "Visit the website", href: "" }, style: { align: "center" } },
   { type: "social", label: "Social links", group: "Layout", description: "Links to your social profiles (from Website Settings).", renderer: "social", source: null, fields: [{ key: "heading", label: "Heading", kind: "text" }], defaults: { heading: "Follow along" }, style: { align: "center" } },
-  { type: "footer", label: "Newsletter footer", group: "Layout", description: "Website, social links, preferences and required unsubscribe information.", renderer: "footer", source: null, fields: [{ key: "note", label: "Footer note", kind: "textarea" }], defaults: { note: "You're receiving this because you joined The Daily Unchunk at operationunchunk.com." }, style: { bg: C.charcoal, color: C.bone, align: "center" } },
+  { type: "footer", label: "Newsletter footer", group: "Layout", description: "Website, social links, preferences and required unsubscribe information.", renderer: "footer", source: null, fields: [{ key: "note", label: "Footer note", kind: "textarea" }], defaults: { note: "You're receiving this because you joined The Daily UnChunk at operationunchunk.com." }, style: { bg: C.charcoal, color: C.bone, align: "center" } },
 
   // Text
   { type: "intro", label: "Personal introduction", group: "Text", description: "A short personal message from Cody.", ...S("", undefined), defaults: { heading: "", html: "<p>Hey friends,</p>", imageId: null } },

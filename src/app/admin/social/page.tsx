@@ -27,7 +27,7 @@ export default async function SocialPage({ searchParams }: { searchParams: Promi
     const i = await db.newsletterIssue.findUnique({ where: { id: issueId }, select: { id: true, issueNumber: true, issueDate: true, subject: true, title: true, status: true } });
     if (i) {
       issueForCover = i.id;
-      spec = { ...spec, template: "brandCover", size: "landscape", kicker: "The Daily Unchunk", issueLabel: `Issue #${String(i.issueNumber).padStart(3, "0")}`, dateLabel: formatLongDate(fromDbDate(i.issueDate)), title: i.subject.replace(/^The Daily Unchunk #\d+\s*[—–-]?\s*/i, "") || "The Daily Unchunk", subtitle: "" };
+      spec = { ...spec, template: "brandCover", size: "landscape", kicker: "The Daily UnChunk", issueLabel: `Issue #${String(i.issueNumber).padStart(3, "0")}`, dateLabel: formatLongDate(fromDbDate(i.issueDate)), title: i.subject.replace(/^The Daily UnChunk #\d+\s*[—–-]?\s*/i, "") || "The Daily UnChunk", subtitle: "" };
       if (i.status !== "DRAFT") note = "This issue is approved and locked; a new cover will be saved to the library but won't replace the issue's cover unless you reopen it.";
     }
   } else if (articleId) {

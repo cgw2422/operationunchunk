@@ -54,7 +54,7 @@ export default async function ProgressPage({ searchParams }: { searchParams: Pro
       <PageHero path="/progress" eyebrow="The mission, by the numbers" title="Progress" subtitle="Every pound, every step, and every small win since day one. The good days and the hard ones." />
       <MissionGlance variant="page" />
       <Container>
-        {!op ? <EmptyState title="Day one starts here" action={<Link href="/newsletter#join" className="btn btn-primary">{settings.homepage.joinCta}</Link>}>{settings.homepage.glanceEmpty}</EmptyState> : (
+        {!op ? <EmptyState title="Day one starts here" action={<Link href="/newsletter#join" className="btn btn-primary">Get The Daily UnChunk</Link>}>{settings.homepage.glanceEmpty}</EmptyState> : (
           <div className="space-y-12">
             <nav aria-label="Date range" className="flex flex-wrap gap-2">
               {RANGES.map(([k, l]) => <Link key={k} href={k === "custom" ? `?range=custom` : `?range=${k}`} aria-current={k === range ? "true" : undefined} className={cx("btn btn-sm", k === range ? "btn-dark" : "btn-outline")}>{l}</Link>)}
@@ -127,7 +127,7 @@ export default async function ProgressPage({ searchParams }: { searchParams: Pro
             )}
           </div>
         )}
-        <NewsletterCta source="progress" title="Follow my progress by email." text="Get each day's numbers, meals and lessons in The Daily Unchunk — free, straight to your inbox." />
+        <NewsletterCta source="progress" title="Follow my progress by email." text="Get each day's numbers, meals and lessons in The Daily UnChunk — free, straight to your inbox." />
       </Container>
     </>
   );

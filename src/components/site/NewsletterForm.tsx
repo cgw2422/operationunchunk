@@ -1,7 +1,7 @@
 "use client";
 import { useId, useState } from "react";
 
-export function NewsletterForm({ source, buttonLabel = "Join the Mission", consentText, dark = false, compact = false }: { source: string; buttonLabel?: string; consentText: string; dark?: boolean; compact?: boolean }) {
+export function NewsletterForm({ source, buttonLabel = "Subscribe for Free", consentText, dark = false, compact = false }: { source: string; buttonLabel?: string; consentText: string; dark?: boolean; compact?: boolean }) {
   const id = useId();
   const [state, setState] = useState<"idle" | "sending" | "ok" | "error">("idle");
   const [msg, setMsg] = useState("");
@@ -57,7 +57,7 @@ export function NewsletterForm({ source, buttonLabel = "Join the Mission", conse
           aria-describedby={msg ? `${id}-msg` : undefined}
         />
         <button type="submit" className="btn btn-primary shrink-0" disabled={state === "sending"}>
-          {state === "sending" ? "Joining…" : buttonLabel}
+          {state === "sending" ? "Subscribing…" : buttonLabel}
         </button>
       </div>
       {/* honeypot */}

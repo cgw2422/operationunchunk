@@ -61,7 +61,7 @@ export default async function Videos({ searchParams }: { searchParams: Promise<{
         {videos.length ? <VideoGallery videos={videos} className={GRID} />
           : <EmptyState title="Videos coming soon" action={tiktok ? <a href={tiktok} target="_blank" rel="noopener noreferrer" className="btn btn-outline">Find us on TikTok</a> : undefined}>The camera&apos;s rolling. Follow along on TikTok for the latest, and new videos will show up here too.</EmptyState>}
         <Pagination page={page} pages={Math.max(1, Math.ceil(total / PER))} href={(p) => `/videos?${new URLSearchParams({ ...(platform ? { platform } : {}), ...(p > 1 ? { page: String(p) } : {}) })}`} />
-        <NewsletterCta source="videos" title="Get every update in your inbox." text="Videos are the highlight reel. The Daily Unchunk is the whole story: progress, meals, wins and struggles, every day." />
+        <NewsletterCta source="videos" title="Get every update in your inbox." text="Videos are the highlight reel. The Daily UnChunk is the whole story: progress, meals, wins and struggles, every day." />
       </Container>
     </>
   );

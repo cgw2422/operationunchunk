@@ -19,7 +19,7 @@ function when(r: PublicMetricReading, tz: string) {
  * The public "UnChunk Dashboard": headline mission numbers and the latest approved reading of each
  * public metric, each with its own date. Every value comes from owner-approved PublicReading rows.
  */
-export function UnchunkDashboard({ data, emptyText, joinCta, preview = false }: { data: Data | null; emptyText: string; joinCta: string; preview?: boolean }) {
+export function UnchunkDashboard({ data, emptyText, preview = false }: { data: Data | null; emptyText: string; preview?: boolean }) {
   const shell = (children: React.ReactNode) => (
     <section aria-labelledby="unchunk-dash-title" className={preview ? "" : "relative z-20 mx-auto -mt-10 max-w-[1240px] px-3 sm:-mt-14 sm:px-6"}>
       <div className="paper rounded-xl border border-stone-200 px-4 py-5 shadow-[0_10px_30px_-12px_rgba(32,35,30,.55)] sm:px-6">{children}</div>
@@ -36,7 +36,7 @@ export function UnchunkDashboard({ data, emptyText, joinCta, preview = false }: 
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:gap-8">
         {title}
         <p className="flex-1 text-[0.98rem] text-charcoal/85">{emptyText}</p>
-        {!preview && <Link href="#join" className="btn btn-primary btn-sm shrink-0 self-start rounded-md">{joinCta}</Link>}
+        {!preview && <Link href="/progress" className="btn btn-primary btn-sm shrink-0 self-start rounded-md">View My Full Progress <span aria-hidden>→</span></Link>}
       </div>,
     );
   }
@@ -105,7 +105,7 @@ export function UnchunkDashboard({ data, emptyText, joinCta, preview = false }: 
       )}
       <div className="flex flex-col gap-2 border-t border-stone-200 pt-3 sm:flex-row sm:items-start sm:justify-between">
         <p className="max-w-3xl text-xs text-charcoal/70">{HEALTH_DISCLAIMER}</p>
-        <Link href="/progress" className="font-nav shrink-0 text-sm text-mission hover:underline">Full progress history →</Link>
+        {!preview && <Link href="/progress" className="btn btn-primary btn-sm shrink-0 gap-2 rounded-md">View My Full Progress <span aria-hidden>→</span></Link>}
       </div>
     </div>,
   );

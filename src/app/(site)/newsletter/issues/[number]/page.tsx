@@ -20,7 +20,7 @@ async function load(n: string) {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const i = await load((await params).number);
   if (!i) return { title: "Not found" };
-  return { title: `${i.subject} — The Daily Unchunk #${String(i.issueNumber).padStart(3, "0")}`, description: i.previewText ?? undefined, alternates: { canonical: `/newsletter/issues/${i.issueNumber}` }, openGraph: { images: [await ogImageFor(i.coverImageId, i.subject)] } };
+  return { title: `${i.subject} — The Daily UnChunk #${String(i.issueNumber).padStart(3, "0")}`, description: i.previewText ?? undefined, alternates: { canonical: `/newsletter/issues/${i.issueNumber}` }, openGraph: { images: [await ogImageFor(i.coverImageId, i.subject)] } };
 }
 
 export default async function IssuePage({ params }: Props) {
@@ -31,7 +31,7 @@ export default async function IssuePage({ params }: Props) {
   return (
     <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
       <Link href="/newsletter" className="text-sm font-semibold text-mission underline">← All issues</Link>
-      <p className="eyebrow mt-4 text-mission">The Daily Unchunk · Issue #{String(i.issueNumber).padStart(3, "0")} · {formatLongDate(fromDbDate(i.issueDate))}</p>
+      <p className="eyebrow mt-4 text-mission">The Daily UnChunk · Issue #{String(i.issueNumber).padStart(3, "0")} · {formatLongDate(fromDbDate(i.issueDate))}</p>
       <h1 className="font-display text-4xl sm:text-5xl">{i.title || i.subject}</h1>
       {i.title && i.title !== i.subject && <p className="mt-2 font-heading text-lg font-bold">{i.subject}</p>}
       {i.coverImageId && (

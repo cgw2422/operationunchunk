@@ -77,7 +77,7 @@ The bridge between your private log and the public site:
 
 ---
 
-## 4. The Daily Unchunk newsletter (Admin → Newsletter)
+## 4. The Daily UnChunk newsletter (Admin → Newsletter)
 
 **Today's Mission Report block.** Add it from the Progress group, pick a date, click *Choose what to include*, tick the stats, milestones, journal sections and public photos you want, then *Fill report*. Values come from your own records for that date; anything not recorded that day says "Not recorded on this date". The values are frozen until you refill. Only the tracking account owner can fill it.
 
@@ -107,7 +107,7 @@ Issue numbers (#001, #002…) are separate from operation day numbers.
 
 ## 5. Covers and social graphics (Admin → Social graphics)
 
-**Daily Unchunk cover.** The default template matches the publication thumbnail and comes out at exactly 1200×630.
+**Daily UnChunk cover.** The default template matches the publication thumbnail and comes out at exactly 1200×630.
 
 * **Opening it from an issue.** Press **Generate cover** on the issue. The issue number, date and headline are prefilled.
 * **What you can set:**
@@ -153,7 +153,7 @@ Issue numbers (#001, #002…) are separate from operation day numbers.
   * **Menu.** Reorder the main menu, rename items and choose which pages go in each dropdown. Links can only point to pages that exist. The footer uses the same menu.
   * **Progress photos.** Photos from a published day show on the Progress page only when *Public progress → show photos* is on.
   * **Logo.** The approved logo is built in. The logo upload is only an override.
-  * **Share image.** The default share image is the Daily Unchunk thumbnail. A different one can be set under SEO, and each article can have its own.
+  * **Share image.** The default share image is the Daily UnChunk thumbnail. A different one can be set under SEO, and each article can have its own.
 * **Integrations.** Beehiiv connection status, publication name and ID, last sync, and what the API can do. Credentials come from Railway variables `BEEHIIV_API_KEY` and `BEEHIIV_PUBLICATION_ID`. Press **Test Connection**, then **Check draft support** (it creates and immediately deletes a labelled test draft; nothing is sent).
 * **Feature flags.** Public registration, membership, community and shop are all **off**. The shop and paid membership can't be turned on in this version.
 * **Users & roles.** Editors and assistants get only the permissions they need. Administrators never see anyone's private tracking data.

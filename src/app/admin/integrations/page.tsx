@@ -77,7 +77,7 @@ export default async function Integrations({ searchParams }: { searchParams: Pro
           </details>
         )}
         <div className="mt-4 border-t border-stone-200 pt-3 text-sm text-stone-700">
-          <p><strong>How it fits together:</strong> you design The Daily Unchunk here, save it to Beehiiv as a draft, then add ads, test and send in Beehiiv. OperationUnchunk.com stays the home of every article, log and the newsletter archive; links in the email point there, and drafts are hidden from Beehiiv&apos;s web feed.</p>
+          <p><strong>How it fits together:</strong> you design The Daily UnChunk here, save it to Beehiiv as a draft, then add ads, test and send in Beehiiv. OperationUnchunk.com stays the home of every article, log and the newsletter archive; links in the email point there, and drafts are hidden from Beehiiv&apos;s web feed.</p>
         </div>
       </Card>
       <Card title="Storage"><p className="text-sm">Media storage: <strong>{storage}</strong>. Private photos are never served from public URLs — they stream through the app after an ownership check.</p></Card>

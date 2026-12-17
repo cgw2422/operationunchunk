@@ -1,6 +1,6 @@
 import { makeBlock, type NewsletterBlock } from "@/shared/newsletter";
 
-/** The Daily Unchunk default structure (brief §34). Every section is optional and rearrangeable. */
+/** The Daily UnChunk default structure (brief §34). Every section is optional and rearrangeable. */
 export function defaultDailyUnchunkTemplate(): NewsletterBlock[] {
   return [
     makeBlock("header"),
@@ -37,7 +37,7 @@ export function welcomeEmailBlocks(): NewsletterBlock[] {
     }),
     makeBlock("richText", {
       heading: "What You've Signed Up For",
-      html: `<p>Through The Daily Unchunk, I'm going to take you behind the scenes of my journey. You'll get:</p><ul><li>My daily weigh-ins and progress.</li><li>What I'm eating and drinking.</li><li>My exercise and daily activities.</li><li>The victories, struggles, and setbacks.</li><li>Father-son adventures and plenty of laughs.</li><li>Scripture and faith-based encouragement.</li><li>Honest reflections on what I'm learning along the way.</li></ul><p>I'm not a fitness expert. I'm not a nutritionist. I'm just an everyday guy who decided it's time to make a change.</p><p>You're not following a finished transformation. You're watching one happen.</p>`,
+      html: `<p>Through The Daily UnChunk, I'm going to take you behind the scenes of my journey. You'll get:</p><ul><li>My daily weigh-ins and progress.</li><li>What I'm eating and drinking.</li><li>My exercise and daily activities.</li><li>The victories, struggles, and setbacks.</li><li>Father-son adventures and plenty of laughs.</li><li>Scripture and faith-based encouragement.</li><li>Honest reflections on what I'm learning along the way.</li></ul><p>I'm not a fitness expert. I'm not a nutritionist. I'm just an everyday guy who decided it's time to make a change.</p><p>You're not following a finished transformation. You're watching one happen.</p>`,
     }),
     makeBlock("richText", { heading: "Faith. Family. Health.", html: `<p>These are the three pillars behind Operation Unchunk.</p><p>One scripture that I want to keep at the center of this journey is:</p>` }),
     makeBlock("scripture"),

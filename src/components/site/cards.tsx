@@ -43,9 +43,14 @@ export async function ArticleCard({ a, large = false }: { a: ArticleCardT; large
           <Link href={`/articles/${a.slug}`} className="hover:text-mission">{a.title}</Link>
         </h3>
         {a.excerpt && <p className="mt-2 line-clamp-3 text-sm text-stone-700">{a.excerpt}</p>}
-        <p className="mt-auto pt-3 text-xs font-semibold uppercase tracking-wider text-stone-700">
-          <time dateTime={a.publishedAt?.toISOString()}>{fmtDate(a.publishedAt)}</time>
-        </p>
+        <div className="mt-auto flex items-center justify-between gap-3 pt-3">
+          <p className="text-xs font-semibold uppercase tracking-wider text-stone-700">
+            <time dateTime={a.publishedAt?.toISOString()}>{fmtDate(a.publishedAt)}</time>
+          </p>
+          <Link href={`/articles/${a.slug}`} className="text-sm font-bold uppercase tracking-wider text-mission hover:underline">
+            Read Article <span aria-hidden>→</span><span className="sr-only">: {a.title}</span>
+          </Link>
+        </div>
       </div>
     </article>
   );

@@ -3,7 +3,7 @@ import { renderEmail, htmlToText } from "@/lib/newsletter/render";
 import { makeBlock, utmUrl, issueCampaign } from "@/shared/newsletter";
 import { defaultDailyUnchunkTemplate, welcomeEmailBlocks } from "@/lib/newsletter/template";
 
-const meta = { issueNumber: 1, issueDate: "2026-12-15", subject: "The Daily Unchunk #001", previewText: "Rain can't stop the mission" };
+const meta = { issueNumber: 1, issueDate: "2026-12-15", subject: "The Daily UnChunk #001", previewText: "Rain can't stop the mission" };
 
 describe("newsletter links", () => {
   it("adds UTM parameters per issue", () => {

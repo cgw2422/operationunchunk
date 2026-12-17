@@ -120,7 +120,7 @@ export default async function SharePage({ searchParams }: { searchParams: Promis
           <h2 id="prev" className="font-heading text-xl font-extrabold">Public preview</h2>
           {preview ? <Link href="/app/share" className="text-sm font-semibold underline">Hide preview</Link> : <Link href="/app/share?preview=1#prev" className="btn btn-outline btn-sm">Show what visitors see</Link>}
         </div>
-        {preview && <UnchunkDashboard preview data={await getUnchunkDashboard()} emptyText={settings.homepage.glanceEmpty} joinCta={settings.homepage.joinCta} />}
+        {preview && <UnchunkDashboard preview data={await getUnchunkDashboard()} emptyText={settings.homepage.glanceEmpty} />}
       </section>
     </div>
   );

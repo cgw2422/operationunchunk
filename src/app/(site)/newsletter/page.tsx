@@ -10,7 +10,7 @@ import { MediaImg } from "@/components/site/MediaImg";
 import { formatLongDate, fromDbDate } from "@/shared/dates";
 
 export const metadata: Metadata = {
-  title: "The Daily Unchunk Newsletter",
+  title: "The Daily UnChunk Newsletter",
   description: "Real progress. Real life. Delivered daily. Get Cody's progress, meals, wins, struggles and faith-based encouragement free in your inbox.",
   alternates: { canonical: "/newsletter" },
 };

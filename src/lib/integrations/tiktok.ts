@@ -11,6 +11,7 @@
 // Requires TIKTOK_CLIENT_KEY and TIKTOK_CLIENT_SECRET (a TikTok developer app with Login Kit and
 // Display API, scopes user.info.basic + video.list). Nothing here works, or claims to, without them.
 import { randomBytes } from "node:crypto";
+import { storage } from "@/lib/storage";
 import { db } from "../db";
 import { decryptSecret, encryptSecret } from "../crypto";
 import { siteUrl } from "../env";
@@ -258,6 +259,7 @@ async function upsertFromApi(v: TikTokVideo, owner: string): Promise<"created" |
 
 /** Videos without a stored thumbnail get a fresh cover from /v2/video/query/ (covers expire after 6h). */
 async function refreshMissingThumbnails(token: string, owner: string) {
+  await clearBrokenThumbnails();
   const need = await db.video.findMany({ where: { tiktokId: { not: null }, thumbnailId: null, customThumbnail: false }, select: { id: true, tiktokId: true, title: true }, take: 20 });
   if (!need.length) return;
   const r = await api<{ videos?: TikTokVideo[] }>("POST", "/v2/video/query/?fields=id,cover_image_url", token, { filters: { video_ids: need.map((n) => n.tiktokId) } });
@@ -267,6 +269,23 @@ async function refreshMissingThumbnails(token: string, owner: string) {
     const thumb = await copyCover(v.cover_image_url, owner);
     await db.video.update({ where: { id: row.id }, data: { remoteThumbnailUrl: v.cover_image_url, remoteThumbnailExpiresAt: new Date(Date.now() + 6 * 3600_000), ...(thumb ? { thumbnailId: thumb } : {}) } });
   }
+}
+
+/**
+ * A synced video whose stored thumbnail is gone (deleted, made private, or its file missing from storage) is reset,
+ * so the next sync downloads a fresh cover instead of the site showing a broken image.
+ */
+export async function clearBrokenThumbnails() {
+  const rows = await db.video.findMany({ where: { tiktokId: { not: null }, thumbnailId: { not: null }, customThumbnail: false }, select: { id: true, thumbnailId: true }, take: 60 });
+  if (!rows.length) return 0;
+  const assets = await db.mediaAsset.findMany({ where: { id: { in: rows.map((r) => r.thumbnailId!) } }, select: { id: true, visibility: true, storageKey: true } });
+  const broken: string[] = [];
+  for (const r of rows) {
+    const a = assets.find((x) => x.id === r.thumbnailId);
+    if (!a || a.visibility !== "PUBLIC" || !(await storage().get(a.storageKey))) broken.push(r.id);
+  }
+  if (broken.length) await db.video.updateMany({ where: { id: { in: broken } }, data: { thumbnailId: null } });
+  return broken.length;
 }
 
 /** Share links carry TikTok tracking parameters; keep the plain video URL. */

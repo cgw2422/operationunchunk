@@ -23,7 +23,7 @@ test("newsletter is saved to Beehiiv as a draft, updated with a warning, and pub
   await expect(page.getByText(/^Saved \d/)).toBeVisible({ timeout: 20_000 });
 
   await page.getByRole("tab", { name: "Preview" }).click();
-  await expect(page.frameLocator('iframe[title="Email preview"]').getByText("The Daily Unchunk", { exact: true })).toBeVisible();
+  await expect(page.frameLocator('iframe[title="Email preview"]').getByText("The Daily UnChunk", { exact: true })).toBeVisible();
   await expect(page.getByRole("region", { name: "Checks" })).toContainText("will be skipped");
 
   // Save Draft to Beehiiv: an unscheduled draft (mock Beehiiv API)

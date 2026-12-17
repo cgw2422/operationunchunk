@@ -28,9 +28,17 @@ export function toPublicVideo(v: Row, now = Date.now()): PublicVideo {
 
 const SELECT = { id: true, title: true, url: true, platform: true, tiktokId: true, thumbnailId: true, remoteThumbnailUrl: true, remoteThumbnailExpiresAt: true, publishedAt: true, featured: true } as const;
 
+/** Drops thumbnail ids whose media asset no longer exists or isn't public (the gallery then falls back cleanly). */
+async function withLiveThumbs<T extends Row>(rows: T[]): Promise<T[]> {
+  const ids = rows.map((r) => r.thumbnailId).filter((x): x is string => !!x);
+  if (!ids.length) return rows;
+  const ok = new Set((await db.mediaAsset.findMany({ where: { id: { in: ids }, visibility: "PUBLIC" }, select: { id: true } })).map((a) => a.id));
+  return rows.map((r) => (r.thumbnailId && !ok.has(r.thumbnailId) ? { ...r, thumbnailId: null } : r));
+}
+
 export async function recentVideos(take: number, opts: { homepage?: boolean } = {}) {
   const rows = await db.video.findMany({ where: { isPublished: true, ...(opts.homepage ? { showOnHomepage: true } : {}) }, orderBy: NEWEST_FIRST, take, select: SELECT });
-  return rows.map((r) => toPublicVideo(r));
+  return (await withLiveThumbs(rows)).map((r) => toPublicVideo(r));
 }
 
 export async function videoPage(opts: { page: number; per: number; platform?: string }) {
@@ -40,10 +48,11 @@ export async function videoPage(opts: { page: number; per: number; platform?: st
     db.video.count({ where }),
     opts.page === 1 ? db.video.findMany({ where: { ...where, featured: true }, orderBy: NEWEST_FIRST, take: 3, select: SELECT }) : Promise.resolve([]),
   ]);
-  return { videos: rows.map((r) => toPublicVideo(r)), total, featured: featured.map((r) => toPublicVideo(r)) };
+  const [live, liveFeatured] = await Promise.all([withLiveThumbs(rows), withLiveThumbs(featured)]);
+  return { videos: live.map((r) => toPublicVideo(r)), total, featured: liveFeatured.map((r) => toPublicVideo(r)) };
 }
 
 export async function videosByIds(ids: string[]) {
   const rows = await db.video.findMany({ where: { id: { in: ids }, isPublished: true }, orderBy: NEWEST_FIRST, select: SELECT });
-  return rows.map((r) => toPublicVideo(r));
+  return (await withLiveThumbs(rows)).map((r) => toPublicVideo(r));
 }

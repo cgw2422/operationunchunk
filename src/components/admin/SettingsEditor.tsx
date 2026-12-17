@@ -19,7 +19,8 @@ const GROUPS: { key: keyof SiteSettings; label: string; intro?: string; fields: 
     { k: "secondary", label: "Line under the headline" },
     { k: "intro", label: "Introduction", type: "textarea", rows: 9, hint: "The last paragraph is shown in bold italics." },
     { k: "joinCta", label: "Main button (jumps to the newsletter signup)" }, { k: "exploreCta", label: "Second button (goes to My Journey)" },
-    { k: "ctaSupport", label: "Small line under the buttons" },
+    { k: "followTitle", label: "Newsletter heading above the buttons" }, { k: "followText", label: "Newsletter text above the buttons", type: "textarea" },
+    { k: "ctaSupport", label: "Small line under the buttons (optional)" },
     { k: "heroImageId", label: "Hero photo — desktop", type: "focalImage", focusKey: "heroImageFocus", crops: HERO_CROPS, hint: "Landscape. On desktop it fills the right side of the hero (people on the right, text on the left); on phones it sits above the headline, uncropped. The landscape artwork is shown until you add one." },
     { k: "heroImageMobileId", label: "Hero photo — phone (optional)", type: "focalImage", focusKey: "heroImageMobileFocus", crops: [{ label: "Phone", aspect: "4 / 3" }], hint: "Only if phones need a different photo or crop. If empty, the desktop photo is shown above the headline on phones." },
     { k: "heroImageAlt", label: "Hero photo description (alt text: who and what is in the photo)" },
@@ -60,11 +61,11 @@ const GROUPS: { key: keyof SiteSettings; label: string; intro?: string; fields: 
     { k: "growingFamilyImageId", label: "Growing Family photo", type: "focalImage", focusKey: "growingFamilyImageFocus", crops: PORTRAIT_CROPS, hint: "Shown in the optional “Our Growing Family” section. Swap it any time, or hide the section in Pages → My Why." },
     { k: "growingFamilyImageAlt", label: "Growing Family photo description (alt text)" },
     { k: "_p4", label: "Newsletter and Daily Logs", type: "heading" },
-    { k: "newsletterLifestyleImageId", label: "Newsletter page lifestyle photo", type: "focalImage", focusKey: "newsletterLifestyleImageFocus", crops: CARD_CROPS, hint: "Supporting photo beside “Real life, every day” on The Daily Unchunk page (text is in the Newsletter tab)." },
+    { k: "newsletterLifestyleImageId", label: "Newsletter page lifestyle photo", type: "focalImage", focusKey: "newsletterLifestyleImageFocus", crops: CARD_CROPS, hint: "Supporting photo beside “Real life, every day” on The Daily UnChunk page (text is in the Newsletter tab)." },
     { k: "newsletterLifestyleImageAlt", label: "Lifestyle photo description (alt text)" },
     { k: "dailyLogsImageId", label: "Daily Mission Logs page photo (optional)", type: "focalImage", focusKey: "dailyLogsImageFocus", crops: CARD_CROPS, hint: "A supporting photo at the top of the Daily Mission Logs page. It is never added to individual logs — each log keeps its own photos." },
     { k: "dailyLogsImageAlt", label: "Daily Logs photo description (alt text)" },
-    { k: "newsletterArtworkId", label: "Newsletter artwork (optional)", type: "image", hint: "The official Daily Unchunk artwork is used when empty. 1200×630 works best." },
+    { k: "newsletterArtworkId", label: "Newsletter artwork (optional)", type: "image", hint: "The official Daily UnChunk artwork is used when empty. 1200×630 works best." },
     { k: "newsletterArtworkAlt", label: "Newsletter artwork description (alt text)" },
     { k: "_p5", label: "Articles", type: "heading" },
     { k: "defaultArticleImageId", label: "Default article image", type: "focalImage", focusKey: "defaultArticleImageFocus", crops: CARD_CROPS, hint: "Used on article cards when an article has no featured image. Each article can still have its own." },
@@ -72,7 +73,7 @@ const GROUPS: { key: keyof SiteSettings; label: string; intro?: string; fields: 
   { key: "brand", label: "Branding", fields: [{ k: "logoMediaId", label: "Logo override (optional — the approved Operation Unchunk logo is used by default)", type: "image" }, { k: "logoAlt", label: "Logo alt text" }, { k: "slogan", label: "Slogan" }, { k: "statement", label: "Brand statement" }] },
   { key: "scripture", label: "Foundational scripture", fields: [{ k: "reference", label: "Reference" }, { k: "text", label: "Text (KJV)", type: "textarea" }] },
   { key: "mission", label: "Mission", fields: [{ k: "statement", label: "Mission statement", type: "textarea" }] },
-  { key: "newsletter", label: "Newsletter", intro: "Signup forms across the site and The Daily Unchunk page.", fields: [
+  { key: "newsletter", label: "Newsletter", intro: "Signup forms across the site and The Daily UnChunk page.", fields: [
     { k: "title", label: "Newsletter name" }, { k: "tagline", label: "Tagline" }, { k: "copy", label: "Short description", type: "textarea" },
     { k: "buttonLabel", label: "Button label" }, { k: "consentText", label: "Consent checkbox text", type: "textarea" },
     { k: "introTitle", label: "Personal note title" }, { k: "personalIntro", label: "Personal note (blank lines start a new paragraph)", type: "textarea", rows: 7 },
@@ -88,7 +89,7 @@ const GROUPS: { key: keyof SiteSettings; label: string; intro?: string; fields: 
   ] },
   { key: "contact", label: "Contact", fields: [{ k: "email", label: "Public contact email (optional)" }, { k: "note", label: "Contact note", type: "textarea" }] },
   { key: "footer", label: "Footer", fields: [{ k: "tagline", label: "Footer tagline" }] },
-  { key: "seo", label: "SEO", fields: [{ k: "defaultTitle", label: "Default page title" }, { k: "titleSuffix", label: "Title suffix" }, { k: "defaultDescription", label: "Default description", type: "textarea" }, { k: "ogImageId", label: "Default social share image (1200×630). The Daily Unchunk artwork is used when empty.", type: "image" }] },
+  { key: "seo", label: "SEO", fields: [{ k: "defaultTitle", label: "Default page title" }, { k: "titleSuffix", label: "Title suffix" }, { k: "defaultDescription", label: "Default description", type: "textarea" }, { k: "ogImageId", label: "Default social share image (1200×630). The Daily UnChunk artwork is used when empty.", type: "image" }] },
   { key: "progress", label: "Public progress", fields: [{ k: "showWeights", label: "Show weights publicly (if off, only non-weight stats appear)", type: "bool" }, { k: "showGoal", label: "Show goal weight", type: "bool" }, { k: "showPhotos", label: "Show progress photos you've chosen to share", type: "bool" }] },
 ];
 
@@ -195,7 +196,7 @@ function MenuEditor({ menu, routes, onChange, onSave, pending }: { menu: SiteSet
           </li>
         ))}
       </ol>
-      <div className="field max-w-xs"><label className="label" htmlFor="m-join">“Join” button label</label><input id="m-join" value={menu.joinLabel} onChange={(e) => onChange({ ...menu, joinLabel: e.target.value })} className="input" /></div>
+      <div className="field max-w-xs"><label className="label" htmlFor="m-join">Header subscribe button label</label><input id="m-join" value={menu.joinLabel} onChange={(e) => onChange({ ...menu, joinLabel: e.target.value })} className="input" /></div>
       <div className="flex gap-2">
         <button type="button" className="btn btn-outline btn-sm" onClick={() => setItems([...items, { label: "New item", href: "/articles", children: [] }])}>+ Menu item</button>
         <button type="button" className="btn btn-primary" disabled={pending} onClick={onSave}>{pending ? "Saving…" : "Save menu"}</button>

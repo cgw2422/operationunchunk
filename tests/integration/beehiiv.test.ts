@@ -31,7 +31,7 @@ beforeAll(async () => {
       const send = (code: number, data?: unknown) => { res.writeHead(code, { "Content-Type": "application/json" }); res.end(data === undefined ? "" : JSON.stringify(data)); };
       const base = `/publications/${PUB}`;
       if (req.headers.authorization !== "Bearer test-beehiiv-key") return send(401, { errors: [{ message: "Unauthorized" }] });
-      if (req.method === "GET" && path === base) return send(200, { data: { id: PUB, name: "The Daily Unchunk" } });
+      if (req.method === "GET" && path === base) return send(200, { data: { id: PUB, name: "The Daily UnChunk" } });
       if (req.method === "GET" && path.startsWith(`${base}/posts?`)) return send(200, { data: [] });
       if (req.method === "POST" && path === `${base}/posts`) {
         if (mock.denyPosts) return send(403, { errors: [{ message: "This endpoint is only available on the Enterprise plan" }] });
@@ -77,10 +77,10 @@ describe("Beehiiv connection", () => {
     const b = await getBeehiiv();
     expect(b?.source).toBe("env");
     const r = await testBeehiiv();
-    expect(r).toEqual({ name: "The Daily Unchunk", canReadPosts: true });
+    expect(r).toEqual({ name: "The Daily UnChunk", canReadPosts: true });
     const row = await db.integrationSetting.findUniqueOrThrow({ where: { provider: "beehiiv" } });
     expect(row.status).toBe("connected");
-    expect((row.config as { publicationName: string }).publicationName).toBe("The Daily Unchunk");
+    expect((row.config as { publicationName: string }).publicationName).toBe("The Daily UnChunk");
     expect(row.secretEnc).toBeNull(); // the key is never written to the database
     expect(mock.requests.every((r) => r.auth === "Bearer test-beehiiv-key")).toBe(true);
   });

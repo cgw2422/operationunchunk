@@ -45,7 +45,7 @@ export async function Footer() {
           <div className="mx-auto flex max-w-[1440px] flex-col items-center gap-3 px-5 py-5 text-xs text-bone/75 sm:px-8 lg:flex-row lg:justify-between">
             <p>© {new Date().getFullYear()} Operation Unchunk. All rights reserved.</p>
             <ul className="flex flex-wrap justify-center gap-4">
-              <li><Link className="hover:text-signal" href="/newsletter">The Daily Unchunk</Link></li>
+              <li><Link className="hover:text-signal" href="/newsletter">The Daily UnChunk</Link></li>
               <li><Link className="hover:text-signal" href="/privacy">Privacy Policy</Link></li>
               <li><Link className="hover:text-signal" href="/terms">Terms of Use</Link></li>
               <li><Link className="hover:text-signal" href="/health-disclaimer">Health Disclaimer</Link></li>

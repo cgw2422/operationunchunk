@@ -16,7 +16,7 @@ export const GRAPHIC_SIZES = {
   story: { w: 1080, h: 1920, label: "Story 1080×1920 (TikTok, Reels, Stories)" },
 } as const;
 export const GRAPHIC_TEMPLATES = {
-  brandCover: "Daily Unchunk cover (publication thumbnail style)",
+  brandCover: "Daily UnChunk cover (publication thumbnail style)",
   cover: "Newsletter cover (simple)",
   dayStats: "Daily numbers",
   quote: "Scripture / quote",
@@ -154,7 +154,7 @@ export async function renderGraphic(raw: unknown): Promise<Buffer> {
     body = (
       <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", maxWidth: "92%" }}>
         {kicker}
-        {head(s.title || (s.template === "cover" ? "The Daily Unchunk" : "New on the blog"), s.title.length > 50 ? 70 : s.title.length > 28 ? 88 : 112)}
+        {head(s.title || (s.template === "cover" ? "The Daily UnChunk" : "New on the blog"), s.title.length > 50 ? 70 : s.title.length > 28 ? 88 : 112)}
         {sub}
       </div>
     );
@@ -180,7 +180,7 @@ export async function renderGraphic(raw: unknown): Promise<Buffer> {
 }
 
 /**
- * The Daily Unchunk cover, modelled on the supplied 1200×630 publication thumbnail: logo on the left,
+ * The Daily UnChunk cover, modelled on the supplied 1200×630 publication thumbnail: logo on the left,
  * issue details and headline on the right, and the FAITH • FAMILY • HEALTH bar. With the "thumbnail"
  * backdrop the supplied thumbnail is used unchanged and only an issue/date ribbon is added.
  */
@@ -218,11 +218,11 @@ async function renderBrandCover(s: GraphicSpec, w: number, h: number, photo: str
   let logoW = logoKey !== "none" ? Math.round(logoH * LOGO_FILES[logoKey].ratio) : 0;
   const maxW = Math.round(w * (tall ? 0.8 : 0.48));
   if (logoW > maxW) { logoH = Math.round((logoH * maxW) / logoW); logoW = maxW; }
-  const title = s.title || "The Daily Unchunk";
+  const title = s.title || "The Daily UnChunk";
 
   const text = (
     <div style={{ display: "flex", flexDirection: "column", alignItems: tall ? "center" : "flex-start", textAlign: tall ? "center" : "left", flex: 1, minWidth: 0 }}>
-      <div style={{ display: "flex", fontFamily: "Barlow Condensed", fontWeight: 800, fontStyle: "italic", fontSize: fs(36), color: C.orange, textTransform: "uppercase", letterSpacing: 1 }}>{s.kicker || "The Daily Unchunk"}</div>
+      <div style={{ display: "flex", fontFamily: "Barlow Condensed", fontWeight: 800, fontStyle: "italic", fontSize: fs(36), color: C.orange, textTransform: "uppercase", letterSpacing: 1 }}>{s.kicker || "The Daily UnChunk"}</div>
       {issueLine && <div style={{ display: "flex", fontFamily: "Montserrat", fontWeight: 800, fontSize: fs(20), letterSpacing: fs(3), textTransform: "uppercase", color: fg, opacity: 0.85, marginTop: fs(6) }}>{issueLine}</div>}
       <div style={{ display: "flex", fontFamily: "Barlow Condensed", fontWeight: 800, fontStyle: "italic", fontSize: fs(title.length > 48 ? 58 : title.length > 26 ? 72 : 88), lineHeight: 0.95, textTransform: "uppercase", color: fg, marginTop: fs(14) }}>{title}</div>
       <div style={{ display: "flex", width: fs(220), height: fs(9), background: C.orange, borderRadius: fs(9), marginTop: fs(12) }} />

@@ -28,6 +28,12 @@ function Thumb({ v }: { v: PublicVideo }) {
   const sources = [v.thumbSrc, v.remoteThumb].filter(Boolean) as string[];
   const [i, setI] = useState(0);
   const src = sources[i];
+  const ref = useRef<HTMLImageElement>(null);
+  // An image that failed before hydration never fires onError in React; catch that case on mount.
+  useEffect(() => {
+    const img = ref.current;
+    if (img && img.complete && img.naturalWidth === 0) setI((n) => n + 1);
+  }, [i]);
   if (!src) {
     return (
       <span className="absolute inset-0 flex flex-col items-center justify-start pt-[12%] bg-[radial-gradient(circle_at_30%_20%,#3d4a35,#20231e_70%)] p-3 text-center" aria-hidden>
@@ -39,6 +45,7 @@ function Thumb({ v }: { v: PublicVideo }) {
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
+      ref={ref}
       src={src}
       srcSet={i === 0 && v.thumbSrc ? v.thumbSrcSet ?? undefined : undefined}
       sizes="(min-width: 1024px) 380px, (min-width: 640px) 45vw, 50vw"
